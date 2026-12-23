@@ -7,8 +7,9 @@
 #
 # For each file: "=== NAME" then the program's output (or the BC16 / LINK
 # messages). FILE.in, if present, is the program's standard input, and
-# FILE.opt holds BC16 switches (e.g. -X). -k
-# keeps the work directory and prints its path.
+# FILE.opt holds BC16 switches (e.g. -X). A program that opens a file
+# FOR ISAM runs with the PROISAMD TSR loaded. -k keeps the work directory
+# and prints its path.
 set -eu
 
 keep=0
@@ -47,7 +48,11 @@ for src in "$@"; do
     {
         printf 'LINK /NOLOGO %s,,NUL,; > %s.LNK\r\n' "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
+        isam=0
+        grep -qi 'FOR *ISAM' "$src" && isam=1
+        [ $isam = 1 ] && printf 'PROISAMD > NUL\r\n'
         printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
+        [ $isam = 1 ] && printf 'PROISAMD /D > NUL\r\n'
         printf ':N%s\r\n' "$name"
     } >> "$work/RUN.BAT"
 done

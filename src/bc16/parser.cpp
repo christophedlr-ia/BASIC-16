@@ -36,6 +36,15 @@ static const Keyword functionKws[] = {
     KW_NONE
 };
 
+/* Functions without arguments: BC 7.1 does not take parentheses after
+   them (FREEFILE(1) and FREEFILE() are Syntax errors at the '(') */
+static const Keyword noArgKws[] = {
+    KW_COMMAND_S, KW_CSRLIN, KW_DATE_S, KW_ERDEV, KW_ERDEV_S, KW_ERL,
+    KW_ERR, KW_FREEFILE, KW_INKEY_S, KW_SAVEPOINT, KW_STACK, KW_TIME_S,
+    KW_TIMER,
+    KW_NONE
+};
+
 /* Statements with the plain syntax KW [[#]arg] {, [[#]arg]}. */
 static const Keyword genericKws[] = {
     KW_BEEP, KW_BLOAD, KW_BSAVE, KW_CHAIN, KW_CHDIR, KW_CHDRIVE, KW_CLEAR,
@@ -47,16 +56,18 @@ static const Keyword genericKws[] = {
     KW_NONE
 };
 
-/* QBX statements that BASIC-16 does not parse yet (steps 1.11-1.13). */
+/* ISAM statements (step 1.13), see isamStmt() */
+static const Keyword isamKws[] = {
+    KW_BEGINTRANS, KW_CHECKPOINT, KW_COMMITTRANS, KW_CREATEINDEX,
+    KW_DELETE, KW_DELETEINDEX, KW_DELETETABLE, KW_INSERT, KW_MOVEFIRST,
+    KW_MOVELAST, KW_MOVENEXT, KW_MOVEPREVIOUS, KW_RETRIEVE, KW_ROLLBACK,
+    KW_SEEKEQ, KW_SEEKGE, KW_SEEKGT, KW_SETINDEX, KW_UPDATE,
+    KW_NONE
+};
+
+/* QBX statements that BASIC-16 does not parse yet. */
 static const Keyword laterKws[] = {
-    KW_BEGINTRANS, KW_CALLS, KW_CHECKPOINT, KW_CIRCLE, KW_COM,
-    KW_COMMITTRANS, KW_CREATEINDEX, KW_DELETE, KW_DELETEINDEX,
-    KW_DELETETABLE, KW_INSERT,
-    KW_MOVEFIRST, KW_MOVELAST, KW_MOVENEXT,
-    KW_MOVEPREVIOUS, KW_RETRIEVE, KW_ROLLBACK,
-    KW_SAVEPOINT, KW_SEEKEQ, KW_SEEKGE, KW_SEEKGT, KW_SETINDEX,
-    KW_SIGNAL,
-    KW_UPDATE,
+    KW_CALLS, KW_SIGNAL,
     KW_NONE
 };
 
@@ -835,6 +846,8 @@ Stmt *Parser::keywordStatement()
 
     if (inList(kw, genericKws))
         return genericStmt();
+    if (inList(kw, isamKws))
+        return isamStmt();
     if (inList(kw, laterKws) || kw == KW_LINE) {
         error(D_NOT_SUPPORTED);
         return 0;
@@ -1049,9 +1062,7 @@ Stmt *Parser::openStmt()
         case KW_APPEND: mode = 8; break;
         case KW_BINARY: mode = 32; break;
         case KW_ISAM:
-            /* OPEN ... FOR ISAM: step 1.13 */
-            error(D_NOT_SUPPORTED);
-            return 0;
+            return openIsam(s);
         default:
             error(D_SYNTAX);
             return 0;
@@ -1095,6 +1106,127 @@ Stmt *Parser::openStmt()
         s->c = expr();
     }
     s->op = mode | access << 8 | lock << 12;
+    return err_ ? 0 : s;
+}
+
+/*
+ * OPEN database$ FOR ISAM type table$ AS [#]n (after FOR): no ACCESS,
+ * lock or LEN clause (BC: Syntax error).
+ */
+Stmt *Parser::openIsam(Stmt *s)
+{
+    s->kw = KW_ISAM;
+    advance();
+    if (!is(T_IDENT)) {
+        error(D_IDENT_EXPECTED);
+        return 0;
+    }
+    Expr *t = newExpr(E_VAR);
+    t->name = copyText(tok());
+    t->suffix = tok().suffix;
+    advance();
+    s->d = t;
+    s->c = expr();
+    if (err_)
+        return 0;
+    if (!acceptKw(KW_AS)) {
+        error(D_AS_MISSING);
+        return 0;
+    }
+    s->b = fileNumber();
+    /* where BC reports "Type not valid for ISAM open" */
+    t->ival = tok().line;
+    s->op = tok().col;
+    return err_ ? 0 : s;
+}
+
+/* A comma between arguments, else Comma missing */
+bool Parser::needComma()
+{
+    if (accept(T_COMMA))
+        return true;
+    error(D_COMMA_MISSING);
+    return false;
+}
+
+/*
+ * The ISAM statements (BC 7.1 syntax):
+ *   INSERT|UPDATE|RETRIEVE [#]n, record
+ *   DELETE|MOVEFIRST|MOVELAST|MOVENEXT|MOVEPREVIOUS [#]n
+ *   SEEKEQ|SEEKGE|SEEKGT [#]n, key {, key}
+ *   CREATEINDEX [#]n, index$, unique, column$ {, column$}
+ *   DELETEINDEX [#]n, index$       SETINDEX [#]n [, index$]
+ *   DELETETABLE database$, table$
+ *   BEGINTRANS, COMMITTRANS, CHECKPOINT, ROLLBACK [savepoint | ALL]
+ * (ALL is not a reserved word: an identifier spelled ALL.)
+ */
+Stmt *Parser::isamStmt()
+{
+    Stmt *s = newStmt(S_ISAM);
+    Keyword kw = tok().keyword;
+    s->kw = kw;
+    advance();
+    switch (kw) {
+    case KW_BEGINTRANS:
+    case KW_COMMITTRANS:
+    case KW_CHECKPOINT:
+        return s;
+    case KW_ROLLBACK:
+        if (is(T_IDENT) && !tok().suffix && tok().len == 3 &&
+            upper(tok().text[0]) == 'A' && upper(tok().text[1]) == 'L' &&
+            upper(tok().text[2]) == 'L') {
+            advance();
+            s->op = 1;
+        } else if (!atEndOfStatement()) {
+            s->a = expr();
+        }
+        return err_ ? 0 : s;
+    case KW_DELETETABLE:
+        s->a = expr();
+        if (!err_ && needComma())
+            s->b = expr();
+        return err_ ? 0 : s;
+    default:
+        break;
+    }
+    s->a = fileNumber();
+    if (err_)
+        return 0;
+    switch (kw) {
+    case KW_INSERT:
+    case KW_UPDATE:
+    case KW_RETRIEVE:
+        if (needComma())
+            s->b = lvalue();
+        break;
+    case KW_SEEKEQ:
+    case KW_SEEKGE:
+    case KW_SEEKGT:
+        if (needComma())
+            s->list = argList(false);
+        break;
+    case KW_CREATEINDEX:
+        if (!needComma())
+            break;
+        s->b = expr();
+        if (err_ || !needComma())
+            break;
+        s->c = expr();
+        if (err_ || !needComma())
+            break;
+        s->list = argList(false);
+        break;
+    case KW_DELETEINDEX:
+        if (needComma())
+            s->b = expr();
+        break;
+    case KW_SETINDEX:
+        if (accept(T_COMMA))
+            s->b = expr();
+        break;
+    default:                                /* DELETE, MOVExxx */
+        break;
+    }
     return err_ ? 0 : s;
 }
 
@@ -2524,7 +2656,7 @@ Expr *Parser::primary()
             e = newExpr(E_BUILTIN);
             e->kw = t.keyword;
             advance();
-            if (accept(T_LPAREN)) {
+            if (!inList(e->kw, noArgKws) && accept(T_LPAREN)) {
                 e->args = argList(true);
                 if (!err_ && !accept(T_RPAREN))
                     error(D_RPAREN_MISSING);

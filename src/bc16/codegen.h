@@ -64,7 +64,8 @@
  * whole records), and as an argument it is passed as a temporary string
  * copied back after the call.
  *
- * Not supported yet (reported as such): ISAM, ON SIGNAL.
+ * Not supported yet (reported as such): ON SIGNAL, CALLS, SEG parameters
+ * in a SUB or FUNCTION definition.
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -277,6 +278,9 @@ private:
     void lineInput(Stmt *s);
     void openStmt(Stmt *s);
     void getPut(Stmt *s);
+    unsigned isamDesc(const Symbol *r);
+    void openIsam(Stmt *s);
+    void isamStmt(Stmt *s);
     void lockStmt(Stmt *s);
     void midStmt(Stmt *s);
     void loadBSeg();

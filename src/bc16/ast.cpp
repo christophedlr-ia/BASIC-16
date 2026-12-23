@@ -560,7 +560,13 @@ void stmt(Out &o, const Stmt *s)
         open(o, "open");
         o.space();
         expr(o, s->a);
-        if (s->d) {
+        if (s->kw == KW_ISAM) {
+            o.put(" (for isam ");
+            o.put(s->d->name);
+            o.space();
+            expr(o, s->c);
+            o.putc(')');
+        } else if (s->d) {
             o.put(" (mode ");
             expr(o, s->d);
             o.putc(')');
@@ -591,7 +597,7 @@ void stmt(Out &o, const Stmt *s)
         o.put(" (as ");
         expr(o, s->b);
         o.putc(')');
-        if (s->c) {
+        if (s->c && s->kw != KW_ISAM) {
             o.put(" (len ");
             expr(o, s->c);
             o.putc(')');
@@ -677,6 +683,27 @@ void stmt(Out &o, const Stmt *s)
         }
         if (s->b) {
             o.put(" -");
+            expr(o, s->b);
+        }
+        if (s->c) {
+            o.space();
+            expr(o, s->c);
+        }
+        for (const Expr *e = s->list; e; e = e->next) {
+            o.space();
+            expr(o, e);
+        }
+        break;
+    case S_ISAM:
+        open(o, keywordText(s->kw));
+        if (s->op)
+            o.put(" all");
+        if (s->a) {
+            o.space();
+            expr(o, s->a);
+        }
+        if (s->b) {
+            o.space();
             expr(o, s->b);
         }
         if (s->c) {

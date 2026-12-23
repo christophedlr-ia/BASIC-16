@@ -1,6 +1,6 @@
 ' Fixed-length strings: variables, record elements, arrays, assignment
-' (B$ASSN), values (B$LDFS), arguments (copied), SWAP, INPUT, READ,
-' LINE INPUT, GET/PUT
+' (B$ASSN), values (B$LDFS), arguments (copied), SWAP (also of records),
+' INPUT, READ, LINE INPUT, GET/PUT
 DECLARE SUB Change (s$)
 DECLARE SUB Show (s AS STRING)
 TYPE Person
@@ -41,6 +41,10 @@ SWAP a, b
 PRINT t(0); "/"; t(3); "/"; a; "/"; b
 ps(1).nm = "Bob": ps(2) = p
 PRINT ps(1).nm; ps(2).nm; ps(2).id
+SWAP ps(1), ps(2)
+PRINT "swapped "; ps(1).nm; ps(1).id; ps(2).nm; ps(2).id
+SWAP p, ps(1)
+PRINT p.nm; ps(1).id
 n = 2
 REDIM d(n) AS STRING * 3
 d(1) = "dyn": d(2) = d(1) + "x"

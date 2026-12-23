@@ -96,8 +96,11 @@ private:
     Stmt *inputStmt(Keyword kw);
     Stmt *dataStmt();
     Stmt *openStmt();
+    Stmt *openIsam(Stmt *s);
     Stmt *getPutStmt();
     Stmt *lockStmt();
+    Stmt *isamStmt();
+    bool needComma();
     Stmt *midStmt();
     Stmt *graphStmt();
     Stmt *eventStmt();

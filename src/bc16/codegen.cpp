@@ -639,6 +639,9 @@ void CodeGen::statement(Stmt *s)
     case S_GET_PUT:
         getPut(s);
         break;
+    case S_ISAM:
+        isamStmt(s);
+        break;
     case S_LOCK:
         lockStmt(s);
         break;
@@ -1834,18 +1837,21 @@ void CodeGen::swapStmt(Stmt *s)
         return;
     }
     int k = kindOf(a->type);
-    if (k == K_BAD) {
+    bool rec = a->type.base == TB_RECORD;
+    if (k == K_BAD && !rec) {
         unsupported(a, typeName(a->type.base));
         return;
     }
     Mem ma, mb;
-    if (a->type.base == TB_FIXSTR || b->type.base == TB_FIXSTR) {
-        /* B$SWPN(far a, length, far b, length) */
+    if (rec || a->type.base == TB_FIXSTR || b->type.base == TB_FIXSTR) {
+        /* B$SWPN(far a, length, far b, length): fixed-length strings and
+           records (their size), as BC 7.1 */
         for (int i = 0; i < 2 && active(); ++i) {
             Expr *x = i == 0 ? a : b;
             if (!pushFar(x))
                 return;
-            code_->movRegImm(R_AX, x->type.base == TB_FIXSTR ? x->type.arg : 0);
+            code_->movRegImm(R_AX, rec ? sema_.typeSize(x->type) :
+                                   x->type.base == TB_FIXSTR ? x->type.arg : 0);
             code_->push(R_AX);
         }
         callRt("B$SWPN");
@@ -2990,6 +2996,20 @@ void CodeGen::builtin(Expr *e, int k)
         break;
     case KW_FREEFILE:
         callRt("B$FREF");
+        return;
+    case KW_BOF:
+        rt = "B$FBOF";
+        break;
+    case KW_GETINDEX_S:
+        rt = "B$FIND";
+        break;
+    case KW_SAVEPOINT:
+        callRt("B$FSAV");
+        return;
+    case KW_TEXTCOMP:
+        pushStr(a1);
+        pushStr(a2);
+        callRt("B$TCMP");
         return;
     case KW_COMMAND_S:
         callRt("B$FCMD");
@@ -4897,6 +4917,10 @@ void CodeGen::pushStr(Expr *e)
  */
 void CodeGen::openStmt(Stmt *s)
 {
+    if (s->kw == KW_ISAM) {
+        openIsam(s);
+        return;
+    }
     pushStr(s->d ? s->d : s->a);
     pushInt(s->b);
     if (s->d)
@@ -4913,6 +4937,220 @@ void CodeGen::openStmt(Stmt *s)
     code_->movRegImm(R_AX, (unsigned)s->op);
     code_->push(R_AX);
     callRt("B$OPEN");
+}
+
+/*
+ * The description of a TYPE that B$IOPN takes (BC 7.1 writes one in BC_CN
+ * for each OPEN FOR ISAM): the number of elements (a word), then for each
+ * one its code, a word for STRING * n (n) and a nested TYPE (its size),
+ * and its name in upper case with a NUL; padded to an even size. Codes:
+ * INTEGER 3, LONG 4, DOUBLE 5, CURRENCY 7, STRING * n 0Ch, TYPE 0Dh
+ * (Sema rejects SINGLE, as BC).
+ */
+unsigned CodeGen::isamDesc(const Symbol *r)
+{
+    unsigned off = cnSize_, at = off;
+    unsigned char b[48];
+    b[0] = (unsigned char)(r->count & 0xFF);
+    b[1] = (unsigned char)(r->count >> 8);
+    w_->data(SEG_CN, at, b, 2);
+    at += 2;
+    for (const Symbol *e = r->elems; e; e = e->next) {
+        unsigned n = 0, extra = 0;
+        switch (e->type.base) {
+        case TB_INTEGER:  b[0] = 3; break;
+        case TB_LONG:     b[0] = 4; break;
+        case TB_DOUBLE:   b[0] = 5; break;
+        case TB_CURRENCY: b[0] = 7; break;
+        case TB_FIXSTR:   b[0] = 0x0C; extra = e->type.arg; n = 2; break;
+        case TB_RECORD:
+            b[0] = 0x0D;
+            extra = sema_.typeSize(e->type);
+            n = 2;
+            break;
+        default:
+            internal(0, 0);
+            return 0;
+        }
+        b[1] = (unsigned char)(extra & 0xFF);
+        b[2] = (unsigned char)(extra >> 8);
+        ++n;
+        unsigned len = (unsigned)strlen(e->name);
+        if (len > 40)
+            len = 40;
+        memcpy(b + n, e->name, len);
+        n += len;
+        b[n++] = 0;
+        w_->data(SEG_CN, at, b, n);
+        at += n;
+    }
+    if ((at - off) & 1) {
+        b[0] = 0;
+        w_->data(SEG_CN, at++, b, 1);
+    }
+    if ((unsigned long)at > 0xFFF0UL) {
+        diag_.report(0, 0, D_CG_TOO_LARGE);
+        ok_ = false;
+    }
+    cnSize_ = at;
+    return off;
+}
+
+/*
+ * OPEN db$ FOR ISAM type table$ AS n: B$IOPN(db$, table$, n, 0, far
+ * address of the TYPE description); the runtime does not read the 0.
+ */
+void CodeGen::openIsam(Stmt *s)
+{
+    const Symbol *r = s->d->sym;
+    if (!r) {
+        internal(s->line, s->col);
+        return;
+    }
+    unsigned desc = isamDesc(r);
+    pushStr(s->a);
+    pushStr(s->c);
+    pushInt(s->b);
+    code_->aluRegReg(A_XOR, R_AX, R_AX);
+    code_->push(R_AX);
+    code_->movRegOffset(R_BX, SEG_CN, desc);
+    code_->pushDS();
+    code_->push(R_BX);
+    callRt("B$IOPN");
+}
+
+/*
+ * The ISAM statements, as BC 7.1 compiles them:
+ *   INSERT|UPDATE|RETRIEVE n, r: B$SINS|B$SUPD|B$SRET(n, far r, size)
+ *   DELETE n: B$SDEL(n); MOVEFIRST|LAST|NEXT|PREVIOUS n: B$SMOV(n, 0|4|8|0Ch)
+ *   SEEKEQ|GE|GT n, keys: B$ISEK(n, keys, bytes of the keys, 0|4|8), a key
+ *     being its code and its value: FFFFh and a string descriptor (a
+ *     STRING * n through B$LDFS), 3 INTEGER, 4 LONG, 5 DOUBLE (a SINGLE
+ *     too), 7 CURRENCY
+ *   CREATEINDEX n, i$, u, columns: B$SIND(n, i$, u, columns, count)
+ *   DELETEINDEX n, i$: B$SDIN; SETINDEX n [, i$]: B$SSIN(n, i$ or 0)
+ *   DELETETABLE db$, t$: B$SDTB; BEGINTRANS B$SBTR, COMMITTRANS B$SCTR,
+ *   CHECKPOINT B$SCHK, ROLLBACK [n] B$SROL(n or 0), ROLLBACK ALL B$SRLA
+ */
+void CodeGen::isamStmt(Stmt *s)
+{
+    switch (s->kw) {
+    case KW_BEGINTRANS:
+        callRt("B$SBTR");
+        return;
+    case KW_COMMITTRANS:
+        callRt("B$SCTR");
+        return;
+    case KW_CHECKPOINT:
+        callRt("B$SCHK");
+        return;
+    case KW_ROLLBACK:
+        if (s->op) {
+            callRt("B$SRLA");
+            return;
+        }
+        if (s->a) {
+            pushInt(s->a);
+        } else {
+            code_->aluRegReg(A_XOR, R_AX, R_AX);
+            code_->push(R_AX);
+        }
+        callRt("B$SROL");
+        return;
+    case KW_DELETETABLE:
+        pushStr(s->a);
+        pushStr(s->b);
+        callRt("B$SDTB");
+        return;
+    default:
+        break;
+    }
+    pushInt(s->a);
+    switch (s->kw) {
+    case KW_INSERT:
+    case KW_UPDATE:
+    case KW_RETRIEVE: {
+        unsigned size = sema_.typeSize(s->b->type);
+        if (!pushFar(s->b))
+            return;
+        code_->movRegImm(R_AX, size);
+        code_->push(R_AX);
+        callRt(s->kw == KW_INSERT ? "B$SINS" :
+               s->kw == KW_UPDATE ? "B$SUPD" : "B$SRET");
+        return;
+    }
+    case KW_DELETE:
+        callRt("B$SDEL");
+        return;
+    case KW_MOVEFIRST:
+    case KW_MOVELAST:
+    case KW_MOVENEXT:
+    case KW_MOVEPREVIOUS:
+        code_->movRegImm(R_AX, s->kw == KW_MOVEFIRST ? 0 :
+                               s->kw == KW_MOVELAST ? 4 :
+                               s->kw == KW_MOVENEXT ? 8 : 12);
+        code_->push(R_AX);
+        callRt("B$SMOV");
+        return;
+    case KW_SEEKEQ:
+    case KW_SEEKGE:
+    case KW_SEEKGT: {
+        unsigned bytes = 0;
+        for (Expr *e = s->list; e; e = e->next) {
+            int k = kindOf(e->type);
+            unsigned code;
+            switch (k) {
+            case K_STR:  code = 0xFFFF; break;
+            case K_INT:  code = 3; break;
+            case K_LONG: code = 4; break;
+            case K_CY:   code = 7; break;
+            default:     code = 5; k = K_DBL; break;
+            }
+            code_->movRegImm(R_AX, code);
+            code_->push(R_AX);
+            switch (k) {
+            case K_STR:  pushStr(e); bytes += 4; break;
+            case K_INT:  pushInt(e); bytes += 4; break;
+            case K_LONG: pushLong(e); bytes += 6; break;
+            default:     pushValue(e, k); bytes += 10; break;
+            }
+        }
+        code_->movRegImm(R_AX, bytes);
+        code_->push(R_AX);
+        code_->movRegImm(R_AX, s->kw == KW_SEEKEQ ? 0 :
+                               s->kw == KW_SEEKGE ? 4 : 8);
+        code_->push(R_AX);
+        callRt("B$ISEK");
+        return;
+    }
+    case KW_CREATEINDEX: {
+        pushStr(s->b);
+        pushInt(s->c);
+        unsigned n = 0;
+        for (Expr *e = s->list; e; e = e->next, ++n)
+            pushStr(e);
+        code_->movRegImm(R_AX, n);
+        code_->push(R_AX);
+        callRt("B$SIND");
+        return;
+    }
+    case KW_DELETEINDEX:
+        pushStr(s->b);
+        callRt("B$SDIN");
+        return;
+    case KW_SETINDEX:
+        if (s->b) {
+            pushStr(s->b);
+        } else {
+            code_->aluRegReg(A_XOR, R_AX, R_AX);
+            code_->push(R_AX);
+        }
+        callRt("B$SSIN");
+        return;
+    default:
+        unsupported(s->line, s->col, keywordText(s->kw));
+        return;
+    }
 }
 
 /*

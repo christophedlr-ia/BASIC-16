@@ -179,7 +179,9 @@ enum StmtKind {
     S_OPEN,         /* a = file name, b = file number, c = LEN / record
                        length or 0; d = mode string (old form OPEN m$, n,
                        f$) or 0 (then op = mode | access << 8 | lock << 12,
-                       as B$OPEN takes them) */
+                       as B$OPEN takes them); OPEN FOR ISAM: kw = KW_ISAM,
+                       c = table name, d = E_VAR naming the TYPE (ival,
+                       op: line, column of the end of the statement) */
     S_GET_PUT,      /* kw GET/PUT, a = file number, b = record or 0,
                        c = variable or 0 */
     S_LOCK,         /* kw LOCK/UNLOCK, a = file number, b = first record
@@ -200,6 +202,14 @@ enum StmtKind {
                        a = event number or 0; op = KW_ON, KW_OFF, KW_STOP,
                        KW_LIST (KEY LIST) or KW_GOSUB (ON event GOSUB
                        name) */
+    S_ISAM,         /* kw INSERT, UPDATE, RETRIEVE, DELETE, MOVEFIRST..,
+                       SEEKEQ.., CREATEINDEX, DELETEINDEX, SETINDEX,
+                       DELETETABLE, BEGINTRANS, COMMITTRANS, ROLLBACK,
+                       CHECKPOINT: a = file number (DELETETABLE: database,
+                       ROLLBACK: savepoint or 0), b = record variable or
+                       index / table name or 0, c = CREATEINDEX unique,
+                       list = keys (SEEKxx) or columns (CREATEINDEX);
+                       ROLLBACK ALL: op = 1 */
     S_META,         /* name = "$DYNAMIC", "$STATIC", "$INCLUDE"; alias = file */
     S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones);
                        WIDTH LPRINT n: op = KW_LPRINT */

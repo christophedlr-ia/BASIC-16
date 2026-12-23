@@ -302,6 +302,26 @@ TEST(cg_error_table)
     CHECK(bytesAt(0x0A, "4C00"));
 }
 
+/* OPEN FOR ISAM: the TYPE description in BC_CN, B$IOPN; a SEEK key */
+TEST(cg_isam)
+{
+    const char *src = "TYPE R\nID AS INTEGER\nNm AS STRING * 3\nEND TYPE\n"
+                      "OPEN \"A\" FOR ISAM R \"T\" AS 1\nSEEKGT 1, 5&\n";
+    CHECK_INT(compile(src), 0);
+    /* BC_CN (segment 9): 2 elements, INTEGER ID, STRING * 3 NM (BC 7.1) */
+    CHECK(image(9) >= 12);
+    CHECK(bytesAt(0, "0200 03494400 0C03004E4D00"));
+    CHECK(image(1) > 0x30);
+    /* B$IOPN("A", "T", 1, 0, far description) */
+    CHECK(bytesAt(0x30, "B8000050 B8000050 B8010050 33C050 BB0000 1E 53"
+                        "9A00000000"));
+    /* B$ISEK(1, 4, 5&, 6 bytes, 8 = GT) */
+    CHECK(bytesAt(0x49, "B8010050 B8040050 B80500 BA0000 52 50 B8060050"
+                        "B8080050 9A00000000"));
+    CHECK(hasExtern("B$IOPN"));
+    CHECK(hasExtern("B$ISEK"));
+}
+
 /* /V and /W: the event check routine after the header, and its calls */
 TEST(cg_events)
 {
@@ -331,12 +351,11 @@ TEST(cg_events)
 
 TEST(cg_unsupported)
 {
-    CHECK_INT(compile("PRINT GETINDEX$(1)\n"), 1);
-    CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
-    CHECK_INT(compile("X = SAVEPOINT\n"), 1);
+    CHECK_INT(compile("SUB S (SEG X AS INTEGER)\nEND SUB\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     /* Only the first one is reported: generation stops there. */
-    CHECK_INT(compile("X = SAVEPOINT\nPRINT GETINDEX$(1)\n"), 1);
+    CHECK_INT(compile("SUB S (SEG X AS INTEGER)\nEND SUB\n"
+                      "SUB T (SEG Y AS INTEGER)\nEND SUB\n"), 1);
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);

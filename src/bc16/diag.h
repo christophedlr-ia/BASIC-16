@@ -97,6 +97,8 @@ enum DiagCode {
     D_NEED_V,
     D_EVENT_NEED_V,
     D_STMT_IGNORED,
+    D_RECORD_VAR_REQUIRED,
+    D_ISAM_TYPE,
     /* Code generation */
     D_CG_UNSUPPORTED,
     D_CG_TOO_LARGE,

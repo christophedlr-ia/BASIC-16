@@ -3,6 +3,7 @@
  * checked against the real BC 7.1 (tests/qbx/qbxrun.sh); see the wiki page
  * "Semantics".
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "test.h"
@@ -554,6 +555,39 @@ TEST(sema_events)
     CHECK_STR(analyze("TIMER ON: PEN OFF: PLAY STOP: UEVENT ON: STRIG ON: EVENT OFF"), "");
     CHECK_STR(analyze("KEY ON: KEY LIST: KEY 1, \"x\""), "");
     CHECK_STR(analyze("KEY 1, 2"), "String expression required");
+}
+
+TEST(sema_isam)
+{
+    const char *types = "TYPE R\nA AS INTEGER\nEND TYPE\n"
+                        "TYPE S\nQ AS R\nZ AS SINGLE\nEND TYPE\n";
+    char src[512];
+    sprintf(src, "%sDIM X AS R\nOPEN \"a\" FOR ISAM R \"t\" AS 1\n"
+            "INSERT 1, X: SEEKGE 1, \"a\", 2, 3.5: N% = SAVEPOINT\n"
+            "PRINT BOF(1); GETINDEX$(1); TEXTCOMP(\"a\", \"b\")", types);
+    CHECK_STR(analyze(src), "");
+    CHECK_STR(lastType, "INTEGER");
+    CHECK_STR(analyze("OPEN \"a\" FOR ISAM Q \"t\" AS 1"), "TYPE not defined");
+    CHECK_STR(analyze("DIM N AS INTEGER\nOPEN \"a\" FOR ISAM N \"t\" AS 1"),
+              "TYPE not defined");
+    /* BC 7.1: no SINGLE element, names of 30 characters at most; nested
+       TYPEs are not checked */
+    sprintf(src, "%sOPEN \"a\" FOR ISAM S \"t\" AS 1", types);
+    CHECK_STR(analyze(src), "Type not valid for ISAM open");
+    CHECK_STR(analyze("TYPE L\nabcdefghijabcdefghijabcdefghijk AS INTEGER\n"
+                      "END TYPE\nOPEN \"a\" FOR ISAM L \"t\" AS 1"),
+              "Type not valid for ISAM open");
+    CHECK_STR(analyze("TYPE L\nabcdefghijabcdefghijabcdefghij AS INTEGER\n"
+                      "END TYPE\nTYPE M\nX AS L\nEND TYPE\n"
+                      "OPEN \"a\" FOR ISAM M \"t\" AS 1"), "");
+    CHECK_STR(analyze("OPEN 3 FOR ISAM R \"t\" AS 1"),
+              "String expression required");
+    /* both errors, as BC */
+    CHECK_STR(analyze("INSERT \"a\", N"), "Type mismatch|Record variable required");
+    sprintf(src, "%sDIM X AS R\nSEEKEQ 1, X", types);
+    CHECK_STR(analyze(src), "Typed variable not allowed in expression");
+    CHECK_STR(analyze("CREATEINDEX 1, \"i\", 1, 2"), "String expression required");
+    CHECK_STR(analyze("N = TEXTCOMP(1, \"a\")"), "Type mismatch");
 }
 
 TEST(sema_statements)

@@ -191,8 +191,6 @@ TEST(parse_files)
     CHECK_INT(firstError("WRITE 1,"), D_SYNTAX);
     CHECK_INT(firstError("WRITE #1, 3;"), D_SYNTAX);
     CHECK_INT(firstError("PRINT EOF(#1)"), D_SYNTAX);
-    /* graphics GET/PUT: a later step */
-    CHECK_INT(firstError("OPEN \"F\" FOR ISAM T \"X\" AS 1"), D_NOT_SUPPORTED);
 }
 
 TEST(parse_strings_stmts)
@@ -266,6 +264,38 @@ TEST(parse_events)
     CHECK_INT(firstError("TIMER"), D_SYNTAX);
     CHECK_INT(firstError("EVENT STOP"), D_SYNTAX);
     CHECK_INT(firstError("ON SIGNAL(1) GOSUB 10"), D_NOT_SUPPORTED);
+}
+
+TEST(parse_isam)
+{
+    CHECK_STR(parse("OPEN D$ FOR ISAM Rec \"T\" AS #1"),
+              "(open D$ (for isam Rec \"T\") (as #1))");
+    CHECK_STR(parse("INSERT #1, R: UPDATE 1, A(2): RETRIEVE 1, R.S"),
+              "(INSERT #1 R) (UPDATE 1 (idx A 2)) (RETRIEVE 1 R.S)");
+    CHECK_STR(parse("SEEKEQ 1, \"a\", 2: MOVEFIRST #1: DELETE 1"),
+              "(SEEKEQ 1 \"a\" 2) (MOVEFIRST #1) (DELETE 1)");
+    CHECK_STR(parse("CREATEINDEX 1, \"i\", 0, \"a\", \"b\": SETINDEX 1"),
+              "(CREATEINDEX 1 \"i\" 0 \"a\" \"b\") (SETINDEX 1)");
+    CHECK_STR(parse("BEGINTRANS: ROLLBACK: ROLLBACK all: ROLLBACK 2"),
+              "(BEGINTRANS) (ROLLBACK) (ROLLBACK all) (ROLLBACK 2)");
+    CHECK_STR(parse("DELETETABLE \"d\", \"t\": CHECKPOINT: COMMITTRANS"),
+              "(DELETETABLE \"d\" \"t\") (CHECKPOINT) (COMMITTRANS)");
+    /* the BC 7.1 messages */
+    CHECK_INT(firstError("OPEN \"A\" FOR ISAM R AS 1"), D_SYNTAX);
+    CHECK_INT(firstError("OPEN \"A\" FOR ISAM R \"t\""), D_AS_MISSING);
+    CHECK_INT(firstError("OPEN \"A\" FOR ISAM R \"t\" AS 1 LEN = 2"), D_SYNTAX);
+    CHECK_INT(firstError("INSERT 1"), D_COMMA_MISSING);
+    CHECK_INT(firstError("INSERT 1, x, x"), D_SYNTAX);
+    CHECK_INT(firstError("SEEKEQ 1, 1 TO 2"), D_SYNTAX);
+    CHECK_INT(firstError("CREATEINDEX 1, \"i\", 1"), D_COMMA_MISSING);
+    CHECK_INT(firstError("SETINDEX"), D_SYNTAX);
+    CHECK_INT(firstError("MOVEFIRST 1, 2"), D_SYNTAX);
+    CHECK_INT(firstError("DELETETABLE \"a\""), D_COMMA_MISSING);
+    CHECK_INT(firstError("ROLLBACK ALL 1"), D_SYNTAX);
+    CHECK_INT(firstError("BEGINTRANS 1"), D_SYNTAX);
+    /* no parentheses after a function without arguments */
+    CHECK_INT(firstError("N = SAVEPOINT(1)"), D_SYNTAX);
+    CHECK_INT(firstError("N = FREEFILE()"), D_SYNTAX);
 }
 
 TEST(parse_single_line_if)
@@ -477,7 +507,7 @@ TEST(parse_statement_errors)
     CHECK_INT(firstError("PRINT (1 + 2"), D_RPAREN_MISSING);
     CHECK_INT(firstError("PRINT 1 +"), D_SYNTAX);
     CHECK_INT(firstError("X 5"), D_EQUAL_MISSING);
-    CHECK_INT(firstError("BEGINTRANS"), D_NOT_SUPPORTED);
+    CHECK_INT(firstError("CALLS X"), D_NOT_SUPPORTED);
     /* BC: "PRINT% = 1" gives Invalid character, then Syntax error */
     CHECK_INT(errorCount("PRINT% = 1"), 2);
     CHECK_INT(pdiag.record(1).code, D_SYNTAX);

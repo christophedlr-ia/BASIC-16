@@ -1,0 +1,36 @@
+records 5 index .
+index IdIx
+ 1 Alice      30  900  1.25 City 1   1000 
+ 2 Bob        25  800.75  3.5 City 2   2000 
+ 3 Carol      41  1200.5  2.5 City 3   3000 
+ 4 Dave       30  1500.25  4 City 4   4000 
+ 5 Eve        35  2000  5 Lyon     69000 
+last 5 
+prev 4 
+bof-1  0 
+seek 3 Carol     
+seek ge 10-1 
+seek gt 2 3 
+Bob 2  25 
+ge Carol 3 
+gt Carol 4 
+pay 1200.5 
+score 2 
+score 4Dave      
+ 4 Dave       31  1500.25  4 Paris    4000 
+after delete 4 
+error 86 
+error 85 
+in transaction 5 
+rolled back 4 
+committed 5 
+rollback all 5 
+error 5 
+rollback 5 
+textcomp-1  1  0 
+fileattr 64 
+hello        70000 
+error 83 
+no index .
+new notes 0 
+done

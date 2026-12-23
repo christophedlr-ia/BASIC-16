@@ -13,7 +13,8 @@
 # NAME), NAME.QBP (a main module compiled by the real BC and linked before
 # NAME). The last two check that BC16 and BC objects work together (calls,
 # COMMON, arrays); their NAME.out comes from the same program built with
-# BC alone.
+# BC alone. A program that opens a file FOR ISAM runs with the PROISAMD
+# TSR loaded, removed after it.
 #
 #   tests/cg/cgcheck.sh [HOSTDIR [DOSDIR]]
 set -eu
@@ -65,8 +66,10 @@ for src in "$root"/tests/cg/*.BAS; do
         fail=1
         continue
     fi
+    # (hex dump lines of the data, which may hold such words, are skipped)
     if ! "$dmpobj" "$work/$name.OBJ" > "$work/$name.DMP" 2>&1 ||
-       grep -qi "error\|invalid\|bad " "$work/$name.DMP"; then
+       grep -v '^ *[0-9a-f]\{8\} ' "$work/$name.DMP" |
+           grep -qi "error\|invalid\|bad "; then
         echo "FAIL $name: dmpobj"
         fail=1
     fi
@@ -75,7 +78,11 @@ for src in "$root"/tests/cg/*.BAS; do
         [ -n "$qbc" ] && printf '%s\r\n' "$qbc"
         printf 'LINK /NOLOGO %s,%s,NUL,; > %s.LNK\r\n' "$objs" "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
+        isam=0
+        grep -qi 'FOR *ISAM' "$src" && isam=1
+        [ $isam = 1 ] && printf 'PROISAMD > NUL\r\n'
         printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
+        [ $isam = 1 ] && printf 'PROISAMD /D > NUL\r\n'
         printf ':N%s\r\n' "$name"
     } >> "$work/RUN.BAT"
 done

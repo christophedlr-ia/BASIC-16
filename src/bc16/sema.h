@@ -103,6 +103,8 @@ private:
     void printStmt(Stmt *s);
     void inputStmt(Stmt *s);
     void strExpr(Expr *e);
+    void openIsam(Stmt *s);
+    void isamStmt(Stmt *s);
     void fileArgs(Stmt *s, const char *spec);
     void forStmt(Stmt *s);
     void selectStmt(Stmt *s);

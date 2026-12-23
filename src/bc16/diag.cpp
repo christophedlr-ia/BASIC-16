@@ -94,6 +94,8 @@ static const DiagInfo infos[D_COUNT] = {
     { DL_SEVERE, "ON event without /V or /W on command line" },
     { DL_SEVERE, "EVENT ON without /v or /w on command line" },
     { DL_WARNING, "Statement Ignored" },
+    { DL_SEVERE, "Record variable required" },
+    { DL_SEVERE, "Type not valid for ISAM open" },
     { DL_SEVERE, "Not supported yet by the BASIC-16 code generator" },
     { DL_SEVERE, "Program too large" },
     { DL_SEVERE, "Cannot write object file" },

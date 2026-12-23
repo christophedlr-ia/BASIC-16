@@ -5,7 +5,9 @@
 #   tests/qbx/qbxrun.sh [-k] FILE.BAS [BC switches]
 #
 # Prints the program's stdout; FILE.in, if present, is its standard
-# input. On a compile or link error, prints the
+# input. A program that opens a file FOR ISAM runs with the PROISAMD
+# TSR loaded (PROISAM, the reduced TSR, cannot create tables). On a
+# compile or link error, prints the
 # BC/LINK logs and exits with 1. -k keeps the work directory (with the
 # .OBJ and .EXE produced by QBX) and prints its path.
 #
@@ -46,7 +48,11 @@ fi
     printf 'IF ERRORLEVEL 1 GOTO END\r\n'
     printf 'LINK /NOLOGO %s,,NUL,; > LINK.LOG\r\n' "$name"
     printf 'IF ERRORLEVEL 1 GOTO END\r\n'
+    isam=0
+    grep -qi 'FOR *ISAM' "$src" && isam=1
+    [ $isam = 1 ] && printf 'PROISAMD > NUL\r\n'
     printf '%s%s > OUT.TXT\r\n' "$name" "$redir"
+    [ $isam = 1 ] && printf 'PROISAMD /D > NUL\r\n'
     printf ':END\r\n'
     printf 'EXIT\r\n'
 } > "$work/RUN.BAT"

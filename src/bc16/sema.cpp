@@ -104,7 +104,7 @@ static const BuiltinInfo builtins[] = {
     { KW_RND, 'S', 0, 1, "n" },
     { KW_RTRIM_S, '$', 1, 1, "s" },
     { KW_SADD, 'I', 1, 1, "s" },
-    { KW_SAVEPOINT, 'L', 0, 0, "" },
+    { KW_SAVEPOINT, 'I', 0, 0, "" },
     { KW_SCREEN, 'I', 2, 3, "nnn" },
     { KW_SEEK, 'L', 1, 1, "n" },
     { KW_SETMEM, 'L', 1, 1, "n" },
@@ -1497,6 +1497,10 @@ void Sema::statement(Stmt *s)
         inputStmt(s);
         break;
     case S_OPEN:
+        if (s->kw == KW_ISAM) {
+            openIsam(s);
+            break;
+        }
         strExpr(s->a);
         if (s->d)
             strExpr(s->d);
@@ -1530,6 +1534,9 @@ void Sema::statement(Stmt *s)
                                       s->kw == KW_STRIG)) {
             error(s->line, s->col, D_NEED_V);
         }
+        break;
+    case S_ISAM:
+        isamStmt(s);
         break;
     case S_GET_PUT:
         numeric(s->a);
@@ -1752,6 +1759,99 @@ void Sema::printStmt(Stmt *s)
     for (Expr *e = s->list; e && !err_; e = e->next)
         if (e->kind != E_SEP)
             value(e);
+}
+
+/*
+ * OPEN db$ FOR ISAM type table$ AS n. BC 7.1 rejects a TYPE with a SINGLE
+ * element or an element name longer than 30 characters ("Type not valid
+ * for ISAM open", at the end of the statement); nested TYPEs are not
+ * checked. d->sym = the TYPE, for code generation.
+ */
+void Sema::openIsam(Stmt *s)
+{
+    strExpr(s->a);
+    if (err_)
+        return;
+    Expr *t = s->d;
+    Symbol *r = 0;
+    if (!t->suffix) {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, t->name, (int)strlen(t->name));
+        r = globals_->find(name, SK_RECORD);
+    }
+    if (!r) {
+        error(t, D_TYPE_NOT_DEF);
+        return;
+    }
+    t->sym = r;
+    strExpr(s->c);
+    if (!err_)
+        numeric(s->b);
+    if (err_)
+        return;
+    for (const Symbol *e = r->elems; e; e = e->next)
+        if (e->type.base == TB_SINGLE || strlen(e->name) > 30) {
+            error((int)t->ival, s->op, D_ISAM_TYPE);
+            return;
+        }
+}
+
+/*
+ * The other ISAM statements (see Parser::isamStmt). INSERT "a", x reports
+ * both errors, as BC: Type mismatch, then Record variable required.
+ */
+void Sema::isamStmt(Stmt *s)
+{
+    switch (s->kw) {
+    case KW_BEGINTRANS:
+    case KW_COMMITTRANS:
+    case KW_CHECKPOINT:
+        return;
+    case KW_ROLLBACK:
+        if (s->a)
+            numeric(s->a);
+        return;
+    case KW_DELETETABLE:
+        strExpr(s->a);
+        if (!err_)
+            strExpr(s->b);
+        return;
+    default:
+        break;
+    }
+    numeric(s->a);
+    switch (s->kw) {
+    case KW_INSERT:
+    case KW_UPDATE:
+    case KW_RETRIEVE: {
+        err_ = false;
+        TypeRef t = operand(s->b);
+        if (!err_ && t.base != TB_RECORD)
+            error(s->b, D_RECORD_VAR_REQUIRED);
+        break;
+    }
+    case KW_SEEKEQ:
+    case KW_SEEKGE:
+    case KW_SEEKGT:
+        for (Expr *e = s->list; e && !err_; e = e->next)
+            value(e);
+        break;
+    case KW_CREATEINDEX:
+        if (!err_)
+            strExpr(s->b);
+        if (!err_)
+            numeric(s->c);
+        for (Expr *e = s->list; e && !err_; e = e->next)
+            strExpr(e);
+        break;
+    case KW_DELETEINDEX:
+    case KW_SETINDEX:
+        if (!err_ && s->b)
+            strExpr(s->b);
+        break;
+    default:
+        break;
+    }
 }
 
 /* A string argument of a statement: "String expression required" */
