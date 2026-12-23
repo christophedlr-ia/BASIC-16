@@ -32,14 +32,19 @@ private:
     const char *p_;
 };
 
-/* Reads lines from an open file (binary mode). */
+/* Reads lines from an open file (binary mode); closes it if owned. */
 class FileSource : public Source {
 public:
-    explicit FileSource(FILE *f) : f_(f), eof_(false) {}
+    explicit FileSource(FILE *f, bool own = false) : f_(f), own_(own), eof_(false) {}
+    ~FileSource();
     bool readLine(char *buf, int size, int *len, bool *truncated);
 
 private:
+    FileSource(const FileSource &);
+    FileSource &operator=(const FileSource &);
+
     FILE *f_;
+    bool own_;
     bool eof_;
 };
 

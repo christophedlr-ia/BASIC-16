@@ -1,0 +1,171 @@
+/*
+ * BASIC-16 - QBX parser.
+ *
+ * parseLine() reads one logical line and returns its statements (see
+ * ast.h). Block nesting (FOR/NEXT, DO/LOOP, IF/END IF, SELECT, SUB,
+ * FUNCTION, DEF FN, TYPE) is checked here, with the messages of BC 7.1.
+ *
+ * Like BC, the parser is one-pass: a statement that starts with a name is a
+ * SUB call without CALL only if that SUB was declared (DECLARE SUB) or
+ * defined earlier in the module. Otherwise it is an assignment.
+ */
+#ifndef B16_PARSER_H
+#define B16_PARSER_H
+
+#include "ast.h"
+#include "diag.h"
+#include "lexer.h"
+
+namespace b16 {
+
+/* Opens $INCLUDE files for the parser (file search is the driver's job). */
+class IncludeHandler {
+public:
+    virtual ~IncludeHandler() {}
+    /* Returns a new Source for name (the lexer deletes it), or 0. */
+    virtual Source *open(const char *name) = 0;
+};
+
+class Parser {
+public:
+    Parser(Lexer &lx, Diag &diag);
+    ~Parser();
+
+    /* Without a handler, $INCLUDE metacommands are returned but not read. */
+    void setIncludeHandler(IncludeHandler *h) { include_ = h; }
+
+    /*
+     * Parses the next logical line into *out (0 for an empty line). The
+     * statements live until the next call. Returns false at end of file,
+     * after reporting the blocks left open.
+     */
+    bool parseLine(Stmt **out);
+
+    /* True if name was declared or defined as a SUB (case-insensitive). */
+    bool isSub(const char *name, int len) const;
+
+private:
+    enum BlockKind {
+        B_FOR, B_DO, B_WHILE, B_IF, B_SELECT, B_SUB, B_FUNCTION, B_DEF
+    };
+    enum { MAX_BLOCKS = 64, NAME_SIZE = 42 };
+
+    struct Block {
+        BlockKind kind;
+        bool sawElse;
+        char var[NAME_SIZE];   /* FOR variable, without suffix */
+        char suffix;
+    };
+
+    struct SubName {
+        SubName *next;
+        char name[NAME_SIZE];
+    };
+
+    Parser(const Parser &);
+    Parser &operator=(const Parser &);
+
+    /* Tokens */
+    const Token &tok() const { return lx_.current(); }
+    void advance() { lx_.next(); }
+    bool is(TokKind k) const { return tok().kind == k; }
+    bool isKw(Keyword k) const { return tok().kind == T_KEYWORD && tok().keyword == k; }
+    bool accept(TokKind k);
+    bool acceptKw(Keyword k);
+    bool atEndOfStatement() const;
+
+    /* Diagnostics */
+    void error(DiagCode code);
+    void errorAt(int line, int col, DiagCode code);
+
+    /* Allocation */
+    Expr *newExpr(ExprKind kind);
+    Stmt *newStmt(StmtKind kind);
+    const char *copyText(const Token &t);
+    void append(Expr *&head, Expr *&tail, Expr *e);
+
+    /* Lines and statements */
+    void comment(Stmt *&head, Stmt *&tail);
+    void typeLine(Stmt *&head, Stmt *&tail);
+    Stmt *statementList(bool inLineIf);
+    Stmt *statement();
+    Stmt *keywordStatement();
+    Stmt *assignment(unsigned flags);
+    Stmt *implicitCall();
+    Stmt *printStmt();
+    Stmt *inputStmt(Keyword kw);
+    Stmt *dataStmt();
+    Stmt *ifStmt();
+    Stmt *lineIfBranch();
+    Stmt *forStmt();
+    Stmt *nextStmt();
+    Stmt *doLoop(StmtKind kind);
+    Stmt *selectStmt();
+    Stmt *caseStmt();
+    Stmt *jumpStmt(StmtKind kind);
+    Stmt *onStmt();
+    Stmt *exitStmt();
+    Stmt *endStmt();
+    Stmt *dimStmt();
+    Stmt *constStmt();
+    Stmt *defTypeStmt();
+    Stmt *declListStmt(StmtKind kind);
+    Stmt *commonStmt();
+    Stmt *typeStmt();
+    Stmt *procStmt(StmtKind kind);
+    Stmt *declareStmt();
+    Stmt *defFnStmt();
+    Stmt *callStmt();
+    Stmt *genericStmt();
+    Stmt *optionStmt();
+
+    /* Pieces */
+    const char *label();
+    Expr *lvalue();
+    Expr *lvalueList();
+    Expr *declItem(bool param, bool dims);
+    Expr *paramList();
+    bool typeClause(Expr *d, bool allowAny);
+    Expr *argList(bool allowHash);
+
+    /* Expressions */
+    Expr *expr();
+    Expr *binaryKw(int level);
+    Expr *notLevel();
+    Expr *relational();
+    Expr *additive();
+    Expr *modLevel();
+    Expr *idivLevel();
+    Expr *multiplicative();
+    Expr *negation();
+    Expr *power();
+    Expr *primary();
+    Expr *postfix(Expr *e);
+    Expr *binary(int op, Keyword kw, Expr *a, Expr *b);
+
+    /* Blocks */
+    void push(BlockKind kind);
+    bool popIf(BlockKind kind);
+    int findBlock(BlockKind kind, bool stopAtProc) const;
+    bool inProc() const;
+    void closeProc(BlockKind kind, DiagCode without);
+    void reportOpen(const Block &b);
+    void addSub(const char *name);
+
+    Lexer &lx_;
+    Diag &diag_;
+    Arena arena_;
+    bool err_;
+    int lineIf_;              /* depth of single-line IF being parsed */
+    bool selectPending_;      /* SELECT CASE seen, first CASE not yet */
+    bool inType_;
+    bool typeSkip_;           /* skipping to END TYPE after an error */
+    Block blocks_[MAX_BLOCKS];
+    int depth_;
+    SubName *subs_;
+    IncludeHandler *include_;
+};
+
+} // namespace b16
+
+#endif

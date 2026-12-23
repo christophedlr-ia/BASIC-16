@@ -116,6 +116,16 @@ TEST(lex_keywords_case_and_dollar)
 
 TEST(lex_keyword_with_suffix)
 {
+    /* BC: a reserved word + '$' is an ordinary name (PRINT$, TYPE$, InP$). */
+    CHECK_STR(lex("PRINT$ = TYPE$ + InP$ + LEFT$(A$, 1)"),
+              "ID:PRINT$ = ID:TYPE$ + ID:InP$ + KW:LEFT$ ( ID:A$ , I:1 ) EOL EOF");
+    CHECK_INT(diag.severeCount(), 0);
+    /* '!' too is an invalid character after a reserved word. */
+    CHECK_STR(lex("ABS!"), "KW:ABS EOL EOF");
+    CHECK_INT(diag.record(0).code, D_INVALID_CHAR);
+    /* A lone '&' is an octal constant without digits: Overflow (BC). */
+    CHECK_STR(lex("ABS& = 1"), "KW:ABS I:0 = I:1 EOL EOF");
+    CHECK_INT(diag.record(0).code, D_OVERFLOW_NUM);
     /* BC: "PRINT% = 1" -> Invalid character at the '%'. */
     CHECK_STR(lex("PRINT% = 1"), "KW:PRINT = I:1 EOL EOF");
     CHECK_INT(diag.severeCount(), 1);
@@ -143,15 +153,31 @@ TEST(lex_identifier_max_length)
 
 TEST(lex_decimal_types)
 {
-    CHECK_STR(lex("32767 32768 2147483647 2147483648 0"),
-              "I:32767 L:32768 L:2147483647 D:2147483648 I:0 EOL EOF");
-    CHECK_STR(lex("1% 1& 1! 1# 1@ 1.5@ 70000&"),
-              "I:1 L:1 S:1 D:1 C:1 C:1.5 L:70000 EOL EOF");
-    CHECK_STR(lex("1.5 1E3 1D3 12345678 1.2345678 1.234567 .5 5."),
-              "S:1.5 S:1E3 D:1D3 L:12345678 D:1.2345678 S:1.234567 S:.5 S:5. EOL EOF");
-    CHECK_STR(lex("0.000000012345678 1.0E+3 1E-3 2.5D-2"),
-              "D:0.000000012345678 S:1.0E+3 S:1E-3 D:2.5D-2 EOL EOF");
+    /* Separated by ';': blanks alone would join the numbers. */
+    CHECK_STR(lex("X 32767; 32768; 2147483647; 2147483648; 0"),
+              "ID:X I:32767 ; L:32768 ; L:2147483647 ; D:2147483648 ; I:0 EOL EOF");
+    CHECK_STR(lex("X 1%; 1&; 1!; 1#; 1@; 1.5@; 70000&"),
+              "ID:X I:1 ; L:1 ; S:1 ; D:1 ; C:1 ; C:1.5 ; L:70000 EOL EOF");
+    CHECK_STR(lex("X 1.5; 1E3; 1D3; 12345678; 1.2345678; 1.234567; .5; 5."),
+              "ID:X S:1.5 ; S:1E3 ; D:1D3 ; L:12345678 ; D:1.2345678 ; S:1.234567 ; S:.5 ; S:5. EOL EOF");
+    CHECK_STR(lex("X 0.000000012345678; 1.0E+3; 1E-3; 2.5D-2"),
+              "ID:X D:0.000000012345678 ; S:1.0E+3 ; S:1E-3 ; D:2.5D-2 EOL EOF");
     CHECK_INT(diag.severeCount(), 0);
+}
+
+TEST(lex_blanks_in_numbers)
+{
+    /* Checked with BC: PRINT 1 2 3 -> 123; 1 .5 and 1. 5 -> 1.5; 1 E 2 -> 100 */
+    CHECK_STR(lex("PRINT 1 2 3"), "KW:PRINT I:123 EOL EOF");
+    CHECK_STR(lex("X 1 .5; 1. 5; 1 E 2; 1E 2; 1 2E1; 1.5 2"),
+              "ID:X S:1.5 ; S:1.5 ; S:1E2 ; S:1E2 ; S:12E1 ; S:1.52 EOL EOF");
+    /* 12 34! -> 1234; 1 2% -> 12; 32767 1 -> 327671 (LONG); tabs too */
+    CHECK_STR(lex("X 12 34!; 1 2%; 32767 1; 1\t2"),
+              "ID:X S:1234 ; I:12 ; L:327671 ; I:12 EOL EOF");
+    /* Not across an identifier, and not in a line number: 10 20 PRINT */
+    CHECK_STR(lex("X 5 X 1"), "ID:X I:5 ID:X I:1 EOL EOF");
+    CHECK_STR(lex("10 20 PRINT"), "I:10 I:20 KW:PRINT EOL EOF");
+    CHECK_STR(lex("X 1 ELSE 2 TO 3"), "ID:X I:1 KW:ELSE I:2 KW:TO I:3 EOL EOF");
 }
 
 TEST(lex_exponent_needs_digits)
@@ -196,7 +222,7 @@ TEST(lex_radix_errors)
     lex("&H10000%");
     CHECK_INT(diag.record(0).code, D_ILLEGAL_TYPE_CHAR_NUM);
     lex("& 1");
-    CHECK_INT(diag.record(0).code, D_INVALID_CHAR);
+    CHECK_INT(diag.record(0).code, D_OVERFLOW_NUM);
 }
 
 TEST(lex_strings)

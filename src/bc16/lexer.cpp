@@ -47,7 +47,7 @@ static long wrap32(unsigned long v)
 }
 
 Lexer::Lexer(Source &src, Diag &diag)
-    : src_(src), diag_(diag), state_(NEED_LINE), bol_(true), physLine_(0),
+    : src_(&src), diag_(diag), nInc_(0), state_(NEED_LINE), bol_(true), physLine_(0),
       len_(0), pos_(0), segCount_(0), hasAhead_(false)
 {
     buf_[0] = '\0';
@@ -83,6 +83,70 @@ const Token &Lexer::peek()
     return ahead_;
 }
 
+void Lexer::rawStatement(const char **text, int *len)
+{
+    int start = pos_;
+    bool quoted = false;
+    if (state_ == IN_LINE) {
+        while (pos_ < len_ && (quoted || buf_[pos_] != ':')) {
+            if (buf_[pos_] == '"')
+                quoted = !quoted;
+            ++pos_;
+        }
+    }
+    *text = buf_ + start;
+    *len = pos_ - start;
+}
+
+Lexer::~Lexer()
+{
+    while (nInc_ > 0) {
+        delete src_;
+        --nInc_;
+        src_ = inc_[nInc_].src;
+        diag_.setFile(inc_[nInc_].diagFile);
+    }
+}
+
+bool Lexer::pushSource(Source *src, const char *name)
+{
+    if (nInc_ == LEX_MAX_INCLUDE) {
+        delete src;
+        return false;
+    }
+    Included &i = inc_[nInc_++];
+    i.src = src_;
+    i.physLine = physLine_;
+    i.diagFile = diag_.file();
+    int n = 0;
+    while (name[n] && n < LEX_NAME_SIZE - 1) {
+        i.name[n] = name[n];
+        ++n;
+    }
+    i.name[n] = '\0';
+    src_ = src;
+    physLine_ = 0;
+    diag_.setFile(i.name);
+    return true;
+}
+
+/* Reads a physical line, returning to the including file at the end of an
+   $INCLUDE file. */
+bool Lexer::readPhysical(char *buf, int size, int *len, bool *truncated)
+{
+    for (;;) {
+        if (src_->readLine(buf, size, len, truncated))
+            return true;
+        if (nInc_ == 0)
+            return false;
+        delete src_;
+        --nInc_;
+        src_ = inc_[nInc_].src;
+        physLine_ = inc_[nInc_].physLine;
+        diag_.setFile(inc_[nInc_].diagFile);
+    }
+}
+
 bool Lexer::readLogicalLine()
 {
     segCount_ = 0;
@@ -99,7 +163,7 @@ bool Lexer::appendPhysical(int at)
 {
     int len;
     bool truncated;
-    if (!src_.readLine(buf_ + at, LEX_BUF_SIZE - at, &len, &truncated))
+    if (!readPhysical(buf_ + at, LEX_BUF_SIZE - at, &len, &truncated))
         return false;
     ++physLine_;
 
@@ -200,15 +264,8 @@ void Lexer::scan(Token &t)
         } else if (isDigit(c) || (c == '.' && pos_ + 1 < len_ && isDigit(buf_[pos_ + 1]))) {
             scanNumber(t);
         } else if (c == '&') {
-            if (pos_ + 1 < len_ && (isDigit(buf_[pos_ + 1]) ||
-                                    buf_[pos_ + 1] == 'H' || buf_[pos_ + 1] == 'h' ||
-                                    buf_[pos_ + 1] == 'O' || buf_[pos_ + 1] == 'o')) {
-                scanRadix(t);
-            } else {
-                report(pos_, D_INVALID_CHAR);
-                ++pos_;
-                continue;
-            }
+            /* BC reads a lone '&' as an octal constant without digits. */
+            scanRadix(t);
         } else if (c == '"') {
             int start = ++pos_;
             while (pos_ < len_ && buf_[pos_] != '"')
@@ -265,11 +322,23 @@ void Lexer::scanIdent(Token &t)
             return;
         }
         /*
-         * A reserved word takes no type suffix. '#' is left alone so that
-         * "PRINT#1" reads as PRINT #1.
+         * Checked with BC 7.1 on reserved word + suffix:
+         *   $      makes an ordinary identifier (PRINT$, TYPE$, InP$);
+         *   % !    Invalid character;
+         *   # & @  left alone: # is a file number sign (PRINT#1), & starts
+         *          an octal constant, @ is ignored.
          */
-        if (hasSuffix && sfx != '#') {
+        if (sfx == '$') {
+            t.kind = T_IDENT;
+            t.len = n;
+            t.suffix = sfx;
+            ++pos_;
+            return;
+        }
+        if (sfx == '%' || sfx == '!') {
             report(pos_, D_INVALID_CHAR);
+            ++pos_;
+        } else if (sfx == '@') {
             ++pos_;
         }
     }
@@ -286,17 +355,37 @@ void Lexer::scanIdent(Token &t)
     }
 }
 
+/*
+ * Except in a line number, BC 7.1 ignores blanks inside a decimal number:
+ * "1 2 3" is 123, "1.5 2" is 1.52 and "1 E 2" is 100. The characters of the
+ * number are copied together in place, over the blanks, so the token text
+ * holds the number without them.
+ */
+int Lexer::skipNumBlanks(int p, bool merge) const
+{
+    if (merge)
+        while (p < len_ && isBlank(buf_[p]))
+            ++p;
+    return p;
+}
+
 void Lexer::scanNumber(Token &t)
 {
+    bool merge = !t.bol;
     int start = pos_;
+    int w = pos_;
     unsigned long v = 0;
     bool big = false;
     bool isFloat = false;
     bool dExponent = false;
     int sig = 0;
+    int p;
 
-    while (pos_ < len_ && isDigit(buf_[pos_])) {
-        int d = buf_[pos_] - '0';
+    for (;;) {
+        p = (w == start) ? pos_ : skipNumBlanks(pos_, merge);
+        if (p >= len_ || !isDigit(buf_[p]))
+            break;
+        int d = buf_[p] - '0';
         if (sig || d)
             ++sig;
         if (!big) {
@@ -305,37 +394,56 @@ void Lexer::scanNumber(Token &t)
             else
                 v = v * 10 + d;
         }
-        ++pos_;
+        buf_[w++] = buf_[p];
+        pos_ = p + 1;
     }
-    if (pos_ < len_ && buf_[pos_] == '.') {
+    p = (w == start) ? pos_ : skipNumBlanks(pos_, merge);
+    if (p < len_ && buf_[p] == '.') {
         isFloat = true;
-        ++pos_;
-        while (pos_ < len_ && isDigit(buf_[pos_])) {
-            if (sig || buf_[pos_] != '0')
+        buf_[w++] = '.';
+        pos_ = p + 1;
+        for (;;) {
+            p = skipNumBlanks(pos_, merge);
+            if (p >= len_ || !isDigit(buf_[p]))
+                break;
+            if (sig || buf_[p] != '0')
                 ++sig;
-            ++pos_;
+            buf_[w++] = buf_[p];
+            pos_ = p + 1;
         }
     }
-    if (pos_ < len_) {
-        char e = buf_[pos_];
+    p = skipNumBlanks(pos_, merge);
+    if (p < len_) {
+        char e = buf_[p];
         if (e == 'E' || e == 'e' || e == 'D' || e == 'd') {
             /* The exponent letter counts only if digits follow: "1E" is 1 E. */
-            int p = pos_ + 1;
-            if (p < len_ && (buf_[p] == '+' || buf_[p] == '-'))
-                ++p;
-            if (p < len_ && isDigit(buf_[p])) {
+            int q = skipNumBlanks(p + 1, merge);
+            char sign = 0;
+            if (q < len_ && (buf_[q] == '+' || buf_[q] == '-')) {
+                sign = buf_[q];
+                q = skipNumBlanks(q + 1, merge);
+            }
+            if (q < len_ && isDigit(buf_[q])) {
                 isFloat = true;
                 dExponent = (e == 'D' || e == 'd');
-                pos_ = p;
-                while (pos_ < len_ && isDigit(buf_[pos_]))
-                    ++pos_;
+                buf_[w++] = e;
+                if (sign)
+                    buf_[w++] = sign;
+                pos_ = q;
+                for (;;) {
+                    p = skipNumBlanks(pos_, merge);
+                    if (p >= len_ || !isDigit(buf_[p]))
+                        break;
+                    buf_[w++] = buf_[p];
+                    pos_ = p + 1;
+                }
             }
         }
     }
 
     t.kind = T_NUMBER;
     t.text = buf_ + start;
-    t.len = pos_ - start;
+    t.len = w - start;
 
     char sfx = pos_ < len_ ? buf_[pos_] : '\0';
     if (isNumSuffix(sfx)) {

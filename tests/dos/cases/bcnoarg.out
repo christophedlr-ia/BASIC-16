@@ -9,3 +9,4 @@ Usage: BC16 [switches] source [,[object] [,[listing]]] [;]
 
 Switches:
   /?       show this help
+  /ZA      print the syntax tree of each line (debugging)

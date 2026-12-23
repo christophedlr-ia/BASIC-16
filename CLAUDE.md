@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Phase 0 (skeleton) and step 1.1 (lexer) are done; the roadmap with step status is on the wiki page "Roadmap". BC16 and LINK16 parse their arguments but do not compile/link yet (they exit with code 2).
+Phase 0 (skeleton), step 1.1 (lexer) and step 1.2 (parser) are done; the roadmap with step status is on the wiki page "Roadmap". BC16 parses a source file (with `$INCLUDE`) and reports BC-style errors; `/ZA` dumps the syntax tree. No code generation and no linking yet (exit code 2).
 
 ## Goal
 
@@ -47,15 +47,17 @@ GNU make drives Open Watcom (the Makefile sets `WATCOM`, `PATH`, `INCLUDE`):
 - `make test` — host unit tests; `build/host/unittest <name>` runs one test (name given to `TEST(name)`)
 - `make dostest` — runs `UNITTEST.EXE` and every `tests/dos/cases/*.cmd` in headless DOSBox; `tests/dos/run.sh build/dos <case>` runs one case; `B16_KEEP=1` keeps the work dir in `/tmp/b16dos.*`
 - `make check` — both
+- `make samples` — runs BC16 on every QBX sample in `ref/QBX/SRC` (valid BC code): must report **0 unexpected errors** (only "not supported yet" statements are tolerated). Run it after any lexer/parser change.
 
 ## Code layout and conventions
 
 - `src/common/` — code shared by both tools (`platform.*` isolates DOS/Unix differences; `cmdline.*` parses the Microsoft `BC`/`LINK` syntax: comma fields, `+`/space items, `/` or `-` switches, `;`)
-- `src/bc16/` — compiler: `lexer.*` (QBX tokens, see wiki "Lexical Rules"), `kwlist.h` (X-macro list of reserved words, **kept in ASCII order** for binary search; every entry was verified against the real BC), `diag.*` (diagnostics, message texts copied from BC 7.1), `source.*` (line readers)
+- `src/bc16/` — compiler: `parser.*` (one logical line at a time, BC-style one-pass: block statements like FOR/NEXT are separate statements, nesting checked with a block stack; a name starts an implicit SUB call only if that SUB was DECLAREd/defined earlier), `ast.*` (syntax tree in a per-line `Arena`, S-expression dump used by tests and `/ZA`), `lexer.*` (QBX tokens, include stack for `$INCLUDE`, see wiki "Lexical Rules"), `kwlist.h` (X-macro list of reserved words, **kept in ASCII order** for binary search; every entry was verified against the real BC), `diag.*` (diagnostics, message texts copied from BC 7.1), `source.*` (line readers)
 - `src/link16/` — linker driver
 - `tests/unit/` — tiny self-registering framework (`test.h`); new `t_*.cpp` files are picked up by the Makefile automatically
 - `tests/dos/cases/NAME.cmd|.out|.rc` — one DOS command line, its expected stdout, its expected exit code (0–9)
 - Behaviour questions ("does BC accept X?") are settled by running the oracle (`tests/qbx/qbxrun.sh`), not from memory; record the finding in a unit test comment and on the wiki.
 - Source and case file names must stay **8.3-compatible** (they are used under DOS).
+- **DOS stack is 16 KB** and lives in DGROUP (64 KB shared with static data): never put big objects (Lexer, Parser, buffers) on the stack in code that runs under DOS — use the heap (far heap in the large model) or statics. A stack overflow there silently corrupts memory instead of failing (seen as garbage only in the DOS unit test run).
 - Code is compiled with `-w4 -we` (warnings are errors). No heap-hungry STL; prefer fixed-size buffers. Avoid names that clash with POSIX headers on the host build (e.g. `NAME_MAX`).
 - DOSBox quirks handled in `run.sh`: it does not return exit codes (captured via `IF ERRORLEVEL` + `GOTO`, since a redirection on an `IF` line truncates the file even when false), it upper-cases file names and command lines, and `0>` is parsed as a handle redirection.

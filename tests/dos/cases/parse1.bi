@@ -1,0 +1,1 @@
+DECLARE SUB Show (A AS INTEGER, B$)

@@ -5,6 +5,7 @@
 #   make host       build build/host/{bc16,link16,unittest}
 #   make test       run unit tests on the host
 #   make dostest    run unit tests and tool tests in DOSBox
+#   make samples    parse the QBX sample sources (needs ref/QBX)
 #   make check      test + dostest
 #   make clean
 
@@ -26,8 +27,8 @@ HOST_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=linux -i=$(WATCOM)/lh
 
 COMMON_SRC := src/common/cmdline.cpp src/common/path.cpp src/common/platform.cpp
 # Compiler sources except main.cpp (also linked into the unit tests).
-BC16_LIB_SRC := src/bc16/diag.cpp src/bc16/keywords.cpp src/bc16/lexer.cpp \
-                src/bc16/source.cpp
+BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
+                src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/source.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp
 UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC)
@@ -37,7 +38,7 @@ objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
-.PHONY: all dos host test dostest check clean
+.PHONY: all dos host test dostest samples check clean
 
 all: dos host
 
@@ -59,7 +60,9 @@ space := $(empty) $(empty)
 filelist = $(subst $(space),$(comma),$(strip $(1)))
 
 # wlink "system dos" uses the 16-bit runtime libraries matching -ml.
-DOS_LINK  = wlink option quiet system dos option stack=8192 name $@ file $(call filelist,$^)
+# The stack lives in DGROUP (64 KB with the static data): 16 KB, and large
+# objects (Lexer, Parser, buffers) go to the heap, not the stack.
+DOS_LINK  = wlink option quiet system dos option stack=16384 name $@ file $(call filelist,$^)
 HOST_LINK = wlink option quiet system linux name $@ file $(call filelist,$^)
 
 $(DOSDIR)/BC16.EXE: $(call objs,$(DOSDIR),$(BC16_SRC)) $(DOS_COMMON)
@@ -84,6 +87,10 @@ test: $(HOSTDIR)/unittest
 
 dostest: dos
 	tests/dos/run.sh $(DOSDIR)
+
+# Needs the QBX reference install in ref/QBX (not in git).
+samples: $(HOSTDIR)/bc16
+	tests/qbx/samples.sh $(HOSTDIR)/bc16
 
 check: test dostest
 

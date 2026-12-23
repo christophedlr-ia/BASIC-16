@@ -1,0 +1,19 @@
+' $INCLUDE: 'parse1.bi'
+DEFINT A-Z
+TYPE PointT
+  X AS INTEGER
+  Y AS INTEGER
+END TYPE
+DIM P(1 TO 10) AS PointT
+FOR I = 1 TO 10 STEP 2
+  P(I).X = I * 2: IF I MOD 3 = 0 THEN PRINT "x"; ELSE Show I, "y"
+NEXT I
+SELECT CASE P(3).X
+CASE IS > 5, 1 TO 3
+  PRINT USING "##"; P(3).X
+CASE ELSE
+END SELECT
+X& = &HFFFF& + 1 2 3: DATA one, "two, three"
+SUB Show (A AS INTEGER, B$)
+  PRINT A; B$
+END SUB

@@ -14,7 +14,9 @@
  *   other suffix after a reserved word is an invalid character;
  * - comments ('...' and REM ...) run to the end of the logical line and are
  *   returned as T_COMMENT, so the parser can read metacommands in them;
- * - a string may be left unterminated at the end of the line.
+ * - a string may be left unterminated at the end of the line;
+ * - blanks inside a decimal number are ignored, except in a line number
+ *   ("1 2" is 12); the token text is the number without them.
  *
  * Token text points into the lexer's line buffer: it stays valid until the
  * token following the end of its line (T_EOL) is fetched with next() or
@@ -33,7 +35,9 @@ enum {
     LEX_PHYS_MAX = 253,     /* longest physical line accepted by BC 7.1 */
     LEX_BUF_SIZE = 1024,    /* logical line, continuations included */
     LEX_MAX_SEGMENTS = 16,  /* physical lines in one logical line */
-    LEX_IDENT_MAX = 40
+    LEX_IDENT_MAX = 40,
+    LEX_MAX_INCLUDE = 8,    /* nested $INCLUDE files */
+    LEX_NAME_SIZE = 128
 };
 
 enum TokKind {
@@ -67,6 +71,7 @@ struct Token {
 class Lexer {
 public:
     Lexer(Source &src, Diag &diag);
+    ~Lexer();
 
     /* Advances to the next token and returns it. */
     const Token &next();
@@ -74,9 +79,28 @@ public:
     const Token &peek();
     const Token &current() const { return cur_; }
 
+    /*
+     * For DATA: returns the raw text that follows the current token, up to
+     * a ':' outside quotes or the end of the line, and skips it. The text
+     * stays valid like token text. Must not be called after peek().
+     */
+    void rawStatement(const char **text, int *len);
+
+    /*
+     * $INCLUDE: reads src before the rest of the current source, from the
+     * next line on. The lexer owns src and deletes it at its end. name is
+     * copied and given to Diag while src is read. Returns false (and
+     * deletes src) when too many files are nested.
+     */
+    bool pushSource(Source *src, const char *name);
+    int includeDepth() const { return nInc_; }
+
     static const char *kindName(TokKind k);
 
 private:
+    Lexer(const Lexer &);
+    Lexer &operator=(const Lexer &);
+
     enum State { NEED_LINE, IN_LINE, AT_EOF };
 
     struct Segment {
@@ -84,7 +108,15 @@ private:
         int line;       /* physical line number */
     };
 
+    struct Included {
+        Source *src;           /* the source that was interrupted */
+        int physLine;
+        const char *diagFile;
+        char name[LEX_NAME_SIZE];
+    };
+
     void scan(Token &t);
+    bool readPhysical(char *buf, int size, int *len, bool *truncated);
     bool readLogicalLine();
     bool appendPhysical(int at);
     void position(Token &t, int offset) const;
@@ -92,11 +124,14 @@ private:
 
     void scanIdent(Token &t);
     void scanNumber(Token &t);
+    int skipNumBlanks(int p, bool merge) const;
     void scanRadix(Token &t);
     bool scanSymbol(Token &t);
 
-    Source &src_;
+    Source *src_;
     Diag &diag_;
+    Included inc_[LEX_MAX_INCLUDE];
+    int nInc_;
     State state_;
     bool bol_;
     int physLine_;

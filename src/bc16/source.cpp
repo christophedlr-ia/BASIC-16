@@ -32,6 +32,12 @@ bool StringSource::readLine(char *buf, int size, int *len, bool *truncated)
     return true;
 }
 
+FileSource::~FileSource()
+{
+    if (own_ && f_)
+        fclose(f_);
+}
+
 bool FileSource::readLine(char *buf, int size, int *len, bool *truncated)
 {
     *truncated = false;

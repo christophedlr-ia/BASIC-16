@@ -1,0 +1,9 @@
+BASIC-16 Compiler Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+PERR1.BAS(2,13) : error : Right parenthesis missing
+PERR1.BAS(3,6) : error : NEXT without FOR
+PERR1.BAS(3,1) : error : FOR without NEXT
+
+    0 Warning Error(s)
+    3 Severe  Error(s)

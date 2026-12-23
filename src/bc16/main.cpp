@@ -4,14 +4,80 @@
  *     BC16 [switches] source [,[object] [,[listing]]] [;]
  */
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "../common/cmdline.h"
 #include "../common/path.h"
+#include "../common/platform.h"
 #include "../common/version.h"
+#include "parser.h"
 
 using namespace b16;
 
 enum { FNAME_MAX = 128 };
+
+/*
+ * $INCLUDE files are searched as given, then in each directory of the
+ * INCLUDE environment variable (';'-separated), as BC 7.1 does.
+ */
+class FileIncludes : public IncludeHandler {
+public:
+    Source *open(const char *name)
+    {
+        FILE *f = tryOpen(name);
+        const char *dirs = getenv("INCLUDE");
+        char path[FNAME_MAX];
+        while (!f && dirs && *dirs) {
+            int n = 0;
+            while (*dirs && *dirs != ';' && n < FNAME_MAX - 2)
+                path[n++] = *dirs++;
+            if (*dirs == ';')
+                ++dirs;
+            if (n == 0)
+                continue;
+            if (path[n - 1] != '/' && path[n - 1] != '\\')
+                path[n++] = B16_PATH_SEP;
+            path[n] = '\0';
+            if ((int)(strlen(name) + n) < FNAME_MAX) {
+                strcat(path, name);
+                f = tryOpen(path);
+            }
+        }
+        return f ? new FileSource(f, true) : 0;
+    }
+
+private:
+    /*
+     * DOS names are case-insensitive. On a Unix host, also try the file
+     * name (last component) in upper case, then in lower case.
+     */
+    static FILE *tryOpen(const char *path)
+    {
+        FILE *f = fopen(path, "rb");
+#ifdef B16_HOST_UNIX
+        char alt[FNAME_MAX];
+        int n = (int)strlen(path);
+        if (!f && n < FNAME_MAX) {
+            int base = n;
+            while (base > 0 && path[base - 1] != '/')
+                --base;
+            for (int pass = 0; pass < 2 && !f; ++pass) {
+                strcpy(alt, path);
+                for (int i = base; i < n; ++i) {
+                    char c = alt[i];
+                    if (pass == 0 && c >= 'a' && c <= 'z')
+                        alt[i] = (char)(c - 'a' + 'A');
+                    else if (pass == 1 && c >= 'A' && c <= 'Z')
+                        alt[i] = (char)(c - 'A' + 'a');
+                }
+                f = fopen(alt, "rb");
+            }
+        }
+#endif
+        return f;
+    }
+};
 
 static void banner()
 {
@@ -27,7 +93,8 @@ static void usage()
            "  listing  listing file (not supported yet)\n"
            "\n"
            "Switches:\n"
-           "  /?       show this help\n");
+           "  /?       show this help\n"
+           "  /ZA      print the syntax tree of each line (debugging)\n");
 }
 
 int main(int argc, char **argv)
@@ -63,7 +130,39 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    printf("Source: %s\nObject: %s\n", source, object);
-    printf("BC16 : fatal error : compilation is not implemented yet\n");
+    FILE *f = fopen(source, "rb");
+    if (!f) {
+        printf("BC16 : fatal error : cannot open source file %s\n", source);
+        return 2;
+    }
+
+    bool dump = cmd.findSwitch("ZA") != 0;
+    Diag diag;
+    diag.setFile(source);
+    FileSource src(f);
+    /* On the heap: the 16-bit stack is small (see the Makefile). */
+    Lexer *lexer = new Lexer(src, diag);
+    Parser *parser = new Parser(*lexer, diag);
+    FileIncludes includes;
+    parser->setIncludeHandler(&includes);
+    static char text[1024];
+    Stmt *line;
+    while (parser->parseLine(&line)) {
+        if (dump && line) {
+            dumpStmts(line, text, sizeof text);
+            printf("%d: %s\n", line->line, text);
+        }
+    }
+    delete parser;
+    delete lexer;
+    fclose(f);
+
+    printf("\n%5d Warning Error(s)\n%5d Severe  Error(s)\n",
+           diag.warningCount(), diag.severeCount());
+    if (diag.severeCount() > 0)
+        return 1;
+
+    printf("BC16 : fatal error : code generation is not implemented yet "
+           "(%s not written)\n", object);
     return 2;
 }
