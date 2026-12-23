@@ -81,7 +81,7 @@ void CodeBuf::dataOffset(unsigned seg, unsigned disp)
     f.frameIndex = group_;
     f.targetMethod = OMF_M_SEGMENT;
     f.targetIndex = seg;
-    f.displacement = (long)disp;
+    f.displacement = (long)(disp & 0xFFFFu);  /* 16-bit, as on DOS */
     fixWord(0, f);
 }
 
@@ -89,6 +89,13 @@ void CodeBuf::dataOffset(unsigned seg, unsigned disp)
 
 Mem CodeBuf::resolve(const Mem &m)
 {
+    if (m.base == Mem::ESBX) {
+        byte(0x26);                         /* es: */
+        Mem r = m;
+        r.base = Mem::BX;
+        r.seg = 0;
+        return r;
+    }
     if (m.base != Mem::PARAM)
         return m;
     Mem p;
@@ -142,6 +149,20 @@ void CodeBuf::modrm(int reg, const Mem &m)
             byte((unsigned)m.disp & 0xFF);
         } else {
             byte(0x86 | reg);
+            word((unsigned)m.disp);
+        }
+        break;
+    case Mem::BX:
+        if (m.seg) {
+            byte(0x87 | reg);
+            dataOffset(m.seg, (unsigned)m.disp);
+        } else if (m.disp == 0) {
+            byte(0x07 | reg);
+        } else if (m.disp >= -128 && m.disp <= 127) {
+            byte(0x47 | reg);
+            byte((unsigned)m.disp & 0xFF);
+        } else {
+            byte(0x87 | reg);
             word((unsigned)m.disp);
         }
         break;
@@ -289,6 +310,31 @@ void CodeBuf::leaRegMem(int r, const Mem &mem)
     ensure(4);
     byte(0x8D);
     modrm(r, m);
+}
+
+void CodeBuf::movSegMem(int sreg, const Mem &mem)
+{
+    Mem m = resolve(mem);
+    ensure(4);
+    byte(0x8E);
+    modrm(sreg, m);
+}
+
+void CodeBuf::movMemSeg(const Mem &mem, int sreg)
+{
+    Mem m = resolve(mem);
+    ensure(4);
+    byte(0x8C);
+    modrm(sreg, m);
+}
+
+void CodeBuf::shlReg(int r, int n)
+{
+    for (int i = 0; i < n; ++i) {
+        ensure(2);
+        byte(0xD1);
+        byte(0xE0 | r);
+    }
 }
 
 void CodeBuf::retFar(unsigned n)

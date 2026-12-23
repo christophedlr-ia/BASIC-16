@@ -6,6 +6,13 @@
 # run in DOSBox) must be identical to those of the host build, and
 # dmpobj must read them.
 #
+# Optional companions of NAME.BAS: NAME.in (standard input of the
+# program), NAME.QBM (a module compiled by the real BC and linked after
+# NAME), NAME.QBP (a main module compiled by the real BC and linked before
+# NAME). The last two check that BC16 and BC objects work together (calls,
+# COMMON, arrays); their NAME.out comes from the same program built with
+# BC alone.
+#
 #   tests/cg/cgcheck.sh [HOSTDIR [DOSDIR]]
 set -eu
 
@@ -32,6 +39,22 @@ for src in "$root"/tests/cg/*.BAS; do
     name=$(basename "$src" .BAS)
     names="$names $name"
     cp "$src" "$work/$name.BAS"
+    redir=
+    if [ -f "${src%.*}.in" ]; then
+        sed 's/\r*$/\r/' "${src%.*}.in" > "$work/$name.IN"
+        redir=" < $name.IN"
+    fi
+    objs=$name
+    qbc=
+    if [ -f "${src%.*}.QBM" ]; then
+        sed 's/\r*$/\r/' "${src%.*}.QBM" > "$work/$name.QBM"
+        qbc="BC /O $name.QBM,QBMOD.OBJ; > $name.BCQ"
+        objs="$name+QBMOD"
+    elif [ -f "${src%.*}.QBP" ]; then
+        sed 's/\r*$/\r/' "${src%.*}.QBP" > "$work/$name.QBP"
+        qbc="BC /O $name.QBP,QBMAIN.OBJ; > $name.BCQ"
+        objs="QBMAIN+$name"
+    fi
     if ! (cd "$work" && "$host/bc16" "$name.BAS" > "$name.BC" 2>&1); then
         echo "FAIL $name: BC16 errors"
         tr -d '\r' < "$work/$name.BC"
@@ -45,9 +68,10 @@ for src in "$root"/tests/cg/*.BAS; do
     fi
     {
         printf 'E:\\BC16 %s.BAS,DOS\\%s.OBJ; > %s.BCD\r\n' "$name" "$name" "$name"
-        printf 'LINK /NOLOGO %s,,NUL,; > %s.LNK\r\n' "$name" "$name"
+        [ -n "$qbc" ] && printf '%s\r\n' "$qbc"
+        printf 'LINK /NOLOGO %s,%s,NUL,; > %s.LNK\r\n' "$objs" "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
-        printf '%s > %s.OUT\r\n' "$name" "$name"
+        printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
         printf ':N%s\r\n' "$name"
     } >> "$work/RUN.BAT"
 done
@@ -64,6 +88,7 @@ for name in $names; do
     ok=1
     if [ ! -f "$work/$name.OUT" ]; then
         echo "FAIL $name: not linked or not run"
+        [ -f "$work/$name.BCQ" ] && tr -d '\r' < "$work/$name.BCQ"
         [ -f "$work/$name.LNK" ] && tr -d '\r' < "$work/$name.LNK"
         ok=0
     elif ! tr -d '\r' < "$work/$name.OUT" | cmp -s - "$root/tests/cg/$name.out"; then

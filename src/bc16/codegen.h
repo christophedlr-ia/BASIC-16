@@ -32,8 +32,23 @@
  * near routine called with push cs / call (B$ENFA, B$EXFA), its
  * parameters are static variables set by the caller.
  *
+ * Arrays are BC's too. A static array is in BC_DATA (or COMMON) and its
+ * elements are addressed inline; it gets a descriptor in BC_CN only when
+ * the runtime needs one (ERASE, passed as A()). A dynamic array ($DYNAMIC,
+ * variable bounds, REDIM, local to a non-STATIC procedure, in COMMON
+ * before its DIM) has a descriptor that B$DDIM / B$RDIM fill: numeric
+ * arrays are far (es:[bx]), string arrays near. Descriptor layout:
+ *   +0 far pointer to the data   +4, +6 0
+ *   +8 byte: dimensions          +9 byte: 01h far, 40h static, 80h string
+ *   +0Ah offset of element (0, 0, ...): data - lower bounds * size
+ *   +0Ch element size
+ *   +0Eh per dimension, from the last one: element count, lower bound
+ *
+ * DATA statements are copied to BC_DS (code offset of a NOP, text, 0),
+ * READ / INPUT go through B$RDxx with a far pointer to the variable.
+ *
  * Not supported yet (reported as such): floating point and currency
- * arithmetic, arrays, files, INPUT, DATA/READ, fixed-length strings.
+ * arithmetic, files, fixed-length strings.
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -71,7 +86,10 @@ private:
         FRAME_RESERVED = 0x12,  /* below BP, used by B$ENRA */
         MAX_PARAMS = 60,
         MAX_FREE = 64,          /* local strings of a procedure */
-        MAX_ARGS = 60
+        MAX_ARGS = 60,
+        MAX_DIMS = 8,
+        /* descriptor of an array whose dimensions are not known (COMMON) */
+        BIG_DESC = 14 + 4 * MAX_DIMS
     };
 
     /* Kinds of values the generator handles */
@@ -126,6 +144,42 @@ private:
         Mem result;
     };
 
+    /* An array of the module or of the procedure being generated */
+    struct ArrInfo {
+        ArrInfo *next;
+        Symbol *sym;
+        unsigned char dims;
+        bool isStatic;          /* else dynamic: through desc */
+        bool placed;            /* static: data allocated */
+        bool local;             /* freed at the end of the procedure */
+        bool isString;
+        unsigned elem;          /* element size */
+        unsigned seg;           /* static: segment of the data */
+        unsigned data;          /* static: offset of the first element */
+        long cnDesc;            /* static: descriptor in BC_CN, or -1 */
+        Mem desc;               /* dynamic: the descriptor */
+        long lb[MAX_DIMS];      /* static: bounds, from the first dimension */
+        unsigned cnt[MAX_DIMS];
+    };
+
+    /* COMMON /name/ */
+    struct CommonBlock {
+        CommonBlock *next;
+        unsigned seg;
+        unsigned size;
+        char name[1];
+    };
+
+    /* An element passed by reference, copied back after the call */
+    struct CopyBack {
+        Expr *elem;             /* the E_INDEX */
+        ArrInfo *arr;
+        int off;                /* record element offset */
+        int k;
+        Mem rel;                /* saved offset of the element */
+        Mem tmp;
+    };
+
     /* DECLARE ... ALIAS "name" */
     struct Alias {
         Alias *next;
@@ -159,6 +213,40 @@ private:
     void publicName(const Symbol *p, char *out, int size) const;
     FnInfo *fnInfo(const Symbol *fn) const;
     unsigned basicLabel(const char *name);
+
+    /* Arrays */
+    ArrInfo *arrInfo(Symbol *s, const Expr *at);
+    ArrInfo *newArr(Symbol *s, int dims);
+    bool placeStatic(ArrInfo *a, unsigned seg, unsigned &size);
+    long staticDesc(ArrInfo *a);
+    void descAddr(ArrInfo *a, int reg);
+    unsigned elemSize(TypeRef t, const Expr *at);
+    /* Element address: static arrays give the final operand; for dynamic
+       ones BX = offset of the element, see elemFinish() */
+    bool elemRel(Expr *e, ArrInfo *a, Mem &m, bool &dyn);
+    Mem elemFinish(ArrInfo *a, int off);
+    void scale(unsigned size);
+    /* Any variable or element: code may be emitted (BX, ES, SI), so m must
+       be used right away; stable() tells when no code is needed. */
+    bool lval(Expr *e, Mem &m);
+    bool stable(const Expr *e);
+    ArrInfo *elemArray(Expr *e, Expr **index, int *off);
+    void storeVolatile(Expr *target, int k, Expr *v);
+    void dimStmt(Stmt *s);
+    void eraseStmt(Stmt *s);
+    void boundFn(Expr *e, bool upper);
+    void wholeArray(Expr *a);
+    void endArrays();
+
+    /* DATA, READ, INPUT, COMMON */
+    void dataStmt(Stmt *s);
+    void readStmt(Stmt *s);
+    void restoreStmt(Stmt *s);
+    void inputStmt(Stmt *s);
+    void lineInput(Stmt *s);
+    bool readItem(Expr *e);
+    bool pushFar(Expr *e);
+    void commonStmt(Stmt *s);
 
     /* Statements */
     void statements(Stmt *s);
@@ -196,6 +284,7 @@ private:
     void fnCall(Symbol *fn, Expr *args, int line, int col);
     void loadResult(int k, const Mem &m);
     void swapStmt(Stmt *s);
+    bool inputType(TypeRef t, unsigned char &code);
     void argsCall(Stmt *s, const char *routine);
     Block *push(int kind, int line, int col);
     Block *top(int kind, int line, int col);
@@ -243,9 +332,18 @@ private:
     Mem result_;                /* FUNCTION result */
     int nfree_;
     int free_[MAX_FREE];        /* BP offsets of the local strings */
+    int nerase_;
+    int erase_[MAX_FREE];       /* BP offsets of local dynamic arrays */
     FnInfo *fn_;                /* DEF FN being generated */
     unsigned fnExit_;
     unsigned fnAfter_;
+    ArrInfo *arrays_;
+    long optionBase_;
+    unsigned dsSize_;           /* BC_DS: DATA statements so far */
+    unsigned commonSize_;       /* blank COMMON */
+    CommonBlock *blocks2_;
+    unsigned lnVars_;           /* LNAMES: BC_VARS, DGROUP */
+    unsigned lnDgroup_;
 };
 
 } // namespace b16

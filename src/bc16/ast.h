@@ -127,7 +127,8 @@ enum StmtKind {
     S_INPUT,        /* kw INPUT or LINE, a = file number, b = prompt,
                        op = separator after prompt, SF_SEMI = "INPUT ;",
                        list = variables */
-    S_DATA,         /* list = E_STRING items (flags & 1: was quoted) */
+    S_DATA,         /* list = E_STRING items (flags & 1: was quoted),
+                       name = the raw text after DATA */
     S_READ,         /* list = variables */
     S_RESTORE,      /* name = label or 0 */
     S_IF,           /* a = condition; single-line: body, elseBody;

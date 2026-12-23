@@ -324,8 +324,10 @@ public:
 
     /* Loads the next record; false at end of input or on error. */
     bool next();
-    /* The input did not hold a valid record (length or checksum). */
+    /* The input did not hold a valid record (length). */
     bool error() const { return error_; }
+    /* Records read with a wrong (non-zero) checksum */
+    unsigned badChecksums() const { return badSums_; }
 
     unsigned char type() const { return type_; }
     /* Record type with the 32-bit bit cleared (0x99 -> 0x98). */
@@ -376,6 +378,7 @@ private:
     unsigned cur_;
     long pos_;
     bool error_;
+    unsigned badSums_;
     bool bad_;
     Thread frameThreads_[4];
     Thread targetThreads_[4];

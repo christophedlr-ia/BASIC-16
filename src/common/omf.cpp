@@ -509,7 +509,7 @@ unsigned long OmfWriter::segmentSize(unsigned seg) const
 
 OmfReader::OmfReader(OmfIn &in)
     : in_(in), buf_(0), cap_(0), type_(0), len_(0), cur_(0), pos_(0),
-      error_(false), bad_(false)
+      error_(false), bad_(false), badSums_(0)
 {
     resetThreads();
 }
@@ -562,15 +562,15 @@ bool OmfReader::next()
     }
     type_ = h[0];
     len_ = n - 1;
-    /* A checksum of 0 means "not computed" (some tools write it). */
+    /* A checksum of 0 means "not computed" (some tools write it). A
+       wrong one is only counted: BC 7.1 writes some FIXUPP records with
+       a wrong checksum (DATA statements), and LINK ignores it. */
     if (buf_[n - 1] != 0) {
         unsigned char sum = (unsigned char)(h[0] + h[1] + h[2]);
         for (unsigned i = 0; i < n; ++i)
             sum = (unsigned char)(sum + buf_[i]);
-        if (sum != 0) {
-            error_ = true;
-            return false;
-        }
+        if (sum != 0)
+            ++badSums_;
     }
     return true;
 }

@@ -68,6 +68,8 @@ struct Symbol {
     Value *value;           /* constants (strings: copied) */
     unsigned addr;          /* code generation: offset in BC_DATA, or
                                BP offset of a local (as unsigned) */
+    unsigned short seg;     /* code generation: OMF segment of addr when
+                               not BC_DATA (COMMON), else 0 */
     char name[1];           /* upper case, NUL-terminated */
 };
 

@@ -32,17 +32,21 @@ enum AluOp { A_ADD, A_OR, A_ADC, A_SBB, A_AND, A_SUB, A_XOR, A_CMP };
 enum { G3_NOT = 2, G3_NEG = 3, G3_MUL = 4, G3_IMUL = 5, G3_DIV = 6,
        G3_IDIV = 7 };
 
+/* Segment registers */
+enum SReg { S_ES, S_CS, S_SS, S_DS };
+
 /*
  * A memory operand: DGROUP data at a fixed offset of a segment (with a
- * fixup), [bp + disp], [si + disp], or PARAM: a variable passed by
- * reference, whose near address is at [bp + disp] (off: offset in the
- * variable). An instruction on a PARAM operand is preceded by
- * mov si,[bp+disp].
+ * fixup), [bp + disp], [si + disp], [bx + disp] (with a fixup to segment
+ * seg when seg is not 0: an element of a static array), es:[bx + disp]
+ * (an element of a far array), or PARAM: a variable passed by reference,
+ * whose near address is at [bp + disp] (off: offset in the variable). An
+ * instruction on a PARAM operand is preceded by mov si,[bp+disp].
  */
 struct Mem {
-    enum { DATA, BP, SI, PARAM };
+    enum { DATA, BP, SI, PARAM, BX, ESBX };
     unsigned char base;
-    unsigned seg;       /* DATA: OMF segment index */
+    unsigned seg;       /* DATA, BX: OMF segment index (BX: 0 = none) */
     int disp;           /* offset in the segment, or displacement */
     int off;            /* PARAM: offset from the address */
 };
@@ -106,6 +110,14 @@ public:
     /* push cs / push ds */
     void pushCS() { byte(0x0E); }
     void pushDS() { byte(0x1E); }
+    void pushES() { byte(0x06); }
+    void popES() { byte(0x07); }
+    void nop() { byte(0x90); }
+    /* mov sreg, m / mov m, sreg */
+    void movSegMem(int sreg, const Mem &m);
+    void movMemSeg(const Mem &m, int sreg);
+    /* shl r, 1 (n times) */
+    void shlReg(int r, int n);
     void cwd() { byte(0x99); }
     void callFar(unsigned extIndex);
     void retNear() { byte(0xC3); }

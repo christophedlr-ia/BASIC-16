@@ -150,6 +150,7 @@ private:
                      const Expr *at, bool create);
     Symbol *findConst(const char *name) const;
     Symbol *findProc(const char *name) const;
+    bool findAnyArray(SymTable &tab, const char *name) const;
     SymTable &scope() { return proc_ ? *locals_ : *globals_; }
     bool declType(Expr *d, TypeRef &t, bool &as, bool param);
     Param *params(Expr *list, unsigned &count, bool &ok);

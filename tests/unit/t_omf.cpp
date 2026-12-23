@@ -71,12 +71,14 @@ TEST(omf_record_checksum)
     CHECK(!r->error());
     delete r;
 
-    /* A wrong checksum is an error; a zero checksum is accepted. */
+    /* A wrong checksum is counted (LINK ignores it, and BC writes some);
+       a zero checksum is accepted. */
     buf[8] ^= 1;
     OmfMemIn in2(buf, out.length());
     r = new OmfReader(in2);
-    CHECK(!r->next());
-    CHECK(r->error());
+    CHECK(r->next());
+    CHECK(!r->error());
+    CHECK_INT(r->badChecksums(), 1);
     delete r;
     buf[8] = 0;
     OmfMemIn in3(buf, out.length());

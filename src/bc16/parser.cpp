@@ -861,6 +861,7 @@ Stmt *Parser::dataStmt()
     int len;
     lx_.rawStatement(&p, &len);
     const char *end = p + len;
+    s->name = arena_.copy(p, len);          /* the text, for BC_DS */
 
     Expr *head = 0, *tail = 0;
     for (;;) {

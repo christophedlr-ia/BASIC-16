@@ -185,6 +185,24 @@ TEST(sema_arrays)
     CHECK_STR(analyze("A(1) = 1\nDIM A(5)"),
               "Array not dimensioned|Array already dimensioned");
     CHECK_STR(analyze("DIM A(5): REDIM A(10)"), "Array already dimensioned");
+    /* A dynamic array can be dimensioned again by DIM (BC 7.1: checked at
+       run time, after ERASE), even under $STATIC, with the same number of
+       dimensions; a static one cannot. */
+    CHECK_STR(analyze("' $DYNAMIC\nDIM A(5)\nDIM A(6)"), "");
+    CHECK_STR(analyze("' $DYNAMIC\nDIM A(5)\n' $STATIC\nDIM A(6)"), "");
+    CHECK_STR(analyze("N = 3\nDIM A(N)\nDIM A(5, 2)"),
+              "Wrong number of dimensions");
+    CHECK_STR(analyze("DIM A(5)\n' $DYNAMIC\nDIM A(6)"),
+              "Array already dimensioned");
+    /* An array parameter too, by DIM or REDIM (with AS if it has one) */
+    CHECK_STR(analyze("SUB W (D() AS LONG)\nPRINT D(1)\n"
+                      "REDIM D(7) AS LONG\nDIM D(2) AS LONG\nEND SUB"), "");
+    CHECK_STR(analyze("SUB W (D() AS LONG)\nREDIM D(7)\nEND SUB"),
+              "AS clause required");
+    CHECK_STR(analyze("' $DYNAMIC\nDIM A(5) AS LONG\nDIM A(7)"),
+              "AS clause required");
+    CHECK_STR(analyze("' $DYNAMIC\nDIM A&(5)\nREDIM A(7) AS LONG"),
+              "AS clause required on first declaration");
     CHECK_STR(analyze("DIM A(5)\nA(1, 2) = 1"), "Wrong number of dimensions");
     CHECK_STR(analyze("PRINT UBOUND(X)"), "Array not defined");
     /* Dynamic arrays: $DYNAMIC, variable bounds, non-STATIC procedures */

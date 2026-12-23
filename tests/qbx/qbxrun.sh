@@ -4,7 +4,8 @@
 #
 #   tests/qbx/qbxrun.sh [-k] FILE.BAS [BC switches]
 #
-# Prints the program's stdout. On a compile or link error, prints the
+# Prints the program's stdout; FILE.in, if present, is its standard
+# input. On a compile or link error, prints the
 # BC/LINK logs and exits with 1. -k keeps the work directory (with the
 # .OBJ and .EXE produced by QBX) and prints its path.
 #
@@ -28,6 +29,13 @@ name=$(basename "$src" | sed 's/\.[^.]*$//' | tr a-z A-Z | cut -c1-8)
 work=$(mktemp -d "${TMPDIR:-/tmp}/b16qbx.XXXXXX")
 [ $keep = 1 ] || trap 'rm -rf "$work"' EXIT
 sed 's/\r*$/\r/' "$src" > "$work/$name.BAS"
+# FILE.in next to FILE.BAS: the program's standard input (INPUT)
+input=$(dirname "$src")/$(basename "$src" | sed 's/\.[^.]*$//').in
+redir=
+if [ -f "$input" ]; then
+    sed 's/\r*$/\r/' "$input" > "$work/$name.IN"
+    redir=" < $name.IN"
+fi
 
 {
     printf '@ECHO OFF\r\n'
@@ -38,7 +46,7 @@ sed 's/\r*$/\r/' "$src" > "$work/$name.BAS"
     printf 'IF ERRORLEVEL 1 GOTO END\r\n'
     printf 'LINK /NOLOGO %s,,NUL,; > LINK.LOG\r\n' "$name"
     printf 'IF ERRORLEVEL 1 GOTO END\r\n'
-    printf '%s > OUT.TXT\r\n' "$name"
+    printf '%s%s > OUT.TXT\r\n' "$name" "$redir"
     printf ':END\r\n'
     printf 'EXIT\r\n'
 } > "$work/RUN.BAT"

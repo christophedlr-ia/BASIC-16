@@ -273,10 +273,10 @@ TEST(cg_unsupported)
 {
     CHECK_INT(compile("X = 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
-    CHECK_INT(compile("DIM A%(10)\n"), 1);
+    CHECK_INT(compile("DIM A(10) AS STRING * 5\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     /* Only the first one is reported: generation stops there. */
-    CHECK_INT(compile("INPUT A$\nX = 1.5 * Y\n"), 1);
+    CHECK_INT(compile("OPEN \"F\" FOR INPUT AS 1\nX = 1.5 * Y\n"), 1);
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);
@@ -329,4 +329,32 @@ TEST(cg_external_names)
     image(1);
     /* Ext1 1, 2: mov ax,2; push ax; mov ax,1; push ax; call; add sp,4 */
     CHECK(bytesAt(0x30, "B80200 50 B80100 50 9A00000000 83C404"));
+}
+
+TEST(cg_arrays_data)
+{
+    CHECK_INT(compile("DEFINT A-Z\nDIM A(10)\nA(3) = 5\nI = 4\n"
+                      "A(I) = A(3) + 1\n' $DYNAMIC\nDIM D(10)\nD(I) = 7\n"
+                      "DATA 1, \"two\"\nREAD X\nINPUT ; \"p\", Y\n"), 0);
+    image(1);
+    /* A(I) = ...: push ax; mov ax,[I]; mov bx,ax; shl bx,1; pop ax;
+       mov [bx+A],ax (static: the fixup gives the address of A) */
+    CHECK(bytesAt(0x43, "50 8B060000 8BD8 D1E3 58 89870000"));
+    /* DIM D(10): lower bound, upper bound, size 2, 1 dimension + far,
+       descriptor; call far B$DDIM */
+    CHECK(bytesAt(0x51, "B80000 50 B80A00 50 B80200 50 B80101 50 B80000 50"
+                        "9A00000000"));
+    CHECK(hasExtern("B$DDIM"));
+    /* D(I) = 7: ... mov si,offset D; add bx,[si+0Ah]; mov es,[si+2];
+       mov word es:[bx],7 */
+    CHECK(bytesAt(0x72, "BE0000 035C0A 8E4402 26C7070700"));
+    /* DATA: a NOP; INPUT: table after jmp short: 1 item + 1, 0, flags
+       (comma: no "?", ";": no new line), INTEGER */
+    CHECK(bytesAt(0x80, "90"));
+    CHECK(bytesAt(0x9D, "EB04 02000302"));
+    CHECK(hasExtern("B$INPP"));
+    CHECK(hasExtern("B$PEOS"));
+    /* BC_DS: code offset of the DATA's NOP, its text, 0; the end mark */
+    CHECK_INT(image(10), 15);
+    CHECK(bytesAt(0, "8000 2031 2C20 2274 776F 22 00 FFFF01"));
 }

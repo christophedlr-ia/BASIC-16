@@ -391,6 +391,15 @@ Symbol *Sema::findConst(const char *name) const
     return s ? s : globals_->find(name, SK_CONST);
 }
 
+/* An array of that name, whatever its type */
+bool Sema::findAnyArray(SymTable &tab, const char *name) const
+{
+    for (Symbol *s = tab.find(name, SK_ARRAY); s; s = tab.findNext(s))
+        if (!(s->flags & SYF_AS))
+            return true;
+    return false;
+}
+
 Symbol *Sema::findProc(const char *name) const
 {
     Symbol *s = globals_->find(name, SK_FUNCTION);
@@ -1715,13 +1724,27 @@ void Sema::dimStmt(Stmt *s)
                 return;
             Symbol *old = as ? findIn(tab, name, SK_ARRAY, true, 0, false)
                              : findIn(tab, name, SK_ARRAY, false, t.base, false);
-            if (!old && !as)
+            if (!old && !as) {
                 old = findIn(tab, name, SK_ARRAY, true, 0, false);
+                /* declared with AS: DIM / REDIM again needs it too */
+                if (old) {
+                    error(d, D_AS_REQUIRED);
+                    return;
+                }
+            }
+            if (!old && as && findAnyArray(tab, name)) {
+                /* A&(5) then REDIM A(7) AS LONG */
+                error(d, D_AS_FIRST);
+                return;
+            }
             if (old && (old->flags & SYF_ALIAS))
                 old = old->target;
             if (old) {
                 bool open = old->dims == 0 && !(old->flags & SYF_IMPLICIT);
-                if (redim && ((old->flags & SYF_DYNAMIC) || open)) {
+                /* A dynamic array may be dimensioned again (after ERASE:
+                   checked at run time), by DIM as by REDIM. */
+                if ((redim || (old->flags & SYF_DYNAMIC)) &&
+                    ((old->flags & SYF_DYNAMIC) || open)) {
                     if (old->dims && old->dims != n) {
                         error(d, D_WRONG_DIMS);
                         return;
@@ -1749,6 +1772,8 @@ void Sema::dimStmt(Stmt *s)
                 a->flags |= SYF_AS;
             if (s->flags & SF_SHARED)
                 a->flags |= SYF_SHARED;
+            if (proc_)
+                a->flags |= SYF_LOCAL;
             /* Arrays of a non-STATIC procedure are allocated at each call. */
             if (redim || dynamic_ || !constBounds ||
                 (proc_ && !(proc_->flags & SYF_STATIC)))
@@ -1776,6 +1801,8 @@ void Sema::dimStmt(Stmt *s)
                 v->flags |= SYF_AS;
             if (s->flags & SF_SHARED)
                 v->flags |= SYF_SHARED;
+            if (proc_)
+                v->flags |= SYF_LOCAL;
             d->sym = v;
         }
     }
@@ -2186,8 +2213,11 @@ void Sema::addParamLocals(Expr *list, const Param *p)
             error(d, D_OUT_OF_MEMORY);
             return;
         }
+        /* An array parameter can be dimensioned again (DIM or REDIM:
+           BC 7.1 accepts both; the caller's array must be dynamic). */
         l->flags = (unsigned short)(SYF_PARAM |
-                                    ((d->flags & DF_HAS_AS) ? SYF_AS : 0));
+                                    ((d->flags & DF_HAS_AS) ? SYF_AS : 0) |
+                                    ((d->flags & DF_ARRAY) ? SYF_DYNAMIC : 0));
         l->dims = (unsigned char)d->ival;
         l->number = (unsigned short)i;
         l->type = p ? p[i].type : makeType(TB_SINGLE);

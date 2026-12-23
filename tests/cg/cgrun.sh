@@ -6,7 +6,8 @@
 #   tests/cg/cgrun.sh [-k] FILE.BAS...
 #
 # For each file: "=== NAME" then the program's output (or the BC16 / LINK
-# messages). -k keeps the work directory and prints its path.
+# messages). FILE.in, if present, is the program's standard input. -k
+# keeps the work directory and prints its path.
 set -eu
 
 keep=0
@@ -31,13 +32,19 @@ for src in "$@"; do
     name=$(basename "$src" | sed 's/\.[^.]*$//' | tr a-z A-Z | cut -c1-8)
     names="$names $name"
     sed 's/\r*$/\r/' "$src" > "$work/$name.BAS"
+    input=${src%.*}.in
+    redir=
+    if [ -f "$input" ]; then
+        sed 's/\r*$/\r/' "$input" > "$work/$name.IN"
+        redir=" < $name.IN"
+    fi
     if ! (cd "$work" && "$bc16" "$name.BAS" > "$name.BC" 2>&1); then
         continue
     fi
     {
         printf 'LINK /NOLOGO %s,,NUL,; > %s.LNK\r\n' "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
-        printf '%s > %s.OUT\r\n' "$name" "$name"
+        printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
         printf ':N%s\r\n' "$name"
     } >> "$work/RUN.BAT"
 done
