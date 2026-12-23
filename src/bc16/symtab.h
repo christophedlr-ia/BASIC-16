@@ -40,7 +40,8 @@ enum {
     SYF_DEFINED = 128,  /* procedure: body seen */
     SYF_PARAMS = 256,   /* procedure: parameter list known */
     SYF_CDECL = 512,
-    SYF_COMMON = 1024
+    SYF_COMMON = 1024,
+    SYF_ALLOC = 2048    /* code generation: addr is set */
 };
 
 /* Parameter of a procedure: DF_ARRAY, DF_BYVAL, DF_SEG flags (ast.h). */
@@ -63,6 +64,7 @@ struct Symbol {
     Symbol *target;         /* SYF_ALIAS: the module variable */
     Symbol *elems;          /* records: first element */
     Value *value;           /* constants (strings: copied) */
+    unsigned addr;          /* code generation: offset in BC_DATA */
     char name[1];           /* upper case, NUL-terminated */
 };
 

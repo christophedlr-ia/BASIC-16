@@ -84,6 +84,10 @@ enum DiagCode {
     D_ONLY_SIMPLE,
     D_STRING_VAR_REQUIRED,
     D_STRING_EXPR_REQUIRED,
+    /* Code generation */
+    D_CG_UNSUPPORTED,
+    D_CG_TOO_LARGE,
+    D_CG_OBJECT,
     D_COUNT
 };
 

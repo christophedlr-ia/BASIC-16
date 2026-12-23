@@ -245,7 +245,7 @@ static long long wrap(long long i, TypeBase t)
 /* ---------------------------------------------------------------- */
 
 Sema::Sema(Diag &diag)
-    : diag_(diag), globals_(new SymTable), locals_(new SymTable), proc_(0),
+    : diag_(diag), sink_(0), depth_(0), endPending_(false), globals_(new SymTable), locals_(new SymTable), proc_(0),
       fn_(0), procId_(0), nextProcId_(0), dynamic_(false), err_(false),
       lhsField_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
       nselect_(0)
@@ -1426,10 +1426,20 @@ void Sema::analyze(Stmt *line)
 
 void Sema::statements(Stmt *s)
 {
+    ++depth_;
     for (; s; s = s->next) {
         err_ = false;
         statement(s);
+        if (depth_ == 1) {
+            if (sink_)
+                sink_->statement(s);
+            if (endPending_) {
+                endPending_ = false;
+                endProc();
+            }
+        }
     }
+    --depth_;
     err_ = false;
 }
 
@@ -1545,7 +1555,10 @@ void Sema::statement(Stmt *s)
     case S_END_SUB:
     case S_END_FUNCTION:
     case S_END_DEF:
-        endProc();
+        if (depth_ == 1)
+            endPending_ = true;
+        else
+            endProc();
         break;
     case S_DEF_FN:
         defFnStmt(s);

@@ -7,7 +7,8 @@
 #   make dostest    run unit tests and tool tests in DOSBox
 #   make samples    parse the QBX sample sources (needs ref/QBX)
 #   make omfcheck   check OMF output with real linkers in DOSBox
-#   make check      test + dostest + omfcheck
+#   make cgcheck    compile, link (QBX runtime) and run tests/cg programs
+#   make check      test + dostest + omfcheck + cgcheck
 #   make clean
 
 WATCOM ?= /opt/owatcom
@@ -31,7 +32,8 @@ COMMON_SRC := src/common/cmdline.cpp src/common/omf.cpp src/common/path.cpp \
 # Compiler sources except main.cpp (also linked into the unit tests).
 BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/sema.cpp \
-                src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp
+                src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp \
+                src/bc16/codegen.cpp src/bc16/x86.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp
@@ -42,7 +44,7 @@ objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
-.PHONY: all dos host test dostest samples omfcheck check clean
+.PHONY: all dos host test dostest samples omfcheck cgcheck check clean
 
 all: dos host
 
@@ -102,7 +104,10 @@ samples: $(HOSTDIR)/bc16
 omfcheck: $(HOSTDIR)/omftool
 	tests/omf/omfcheck.sh $(HOSTDIR)
 
-check: test dostest omfcheck
+cgcheck: $(HOSTDIR)/bc16 $(DOSDIR)/BC16.EXE
+	tests/cg/cgcheck.sh $(HOSTDIR) $(DOSDIR)
+
+check: test dostest omfcheck cgcheck
 
 clean:
 	rm -rf build

@@ -233,6 +233,14 @@ public:
     void data(unsigned seg, unsigned offset, const void *bytes, unsigned n,
               const OmfFixup *fixup = 0);
 
+    /*
+     * Rewrites bytes already given to data() (forward jumps): in place if
+     * they are still in the pending LEDATA, else with a new LEDATA record
+     * that overwrites them, as BC 7.1 does (linkers apply LEDATA records
+     * in order).
+     */
+    void patch(unsigned seg, unsigned offset, const void *bytes, unsigned n);
+
     /* Uninitialized space: the segment is at least size bytes long. */
     void space(unsigned seg, unsigned long size);
 

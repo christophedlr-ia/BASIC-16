@@ -1,0 +1,61 @@
+#!/bin/sh
+# Compiles BASIC programs with BC16 (host build), links each object with the
+# QBX LINK and runtime library (ref/QBX/LIB) in DOSBox, runs the programs
+# and prints their output.
+#
+#   tests/cg/cgrun.sh [-k] FILE.BAS...
+#
+# For each file: "=== NAME" then the program's output (or the BC16 / LINK
+# messages). -k keeps the work directory and prints its path.
+set -eu
+
+keep=0
+if [ "${1:-}" = "-k" ]; then keep=1; shift; fi
+[ $# -ge 1 ] || { echo "usage: $0 [-k] FILE.BAS..." >&2; exit 2; }
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+qbx=$root/ref/QBX
+bc16=${BC16:-$root/build/host/bc16}
+[ -d "$qbx/BINB" ] || { echo "QBX not found in $qbx" >&2; exit 2; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/b16cg.XXXXXX")
+[ $keep = 1 ] || trap 'rm -rf "$work"' EXIT
+
+names=
+{
+    printf '@ECHO OFF\r\n'
+    printf 'SET PATH=D:\\BINB;D:\\BIN\r\n'
+    printf 'SET LIB=D:\\LIB\r\n'
+} > "$work/RUN.BAT"
+for src in "$@"; do
+    name=$(basename "$src" | sed 's/\.[^.]*$//' | tr a-z A-Z | cut -c1-8)
+    names="$names $name"
+    sed 's/\r*$/\r/' "$src" > "$work/$name.BAS"
+    if ! (cd "$work" && "$bc16" "$name.BAS" > "$name.BC" 2>&1); then
+        continue
+    fi
+    {
+        printf 'LINK /NOLOGO %s,,NUL,; > %s.LNK\r\n' "$name" "$name"
+        printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
+        printf '%s > %s.OUT\r\n' "$name" "$name"
+        printf ':N%s\r\n' "$name"
+    } >> "$work/RUN.BAT"
+done
+printf 'EXIT\r\n' >> "$work/RUN.BAT"
+
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 300 \
+    dosbox -conf "$root/tests/dos/dosbox.conf" \
+    -c "mount c \"$work\"" -c "mount d \"$qbx\"" -c "c:" -c "RUN.BAT" \
+    > "$work/dosbox.log" 2>&1 || true
+
+[ $keep = 1 ] && echo "work directory: $work" >&2
+for name in $names; do
+    echo "=== $name"
+    if [ -f "$work/$name.OUT" ]; then
+        tr -d '\r' < "$work/$name.OUT"
+    else
+        for f in BC LNK; do
+            [ -f "$work/$name.$f" ] && tr -d '\r' < "$work/$name.$f"
+        done
+    fi
+done

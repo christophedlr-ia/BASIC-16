@@ -369,6 +369,46 @@ void OmfWriter::data(unsigned seg, unsigned offset, const void *bytes,
     }
 }
 
+void OmfWriter::patch(unsigned seg, unsigned offset, const void *bytes,
+                      unsigned n)
+{
+    const unsigned char *p = (const unsigned char *)bytes;
+    if (!ok_)
+        return;
+    if (seg < 1 || seg > segs_ || n > MAX_DATA) {
+        fail();
+        return;
+    }
+    while (n > 0) {
+        /* Bytes still in the pending LEDATA: changed in place. */
+        if (dataLen_ && seg == dataSeg_ && offset >= dataOffset_ &&
+            offset < dataOffset_ + dataLen_) {
+            unsigned k = dataOffset_ + dataLen_ - offset;
+            if (k > n)
+                k = n;
+            memcpy(data_ + (offset - dataOffset_), p, k);
+            offset += k;
+            p += k;
+            n -= k;
+            continue;
+        }
+        /* Already written: a small LEDATA that overwrites them (up to the
+           pending one, which must not be overwritten by it). */
+        unsigned k = n;
+        if (dataLen_ && seg == dataSeg_ && offset < dataOffset_ &&
+            offset + k > dataOffset_)
+            k = dataOffset_ - offset;
+        begin(OMF_LEDATA);
+        putIndex(seg);
+        put16(offset);
+        putBytes(p, k);
+        end();
+        offset += k;
+        p += k;
+        n -= k;
+    }
+}
+
 void OmfWriter::space(unsigned seg, unsigned long size)
 {
     if (seg < 1 || seg > segs_ || size > 0x10000UL) {

@@ -10,3 +10,4 @@ Usage: BC16 [switches] source [,[object] [,[listing]]] [;]
 Switches:
   /?       show this help
   /ZA      print the syntax tree of each line (debugging)
+  /ZS      check syntax and semantics only (no object file)

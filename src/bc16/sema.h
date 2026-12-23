@@ -22,6 +22,17 @@
 
 namespace b16 {
 
+/*
+ * Receives each top-level statement right after its analysis (code
+ * generation), while its symbols are still alive: the locals of a
+ * procedure are freed only after its END SUB / END FUNCTION was passed on.
+ */
+class StmtSink {
+public:
+    virtual ~StmtSink() {}
+    virtual void statement(Stmt *s) = 0;
+};
+
 class Sema {
 public:
     explicit Sema(Diag &diag);
@@ -29,6 +40,8 @@ public:
 
     /* Analyzes the statements of one line. */
     void analyze(Stmt *line);
+    /* Statements analyzed from now on are passed to sink (0: none). */
+    void setSink(StmtSink *sink) { sink_ = sink; }
     /* End of the module: reports the labels that were never defined. */
     void finish();
 
@@ -36,6 +49,8 @@ public:
     Symbol *global(const char *name, SymKind kind) const;
     /* Default type of names starting with letter (DEFxxx). */
     TypeBase defType(char letter) const;
+    /* Size in bytes of a variable of type t (records included). */
+    unsigned typeSize(TypeRef t) const;
     /* Record (TYPE) of a TB_RECORD type. */
     Symbol *record(unsigned number) const;
 
@@ -140,13 +155,16 @@ private:
     Param *params(Expr *list, unsigned &count, bool &ok);
     bool sameParams(Symbol *proc, const Param *p, unsigned count,
                     int line, int col);
-    unsigned typeSize(TypeRef t) const;
 
     /* Labels */
     void defineLabel(const char *name, int line, int col);
     void referLabel(const char *name, int line, int col, bool anyProc);
 
     Diag &diag_;
+    StmtSink *sink_;
+    int depth_;                 /* statements() nesting (single-line IF) */
+    bool endPending_;           /* END SUB seen: free the locals after
+                                   the sink got the statement */
     SymTable *globals_;
     SymTable *locals_;
     Symbol *proc_;              /* SUB or FUNCTION being analyzed */

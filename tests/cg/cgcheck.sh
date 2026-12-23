@@ -1,0 +1,82 @@
+#!/bin/sh
+# Code generation check: every tests/cg/NAME.BAS is compiled with BC16,
+# linked with the QBX LINK and runtime library and run in DOSBox; its
+# output must be NAME.out (recorded from the real BC 7.1 with
+# tests/qbx/qbxrun.sh). The objects written by the DOS build (BC16.EXE,
+# run in DOSBox) must be identical to those of the host build, and
+# dmpobj must read them.
+#
+#   tests/cg/cgcheck.sh [HOSTDIR [DOSDIR]]
+set -eu
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+host=$(cd "${1:-$root/build/host}" && pwd)
+dos=$(cd "${2:-$root/build/dos}" && pwd)
+qbx=$root/ref/QBX
+dmpobj=${WATCOM:-/opt/owatcom}/binl64/dmpobj
+[ -d "$qbx/BINB" ] || { echo "QBX not found in $qbx" >&2; exit 2; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/b16cgc.XXXXXX")
+[ "${B16_KEEP:-0}" = 1 ] && echo "work directory: $work" || \
+    trap 'rm -rf "$work"' EXIT
+mkdir "$work/DOS"
+
+fail=0
+names=
+{
+    printf '@ECHO OFF\r\n'
+    printf 'SET PATH=D:\\BINB;D:\\BIN\r\n'
+    printf 'SET LIB=D:\\LIB\r\n'
+} > "$work/RUN.BAT"
+for src in "$root"/tests/cg/*.BAS; do
+    name=$(basename "$src" .BAS)
+    names="$names $name"
+    cp "$src" "$work/$name.BAS"
+    if ! (cd "$work" && "$host/bc16" "$name.BAS" > "$name.BC" 2>&1); then
+        echo "FAIL $name: BC16 errors"
+        tr -d '\r' < "$work/$name.BC"
+        fail=1
+        continue
+    fi
+    if ! "$dmpobj" "$work/$name.OBJ" > "$work/$name.DMP" 2>&1 ||
+       grep -qi "error\|invalid\|bad " "$work/$name.DMP"; then
+        echo "FAIL $name: dmpobj"
+        fail=1
+    fi
+    {
+        printf 'E:\\BC16 %s.BAS,DOS\\%s.OBJ; > %s.BCD\r\n' "$name" "$name" "$name"
+        printf 'LINK /NOLOGO %s,,NUL,; > %s.LNK\r\n' "$name" "$name"
+        printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
+        printf '%s > %s.OUT\r\n' "$name" "$name"
+        printf ':N%s\r\n' "$name"
+    } >> "$work/RUN.BAT"
+done
+printf 'EXIT\r\n' >> "$work/RUN.BAT"
+
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 600 \
+    dosbox -conf "$root/tests/dos/dosbox.conf" \
+    -c "mount c \"$work\"" -c "mount d \"$qbx\"" -c "mount e \"$dos\"" \
+    -c "c:" -c "RUN.BAT" > "$work/dosbox.log" 2>&1 || true
+
+pass=0
+for name in $names; do
+    [ -f "$work/$name.OBJ" ] || continue
+    ok=1
+    if [ ! -f "$work/$name.OUT" ]; then
+        echo "FAIL $name: not linked or not run"
+        [ -f "$work/$name.LNK" ] && tr -d '\r' < "$work/$name.LNK"
+        ok=0
+    elif ! tr -d '\r' < "$work/$name.OUT" | cmp -s - "$root/tests/cg/$name.out"; then
+        echo "FAIL $name: output differs from BC 7.1"
+        tr -d '\r' < "$work/$name.OUT" | diff "$root/tests/cg/$name.out" - || true
+        ok=0
+    fi
+    if ! cmp -s "$work/$name.OBJ" "$work/DOS/$name.OBJ"; then
+        echo "FAIL $name: BC16.EXE (DOS) wrote a different object"
+        [ -f "$work/$name.BCD" ] && tr -d '\r' < "$work/$name.BCD"
+        ok=0
+    fi
+    if [ $ok = 1 ]; then pass=$((pass + 1)); else fail=1; fi
+done
+echo "code generation: $pass passed"
+exit $fail

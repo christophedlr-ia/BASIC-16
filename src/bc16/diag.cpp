@@ -81,6 +81,9 @@ static const DiagInfo infos[D_COUNT] = {
     { DL_SEVERE, "Only simple variables allowed" },
     { DL_SEVERE, "String variable required" },
     { DL_SEVERE, "String expression required" },
+    { DL_SEVERE, "Not supported yet by the BASIC-16 code generator" },
+    { DL_SEVERE, "Program too large" },
+    { DL_SEVERE, "Cannot write object file" },
 };
 
 Diag::Diag() : file_(0), echo_(true), severe_(0), warnings_(0), kept_(0)

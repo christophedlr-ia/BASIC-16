@@ -4,12 +4,15 @@
  *   omftool gen DIR    writes HELLO.OBJ and B16PUT.OBJ into DIR: a small
  *                      DOS program in two modules, built with OmfWriter
  *   omftool dump FILE  lists the records of an object file with OmfReader
+ *   omftool seg FILE N OUT  writes the image of segment N (LEDATA records
+ *                      applied in order, fixups not applied) to OUT
  *
  * tests/omf/omfcheck.sh links the generated modules with wlink and with
  * the QBX LINK.EXE, runs them in DOSBox, and checks the reader on objects
  * made by other tools.
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "../../src/common/omf.h"
@@ -171,6 +174,41 @@ static const char *recName(unsigned t)
 }
 
 /* One line per record, plus the decoded contents of the main ones. */
+static int segImage(const char *file, unsigned seg, const char *outName)
+{
+    FILE *f = fopen(file, "rb");
+    if (!f) {
+        fprintf(stderr, "omftool: cannot open %s\n", file);
+        return 2;
+    }
+    OmfFileIn in(f);
+    OmfReader *r = new OmfReader(in);
+    static unsigned char image[65536];
+    unsigned long size = 0;
+    while (r->next()) {
+        if (r->baseType() != OMF_LEDATA || r->getIndex() != seg)
+            continue;
+        unsigned long o = r->getOffset();
+        while (!r->atEnd() && o < sizeof image)
+            image[o++] = (unsigned char)r->getByte();
+        if (o > size)
+            size = o;
+    }
+    bool bad = r->error();
+    delete r;
+    fclose(f);
+    FILE *out = fopen(outName, "wb");
+    if (bad || !out) {
+        fprintf(stderr, "omftool: cannot read %s or write %s\n", file, outName);
+        if (out)
+            fclose(out);
+        return 2;
+    }
+    fwrite(image, 1, size, out);
+    fclose(out);
+    return 0;
+}
+
 static int dump(const char *file)
 {
     FILE *f = fopen(file, "rb");
@@ -281,6 +319,8 @@ int main(int argc, char **argv)
         return genHello(argv[2]) && genPut(argv[2]) ? 0 : 1;
     if (argc == 3 && strcmp(argv[1], "dump") == 0)
         return dump(argv[2]);
-    fprintf(stderr, "usage: omftool gen DIR | dump FILE\n");
+    if (argc == 5 && strcmp(argv[1], "seg") == 0)
+        return segImage(argv[2], (unsigned)atoi(argv[3]), argv[4]);
+    fprintf(stderr, "usage: omftool gen DIR | dump FILE | seg FILE N OUT\n");
     return 2;
 }

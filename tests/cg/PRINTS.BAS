@@ -1,0 +1,16 @@
+' PRINT: separators, numeric and string items, TAB, SPC
+PRINT "A"; "B", "C"
+PRINT 1; -2; 32767; -32768
+PRINT 100000; -70000&; 2147483647
+PRINT "X";
+PRINT "Y"
+PRINT , "COMMA"
+PRINT ;
+PRINT
+PRINT TAB(10); "TAB"; SPC(3); "SPC"
+PRINT 1.5; 3.25#; -0.125
+PRINT 12.5@
+A$ = "STR": B% = 7: C& = -123456
+PRINT A$; B%; C&
+PRINT A$, B%, C&,
+PRINT "END"

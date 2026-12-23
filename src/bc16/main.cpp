@@ -11,6 +11,7 @@
 #include "../common/path.h"
 #include "../common/platform.h"
 #include "../common/version.h"
+#include "codegen.h"
 #include "parser.h"
 #include "sema.h"
 
@@ -95,7 +96,8 @@ static void usage()
            "\n"
            "Switches:\n"
            "  /?       show this help\n"
-           "  /ZA      print the syntax tree of each line (debugging)\n");
+           "  /ZA      print the syntax tree of each line (debugging)\n"
+           "  /ZS      check syntax and semantics only (no object file)\n");
 }
 
 int main(int argc, char **argv)
@@ -138,6 +140,7 @@ int main(int argc, char **argv)
     }
 
     bool dump = cmd.findSwitch("ZA") != 0;
+    bool checkOnly = cmd.findSwitch("ZS") != 0;
     Diag diag;
     diag.setFile(source);
     FileSource src(f);
@@ -147,6 +150,24 @@ int main(int argc, char **argv)
     Sema *sema = new Sema(diag);
     FileIncludes includes;
     parser->setIncludeHandler(&includes);
+
+    FILE *of = 0;
+    OmfFileOut *out = 0;
+    CodeGen *cg = 0;
+    if (!checkOnly) {
+        of = fopen(object, "wb");
+        if (!of) {
+            printf("BC16 : fatal error : cannot open object file %s\n",
+                   object);
+            fclose(f);
+            return 2;
+        }
+        out = new OmfFileOut(of);
+        cg = new CodeGen(diag, *sema, *out);
+        cg->begin(source);
+        sema->setSink(cg);
+    }
+
     static char text[1024];
     Stmt *line;
     while (parser->parseLine(&line)) {
@@ -157,6 +178,15 @@ int main(int argc, char **argv)
         }
     }
     sema->finish();
+    if (cg) {
+        ok = cg->finish();
+        delete cg;
+        delete out;
+        if (fclose(of) != 0)
+            ok = false;
+        if (!ok)
+            remove(object);
+    }
     delete sema;
     delete parser;
     delete lexer;
@@ -166,8 +196,9 @@ int main(int argc, char **argv)
            diag.warningCount(), diag.severeCount());
     if (diag.severeCount() > 0)
         return 1;
-
-    printf("BC16 : fatal error : code generation is not implemented yet "
-           "(%s not written)\n", object);
-    return 2;
+    if (!ok) {
+        printf("BC16 : fatal error : cannot write %s\n", object);
+        return 2;
+    }
+    return 0;
 }
