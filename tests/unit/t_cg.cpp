@@ -304,10 +304,33 @@ TEST(cg_unsupported)
     CHECK_INT(compile("DIM A(10) AS STRING * 5\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     /* Only the first one is reported: generation stops there. */
-    CHECK_INT(compile("OPEN \"F\" FOR INPUT AS 1\nSCREEN 1\n"), 1);
+    CHECK_INT(compile("PRINT USING \"#\"; 1\nSCREEN 1\n"), 1);
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);
+}
+
+TEST(cg_files)
+{
+    /* the statements cgcheck does not run (DOSBox has no SHARE, no
+       printer...): their runtime entry points, as BC 7.1 calls them */
+    CHECK_INT(compile("LOCK #1: UNLOCK 1, 2 TO 3\nIOCTL #1, \"X\": "
+                      "PRINT IOCTL$(1); LPOS(1)\n"
+                      "BSAVE \"A\", 0, 10: BLOAD \"A\", 5\n"
+                      "WIDTH 80: WIDTH #1, 40: WIDTH \"LPT1:\", 80: "
+                      "WIDTH LPRINT 132\nFILES: CHDRIVE \"C\"\n"
+                      "PRINT CURDIR$; DIR$\nLPRINT \"A\";\n"), 0);
+    const char *const names[] = {
+        "B$LOCK", "B$SICT", "B$FICT", "B$LPOS", "B$BSAV", "B$BLOD",
+        "B$WIDT", "B$FWID", "B$DWID", "B$LWID", "B$FILS", "B$CHDR",
+        "B$FCD0", "B$FDR0", "B$LPRT", "B$PEOS"
+    };
+    for (unsigned i = 0; i < sizeof names / sizeof names[0]; ++i)
+        CHECK(hasExtern(names[i]));
+    /* B$OPEN(name, number, LEN or FFFFh, mode | access << 8 | lock << 12) */
+    CHECK_INT(compile("OPEN \"F\" FOR BINARY ACCESS READ LOCK WRITE AS 3\n"), 0);
+    image(1);
+    CHECK(bytesAt(0x33, "50 B80300 50 B8FFFF 50 B82021 50"));
 }
 
 TEST(cg_procedures)

@@ -289,7 +289,8 @@ void stmt(Out &o, const Stmt *s)
         list(o, s->list);
         break;
     case S_PRINT:
-        open(o, s->kw == KW_LPRINT ? "lprint" : "print");
+        open(o, s->kw == KW_LPRINT ? "lprint" :
+                s->kw == KW_WRITE ? "write" : "print");
         if (s->a) {
             o.space();
             expr(o, s->a);
@@ -548,6 +549,72 @@ void stmt(Out &o, const Stmt *s)
     case S_END_DEF:
         open(o, "end-def");
         break;
+    case S_OPEN:
+        open(o, "open");
+        o.space();
+        expr(o, s->a);
+        if (s->d) {
+            o.put(" (mode ");
+            expr(o, s->d);
+            o.putc(')');
+        } else {
+            static const char *const modes[] = {
+                "input", "output", "random", "append", "4", "binary"
+            };
+            int m = s->op & 0xFF, i = 0;
+            while (i < 5 && (1 << i) != m)
+                ++i;
+            o.put(" (for ");
+            o.put(modes[i]);
+            o.putc(')');
+            if (s->op & 0x0F00) {
+                static const char *const acc[] = { "read", "write", "read-write" };
+                o.put(" (access ");
+                o.put(acc[((s->op >> 8) & 3) - 1]);
+                o.putc(')');
+            }
+            if (s->op & 0xF000) {
+                static const char *const lck[] = {
+                    "lock-read-write", "lock-write", "lock-read", "shared"
+                };
+                o.space();
+                o.put(lck[((s->op >> 12) & 7) - 1]);
+            }
+        }
+        o.put(" (as ");
+        expr(o, s->b);
+        o.putc(')');
+        if (s->c) {
+            o.put(" (len ");
+            expr(o, s->c);
+            o.putc(')');
+        }
+        break;
+    case S_GET_PUT:
+    case S_LOCK:
+        open(o, s->kw == KW_GET ? "get" : s->kw == KW_PUT ? "put" :
+                s->kw == KW_LOCK ? "lock" : "unlock");
+        o.space();
+        expr(o, s->a);
+        if (s->b || s->c) {
+            o.space();
+            if (s->b)
+                expr(o, s->b);
+            else
+                o.putc('_');
+        }
+        if (s->c) {
+            o.put(s->kind == S_LOCK ? " to " : " ");
+            expr(o, s->c);
+        }
+        break;
+    case S_NAME:
+        open(o, "name");
+        o.space();
+        expr(o, s->a);
+        o.put(" as ");
+        expr(o, s->b);
+        break;
     case S_META:
         open(o, "meta ");
         o.put(s->name);
@@ -558,7 +625,8 @@ void stmt(Out &o, const Stmt *s)
         }
         break;
     case S_GENERIC:
-        open(o, s->kw == KW_SEG ? "DEF-SEG" : keywordText(s->kw));
+        open(o, s->kw == KW_SEG ? "DEF-SEG" :
+                s->op == KW_LPRINT ? "WIDTH-LPRINT" : keywordText(s->kw));
         list(o, s->list);
         break;
     }

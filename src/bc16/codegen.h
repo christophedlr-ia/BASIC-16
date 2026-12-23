@@ -262,6 +262,14 @@ private:
     void restoreStmt(Stmt *s);
     void inputStmt(Stmt *s);
     void lineInput(Stmt *s);
+    void openStmt(Stmt *s);
+    void getPut(Stmt *s);
+    void lockStmt(Stmt *s);
+    bool fileStmt(Stmt *s);
+    void pushInt(Expr *e);
+    void pushLong(Expr *e);
+    void pushLongConst(long v);
+    void pushStr(Expr *e);
     bool readItem(Expr *e);
     bool pushFar(Expr *e);
     void commonStmt(Stmt *s);

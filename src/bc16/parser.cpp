@@ -43,20 +43,20 @@ static const Keyword genericKws[] = {
     KW_FILES, KW_KILL, KW_LOCATE, KW_MKDIR, KW_OUT, KW_PCOPY, KW_POKE,
     KW_RANDOMIZE, KW_RESET, KW_RMDIR, KW_RUN, KW_SCREEN, KW_SEEK, KW_SHELL,
     KW_SLEEP, KW_SOUND, KW_STACK, KW_STOP, KW_SWAP, KW_SYSTEM, KW_TROFF, KW_TRON,
-    KW_WAIT, KW_WIDTH, KW_WRITE,
+    KW_WAIT, KW_WIDTH, KW_IOCTL,
     KW_NONE
 };
 
-/* QBX statements that BASIC-16 does not parse yet (steps 1.10-1.13). */
+/* QBX statements that BASIC-16 does not parse yet (steps 1.11-1.13). */
 static const Keyword laterKws[] = {
     KW_BEGINTRANS, KW_CALLS, KW_CHECKPOINT, KW_CIRCLE, KW_COM,
     KW_COMMITTRANS, KW_CREATEINDEX, KW_DELETE, KW_DELETEINDEX,
-    KW_DELETETABLE, KW_EVENT, KW_FIELD, KW_GET, KW_INSERT, KW_IOCTL, KW_KEY,
-    KW_LOCK, KW_LSET, KW_MID_S, KW_MOVEFIRST, KW_MOVELAST, KW_MOVENEXT,
-    KW_MOVEPREVIOUS, KW_NAME, KW_OPEN, KW_PAINT, KW_PALETTE, KW_PEN,
-    KW_PLAY, KW_PRESET, KW_PSET, KW_PUT, KW_RETRIEVE, KW_ROLLBACK,
+    KW_DELETETABLE, KW_EVENT, KW_FIELD, KW_INSERT, KW_KEY,
+    KW_LSET, KW_MID_S, KW_MOVEFIRST, KW_MOVELAST, KW_MOVENEXT,
+    KW_MOVEPREVIOUS, KW_PAINT, KW_PALETTE, KW_PEN,
+    KW_PLAY, KW_PRESET, KW_PSET, KW_RETRIEVE, KW_ROLLBACK,
     KW_RSET, KW_SAVEPOINT, KW_SEEKEQ, KW_SEEKGE, KW_SEEKGT, KW_SETINDEX,
-    KW_SIGNAL, KW_STRIG, KW_TIMER, KW_UEVENT, KW_UNLOCK,
+    KW_SIGNAL, KW_STRIG, KW_TIMER, KW_UEVENT,
     KW_UPDATE, KW_VIEW, KW_WINDOW,
     KW_NONE
 };
@@ -554,7 +554,42 @@ Stmt *Parser::keywordStatement()
         return assignment(SF_LET);
     case KW_PRINT:
     case KW_LPRINT:
+    case KW_WRITE:
         return printStmt();
+    case KW_OPEN:
+        return openStmt();
+    case KW_WIDTH:
+        if (lx_.peek().kind == T_KEYWORD && lx_.peek().keyword == KW_LPRINT) {
+            /* WIDTH LPRINT n: op = KW_LPRINT */
+            Stmt *s = newStmt(S_GENERIC);
+            s->kw = KW_WIDTH;
+            s->op = KW_LPRINT;
+            advance();
+            advance();
+            s->list = expr();
+            return err_ ? 0 : s;
+        }
+        return genericStmt();
+    case KW_GET:
+    case KW_PUT:
+        return getPutStmt();
+    case KW_LOCK:
+    case KW_UNLOCK:
+        return lockStmt();
+    case KW_NAME: {
+        /* NAME old AS new */
+        Stmt *s = newStmt(S_NAME);
+        advance();
+        s->a = expr();
+        if (err_)
+            return 0;
+        if (!acceptKw(KW_AS)) {
+            error(D_AS_MISSING);
+            return 0;
+        }
+        s->b = expr();
+        return err_ ? 0 : s;
+    }
     case KW_INPUT:
         return inputStmt(KW_INPUT);
     case KW_LINE:
@@ -796,7 +831,7 @@ Stmt *Parser::printStmt()
     s->kw = tok().keyword;
     advance();
 
-    if (s->kw == KW_PRINT && is(T_HASH)) {
+    if (s->kw != KW_LPRINT && is(T_HASH)) {
         advance();
         s->a = expr();
         if (err_)
@@ -806,6 +841,23 @@ Stmt *Parser::printStmt()
             error(D_SYNTAX);
             return 0;
         }
+    }
+    if (s->kw == KW_WRITE) {
+        /* WRITE [#n,] [expr {{, | ;} expr}]: no trailing separator */
+        Expr *head = 0, *tail = 0;
+        if (!atEndOfStatement()) {
+            for (;;) {
+                append(head, tail, expr());
+                if (err_ || (!is(T_SEMICOLON) && !is(T_COMMA)))
+                    break;
+                Expr *sep = newExpr(E_SEP);
+                sep->op = tok().kind;
+                advance();
+                append(head, tail, sep);
+            }
+        }
+        s->list = head;
+        return err_ ? 0 : s;
     }
     if (acceptKw(KW_USING)) {
         s->b = expr();
@@ -867,6 +919,142 @@ Stmt *Parser::inputStmt(Keyword kw)
     }
     s->list = lvalueList();
     return s;
+}
+
+/* [#]n: a file number */
+Expr *Parser::fileNumber()
+{
+    bool hash = accept(T_HASH);
+    Expr *e = expr();
+    if (e && hash)
+        e->hash = 1;
+    return err_ ? 0 : e;
+}
+
+/*
+ * OPEN file [FOR mode] [ACCESS access] [lock] AS [#]n [LEN = reclen]
+ * OPEN mode$, [#]n, file [, reclen]
+ * The new form's mode, access and lock are coded as B$OPEN takes them:
+ * mode INPUT 1, OUTPUT 2, RANDOM 4 (the default), APPEND 8, BINARY 32;
+ * access READ 1, WRITE 2, READ WRITE 3; lock LOCK READ WRITE 1,
+ * LOCK WRITE 2, LOCK READ 3, SHARED 4 (BC 7.1 output).
+ */
+Stmt *Parser::openStmt()
+{
+    Stmt *s = newStmt(S_OPEN);
+    advance();
+    Expr *first = expr();
+    if (err_)
+        return 0;
+    if (accept(T_COMMA)) {
+        s->d = first;
+        s->b = fileNumber();
+        if (err_)
+            return 0;
+        if (!accept(T_COMMA)) {
+            error(D_COMMA_MISSING);
+            return 0;
+        }
+        s->a = expr();
+        if (!err_ && accept(T_COMMA))
+            s->c = expr();
+        return err_ ? 0 : s;
+    }
+    s->a = first;
+    int mode = 4, access = 0, lock = 0;
+    if (acceptKw(KW_FOR)) {
+        Keyword m = is(T_KEYWORD) ? tok().keyword : KW_NONE;
+        switch (m) {
+        case KW_INPUT:  mode = 1; break;
+        case KW_OUTPUT: mode = 2; break;
+        case KW_RANDOM: mode = 4; break;
+        case KW_APPEND: mode = 8; break;
+        case KW_BINARY: mode = 32; break;
+        case KW_ISAM:
+            /* OPEN ... FOR ISAM: step 1.13 */
+            error(D_NOT_SUPPORTED);
+            return 0;
+        default:
+            error(D_SYNTAX);
+            return 0;
+        }
+        advance();
+    }
+    if (acceptKw(KW_ACCESS)) {
+        if (acceptKw(KW_READ))
+            access = acceptKw(KW_WRITE) ? 3 : 1;
+        else if (acceptKw(KW_WRITE))
+            access = 2;
+        else {
+            error(D_SYNTAX);
+            return 0;
+        }
+    }
+    if (acceptKw(KW_SHARED)) {
+        lock = 4;
+    } else if (acceptKw(KW_LOCK)) {
+        if (acceptKw(KW_READ))
+            lock = acceptKw(KW_WRITE) ? 1 : 3;
+        else if (acceptKw(KW_WRITE))
+            lock = 2;
+        else {
+            error(D_SYNTAX);
+            return 0;
+        }
+    }
+    if (!acceptKw(KW_AS)) {
+        error(D_AS_MISSING);
+        return 0;
+    }
+    s->b = fileNumber();
+    if (err_)
+        return 0;
+    if (acceptKw(KW_LEN)) {
+        if (!accept(T_EQ)) {
+            error(D_EQUAL_MISSING);
+            return 0;
+        }
+        s->c = expr();
+    }
+    s->op = mode | access << 8 | lock << 12;
+    return err_ ? 0 : s;
+}
+
+/* GET|PUT [#]n [, [record] [, variable]] (the file forms) */
+Stmt *Parser::getPutStmt()
+{
+    Stmt *s = newStmt(S_GET_PUT);
+    s->kw = tok().keyword;
+    advance();
+    if (is(T_LPAREN) || isKw(KW_STEP)) {
+        /* GET/PUT (x, y)...: graphics, a later step */
+        error(D_NOT_SUPPORTED);
+        return 0;
+    }
+    s->a = fileNumber();
+    if (!err_ && accept(T_COMMA)) {
+        if (!is(T_COMMA))
+            s->b = expr();
+        if (!err_ && accept(T_COMMA))
+            s->c = lvalue();
+    }
+    return err_ ? 0 : s;
+}
+
+/* LOCK|UNLOCK [#]n [, [first] [TO last]] */
+Stmt *Parser::lockStmt()
+{
+    Stmt *s = newStmt(S_LOCK);
+    s->kw = tok().keyword;
+    advance();
+    s->a = fileNumber();
+    if (!err_ && accept(T_COMMA)) {
+        if (!isKw(KW_TO))
+            s->b = expr();
+        if (!err_ && acceptKw(KW_TO))
+            s->c = expr();
+    }
+    return err_ ? 0 : s;
 }
 
 /* DATA items are raw text: unquoted items are trimmed, quoted ones kept. */
@@ -1919,6 +2107,12 @@ Expr *Parser::primary()
                 e->args = argList(true);
                 if (!err_ && !accept(T_RPAREN))
                     error(D_RPAREN_MISSING);
+                /* '#' only before the file number of INPUT$(n, #f):
+                   EOF(#1) is a Syntax error in BC */
+                int i = 0;
+                for (Expr *a = e->args; a && !err_; a = a->next, ++i)
+                    if (a->hash && !(e->kw == KW_INPUT_S && i == 1))
+                        errorAt(a->line, a->col - 1, D_SYNTAX);
             }
             return e;
         }

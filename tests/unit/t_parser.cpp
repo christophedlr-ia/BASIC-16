@@ -156,6 +156,45 @@ TEST(parse_on_error)
     CHECK_INT(firstError("ON LOCAL GOTO 10"), D_SYNTAX);
 }
 
+TEST(parse_files)
+{
+    CHECK_STR(parse("OPEN \"A\" FOR OUTPUT AS #1: OPEN F$ AS 2 LEN = 6"),
+              "(open \"A\" (for output) (as #1)) "
+              "(open F$ (for random) (as 2) (len 6))");
+    /* the mode word is coded as B$OPEN takes it */
+    CHECK_STR(parse("OPEN \"C\" FOR BINARY ACCESS READ WRITE LOCK READ WRITE AS #2"),
+              "(open \"C\" (for binary) (access read-write) lock-read-write (as #2))");
+    CHECK_STR(parse("OPEN \"D\" FOR APPEND ACCESS WRITE SHARED AS 3"),
+              "(open \"D\" (for append) (access write) shared (as 3))");
+    CHECK_STR(parse("OPEN \"O\", #5, \"F\": OPEN M$, 6, F$, 20"),
+              "(open \"F\" (mode \"O\") (as #5)) (open F$ (mode M$) (as 6) (len 20))");
+    CHECK_STR(parse("GET #1: PUT 1, 2: GET #1, , R: PUT #1, N + 1, A(2)"),
+              "(get #1) (put 1 2) (get #1 _ R) (put #1 (+ N 1) (idx A 2))");
+    CHECK_STR(parse("LOCK #1: LOCK 1, 2: LOCK #1, TO 3: UNLOCK #1, 1 TO 2"),
+              "(lock #1) (lock 1 2) (lock #1 _ to 3) (unlock #1 1 to 2)");
+    CHECK_STR(parse("NAME A$ AS \"B\""), "(name A$ as \"B\")");
+    CHECK_STR(parse("WIDTH LPRINT 132: WIDTH , 25: WIDTH #1, 40"),
+              "(WIDTH-LPRINT 132) (WIDTH _ 25) (WIDTH #1 40)");
+    CHECK_STR(parse("WRITE: WRITE #1, A; B, C$"), "(write) (write #1 A ; B , C$)");
+    CHECK_STR(parse("CLOSE: CLOSE #1, 2: X$ = INPUT$(3, #2)"),
+              "(CLOSE) (CLOSE #1 2) (let X$ (INPUT$ 3 #2))");
+    /* errors as BC 7.1 reports them */
+    CHECK_INT(firstError("OPEN \"A\" FOR FOO AS #1"), D_SYNTAX);
+    CHECK_INT(firstError("OPEN \"A\" FOR INPUT"), D_AS_MISSING);
+    CHECK_INT(firstError("OPEN \"A\" FOR INPUT AS 1, 2"), D_SYNTAX);
+    CHECK_INT(firstError("OPEN \"A\" LOCK READ ACCESS READ AS 1"), D_AS_MISSING);
+    CHECK_INT(firstError("OPEN \"A\" FOR INPUT LOCK SHARED AS 1"), D_SYNTAX);
+    CHECK_INT(firstError("OPEN \"O\", 1"), D_COMMA_MISSING);
+    CHECK_INT(firstError("GET #1, , 5"), D_VAR_REQUIRED);
+    CHECK_INT(firstError("LOCK"), D_SYNTAX);
+    CHECK_INT(firstError("NAME \"A\" \"B\""), D_AS_MISSING);
+    CHECK_INT(firstError("WRITE 1,"), D_SYNTAX);
+    CHECK_INT(firstError("WRITE #1, 3;"), D_SYNTAX);
+    CHECK_INT(firstError("PRINT EOF(#1)"), D_SYNTAX);
+    /* graphics GET/PUT: a later step */
+    CHECK_INT(firstError("GET (0, 0)-(9, 9), A"), D_NOT_SUPPORTED);
+}
+
 TEST(parse_single_line_if)
 {
     CHECK_STR(parse("IF 0 THEN PRINT 1 ELSE PRINT 2: PRINT 3"),
@@ -348,7 +387,7 @@ TEST(parse_end_and_generic)
     CHECK_STR(parse("COLOR , 0: LOCATE , 1: CLS: COLOR 1,"),
               "(COLOR _ 0) (LOCATE _ 1) (CLS) (COLOR 1 _)");
     CHECK_STR(parse("CLOSE #1, #2: WRITE #1, 1, \"a\": SWAP A, B"),
-              "(CLOSE #1 #2) (WRITE #1 1 \"a\") (SWAP A B)");
+              "(CLOSE #1 #2) (write #1 1 , \"a\") (SWAP A B)");
 }
 
 TEST(parse_meta_and_comments)
@@ -365,7 +404,7 @@ TEST(parse_statement_errors)
     CHECK_INT(firstError("PRINT (1 + 2"), D_RPAREN_MISSING);
     CHECK_INT(firstError("PRINT 1 +"), D_SYNTAX);
     CHECK_INT(firstError("X 5"), D_EQUAL_MISSING);
-    CHECK_INT(firstError("OPEN \"F\" FOR INPUT AS #1"), D_NOT_SUPPORTED);
+    CHECK_INT(firstError("FIELD #1, 20 AS A$"), D_NOT_SUPPORTED);
     /* BC: "PRINT% = 1" gives Invalid character, then Syntax error */
     CHECK_INT(errorCount("PRINT% = 1"), 2);
     CHECK_INT(pdiag.record(1).code, D_SYNTAX);

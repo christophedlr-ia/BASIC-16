@@ -100,6 +100,8 @@ private:
     void assignment(Stmt *s);
     void printStmt(Stmt *s);
     void inputStmt(Stmt *s);
+    void strExpr(Expr *e);
+    void fileArgs(Stmt *s, const char *spec);
     void forStmt(Stmt *s);
     void selectStmt(Stmt *s);
     void caseStmt(Stmt *s);

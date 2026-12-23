@@ -563,6 +563,22 @@ void CodeGen::statement(Stmt *s)
     case S_PRINT:
         print(s);
         break;
+    case S_OPEN:
+        openStmt(s);
+        break;
+    case S_GET_PUT:
+        getPut(s);
+        break;
+    case S_LOCK:
+        lockStmt(s);
+        break;
+    case S_NAME:
+        value(s->a, K_STR);
+        code_->push(R_AX);
+        value(s->b, K_STR);
+        code_->push(R_AX);
+        callRt("B$NAME");
+        break;
     case S_IF:
         ifStmt(s);
         break;
@@ -788,16 +804,34 @@ void CodeGen::store(const Expr *target, int k, const Mem &m, Expr *v)
  */
 void CodeGen::print(Stmt *s)
 {
-    if (s->a) {
-        unsupported(s->line, s->col, "files");
-        return;
-    }
     if (s->b) {
         unsupported(s->line, s->col, "PRINT USING");
         return;
     }
+    if (s->a) {
+        /* PRINT #n: B$CHOU(n) selects the file */
+        value(s->a, K_INT);
+        code_->push(R_AX);
+        callRt("B$CHOU");
+    }
     if (s->kw == KW_LPRINT)
         callRt("B$LPRT");
+    if (s->kw == KW_WRITE) {
+        /* WRITE: B$WRIT, then the items as with PRINT ... ; ... (the
+           runtime adds the commas and quotes); WRITE alone: a new line */
+        if (s->list)
+            callRt("B$WRIT");
+        Expr *last = 0;
+        for (Expr *e = s->list; e; e = e->next)
+            if (e->kind != E_SEP)
+                last = e;
+        for (Expr *e = s->list; e && active(); e = e->next)
+            if (e->kind != E_SEP)
+                printItem(e, e == last ? 0 : T_SEMICOLON);
+        if (!last)
+            printItem(0, 0);
+        return;
+    }
     Expr *item = 0;
     bool sep = false;
     for (Expr *e = s->list; e && active(); e = e->next) {
@@ -812,8 +846,20 @@ void CodeGen::print(Stmt *s)
         item = e;
         sep = false;
     }
-    if (item || !sep)
+    /* No new line after a final separator, or after a final TAB or SPC
+       (BC 7.1); then a file or the printer gets B$PEOS. */
+    bool open = sep;
+    if (item && item->kind == E_BUILTIN &&
+        (item->kw == KW_TAB || item->kw == KW_SPC)) {
+        value(item->args, K_INT);
+        code_->push(R_AX);
+        callRt(item->kw == KW_TAB ? "B$FTAB" : "B$FSPC");
+        open = true;
+    } else if (item || !sep) {
         printItem(item, 0);
+    }
+    if (open && (s->a || s->kw == KW_LPRINT))
+        callRt("B$PEOS");
 }
 
 void CodeGen::printItem(Expr *e, int sep)
@@ -1609,7 +1655,8 @@ void CodeGen::generic(Stmt *s)
         }
         break;
     default:
-        unsupported(s->line, s->col, keywordText(s->kw));
+        if (!fileStmt(s))
+            unsupported(s->line, s->col, keywordText(s->kw));
         break;
     }
 }
@@ -2708,6 +2755,55 @@ void CodeGen::builtin(Expr *e, int k)
     case KW_CHR_S:
         rt = "B$FCHR";
         break;
+    case KW_EOF:
+        rt = "B$FEOF";
+        break;
+    case KW_LOF:
+        rt = "B$FLOF";                      /* DX:AX */
+        break;
+    case KW_LOC:
+        rt = "B$FLOC";                      /* DX:AX */
+        break;
+    case KW_SEEK:
+        rt = "B$FSEK";                      /* DX:AX */
+        break;
+    case KW_LPOS:
+        rt = "B$LPOS";
+        break;
+    case KW_IOCTL_S:
+        rt = "B$FICT";
+        break;
+    case KW_FREEFILE:
+        callRt("B$FREF");
+        return;
+    case KW_FILEATTR:
+        value(a1, K_INT);
+        code_->push(R_AX);
+        value(a2, K_INT);
+        code_->push(R_AX);
+        callRt("B$FATR");                   /* DX:AX */
+        return;
+    case KW_INPUT_S:
+        /* B$FINP(count, file number or 7FFFh for the keyboard) */
+        value(a1, K_INT);
+        code_->push(R_AX);
+        if (a2)
+            value(a2, K_INT);
+        else
+            code_->movRegImm(R_AX, 0x7FFF);
+        code_->push(R_AX);
+        callRt("B$FINP");
+        return;
+    case KW_DIR_S:
+    case KW_CURDIR_S:
+        if (a1) {
+            value(a1, K_STR);
+            code_->push(R_AX);
+            callRt(e->kw == KW_DIR_S ? "B$FDR1" : "B$FCD1");
+        } else {
+            callRt(e->kw == KW_DIR_S ? "B$FDR0" : "B$FCD0");
+        }
+        return;
     case KW_SPACE_S:
         rt = "B$SPAC";
         break;
@@ -2870,7 +2966,7 @@ void CodeGen::builtin(Expr *e, int k)
         unsupported(e, keywordText(e->kw));
         return;
     }
-    /* one integer argument, string result */
+    /* one integer argument */
     value(a1, K_INT);
     code_->push(R_AX);
     callRt(rt);
@@ -4174,7 +4270,14 @@ bool CodeGen::inputType(TypeRef t, unsigned char &code)
 void CodeGen::inputStmt(Stmt *s)
 {
     if (s->a) {
-        unsupported(s->line, s->col, "files");
+        /* INPUT #n: B$DSKI(n), each variable read with B$RDxx, B$PEOS */
+        value(s->a, K_INT);
+        code_->push(R_AX);
+        callRt("B$DSKI");
+        for (Expr *e = s->list; e && active(); e = e->next)
+            if (!readItem(e))
+                return;
+        callRt("B$PEOS");
         return;
     }
     unsigned char table[128];
@@ -4218,13 +4321,9 @@ void CodeGen::inputStmt(Stmt *s)
 }
 
 /* LINE INPUT [;] ["prompt" {; | ,}] var$: B$LNIN(prompt, far var, 0,
-   flags: 1, + 2 for no new line) */
+   flags: 1, + 2 for no new line); LINE INPUT #n: B$DSKI(n) first */
 void CodeGen::lineInput(Stmt *s)
 {
-    if (s->a) {
-        unsupported(s->line, s->col, "files");
-        return;
-    }
     Expr *v = s->list;
     if (!v || v->type.base != TB_STRING) {
         if (v && v->type.base == TB_FIXSTR)
@@ -4232,6 +4331,11 @@ void CodeGen::lineInput(Stmt *s)
         else
             internal(s->line, s->col);
         return;
+    }
+    if (s->a) {
+        value(s->a, K_INT);
+        code_->push(R_AX);
+        callRt("B$DSKI");
     }
     if (s->b)
         value(s->b, K_STR);
@@ -4245,6 +4349,233 @@ void CodeGen::lineInput(Stmt *s)
     code_->movRegImm(R_AX, (s->flags & SF_SEMI) ? 3 : 1);
     code_->push(R_AX);
     callRt("B$LNIN");
+}
+
+/* ---------------------------------------------------------------- */
+/* Files                                                              */
+/* ---------------------------------------------------------------- */
+
+/* Pushes an integer argument (AX) */
+void CodeGen::pushInt(Expr *e)
+{
+    value(e, K_INT);
+    code_->push(R_AX);
+}
+
+/* Pushes a LONG argument (DX:AX, high word first) */
+void CodeGen::pushLong(Expr *e)
+{
+    value(e, K_LONG);
+    code_->push(R_DX);
+    code_->push(R_AX);
+}
+
+/* Pushes a string argument (the descriptor's offset), "" if e is 0 */
+void CodeGen::pushStr(Expr *e)
+{
+    if (e && e->kind != E_NONE)
+        value(e, K_STR);
+    else
+        code_->movRegOffset(R_AX, SEG_CN, emptyStr());
+    code_->push(R_AX);
+}
+
+/*
+ * OPEN f$ FOR ... AS n: B$OPEN(f$, n, LEN or FFFFh, mode word);
+ * OPEN m$, n, f$[, len]: B$OOPN(m$, n, f$, len or FFFFh).
+ */
+void CodeGen::openStmt(Stmt *s)
+{
+    pushStr(s->d ? s->d : s->a);
+    pushInt(s->b);
+    if (s->d)
+        pushStr(s->a);
+    if (s->c)
+        value(s->c, K_INT);
+    else
+        code_->movRegImm(R_AX, 0xFFFF);
+    code_->push(R_AX);
+    if (s->d) {
+        callRt("B$OOPN");
+        return;
+    }
+    code_->movRegImm(R_AX, (unsigned)s->op);
+    code_->push(R_AX);
+    callRt("B$OPEN");
+}
+
+/*
+ * GET|PUT [#]n [, [record] [, variable]]: B$GETx / B$PUTx with x =
+ * 1 (n), 2 (n, record), 3 (n, far variable, length), 4 (n, record, far
+ * variable, length); the record number is a LONG, the length is the
+ * variable's size, 0 for a variable-length string (BC 7.1).
+ */
+void CodeGen::getPut(Stmt *s)
+{
+    Expr *v = s->c;
+    unsigned len = 0;
+    if (v) {
+        if (v->type.base == TB_FIXSTR) {
+            unsupported(v, "fixed-length strings");
+            return;
+        }
+        if (v->type.base != TB_STRING) {
+            len = sema_.typeSize(v->type);
+            if (!len) {
+                unsupported(v, typeName(v->type.base));
+                return;
+            }
+        }
+    }
+    pushInt(s->a);
+    if (s->b)
+        pushLong(s->b);
+    if (v) {
+        if (!pushFar(v))
+            return;
+        code_->movRegImm(R_AX, len);
+        code_->push(R_AX);
+    }
+    char name[8] = "B$GET1";
+    if (s->kw == KW_PUT)
+        memcpy(name, "B$PUT", 5);
+    name[5] = (char)('1' + (s->b ? 1 : 0) + (v ? 2 : 0));
+    callRt(name);
+}
+
+/*
+ * LOCK|UNLOCK n [, [a] [TO b]]: B$LOCK(n, first, last, flags), first and
+ * last LONGs; flags: 1 = UNLOCK, 2 = records given (LOCK n, r locks r..r,
+ * LOCK n, TO b locks 1..b); LOCK n alone locks the whole file (0, 0).
+ */
+void CodeGen::lockStmt(Stmt *s)
+{
+    pushInt(s->a);
+    if (s->b)
+        pushLong(s->b);
+    else
+        pushLongConst(s->c ? 1 : 0);
+    if (s->c || s->b)
+        pushLong(s->c ? s->c : s->b);
+    else
+        pushLongConst(0);
+    code_->movRegImm(R_AX, (unsigned)((s->kw == KW_UNLOCK ? 1 : 0) |
+                                      (s->b || s->c ? 2 : 0)));
+    code_->push(R_AX);
+    callRt("B$LOCK");
+}
+
+void CodeGen::pushLongConst(long v)
+{
+    code_->movRegImm(R_AX, (unsigned)(v & 0xFFFF));
+    code_->movRegImm(R_DX, (unsigned)((v >> 16) & 0xFFFF));
+    code_->push(R_DX);
+    code_->push(R_AX);
+}
+
+/* The file statements of the generic form (CLOSE, KILL, SEEK...) */
+bool CodeGen::fileStmt(Stmt *s)
+{
+    Expr *a1 = s->list;
+    Expr *a2 = a1 ? a1->next : 0;
+    switch (s->kw) {
+    case KW_CLOSE: {
+        /* B$CLOS(n1, ..., count); CLOSE alone: B$CLOS(0) */
+        unsigned n = 0;
+        for (Expr *a = a1; a && active(); a = a->next, ++n)
+            pushInt(a);
+        code_->movRegImm(R_AX, n);
+        code_->push(R_AX);
+        callRt("B$CLOS");
+        return true;
+    }
+    case KW_KILL:
+        pushStr(a1);
+        callRt("B$KILL");
+        return true;
+    case KW_MKDIR:
+        pushStr(a1);
+        callRt("B$MDIR");
+        return true;
+    case KW_RMDIR:
+        pushStr(a1);
+        callRt("B$RDIR");
+        return true;
+    case KW_CHDIR:
+        pushStr(a1);
+        callRt("B$CDIR");
+        return true;
+    case KW_CHDRIVE:
+        pushStr(a1);
+        callRt("B$CHDR");
+        return true;
+    case KW_FILES:
+        pushStr(a1);
+        callRt("B$FILS");
+        return true;
+    case KW_RESET:
+        callRt("B$REST");
+        return true;
+    case KW_SEEK:
+        pushInt(a1);
+        pushLong(a2);
+        callRt("B$SSEK");
+        return true;
+    case KW_IOCTL:
+        pushInt(a1);
+        pushStr(a2);
+        callRt("B$SICT");
+        return true;
+    case KW_BSAVE:
+        pushStr(a1);
+        pushInt(a2);
+        pushInt(a2->next);
+        callRt("B$BSAV");
+        return true;
+    case KW_BLOAD:
+        /* B$BLOD(f$, offset, 1 if the offset is given) */
+        pushStr(a1);
+        if (a2)
+            value(a2, K_INT);
+        else
+            code_->aluRegReg(A_XOR, R_AX, R_AX);
+        code_->push(R_AX);
+        code_->movRegImm(R_AX, a2 ? 1 : 0);
+        code_->push(R_AX);
+        callRt("B$BLOD");
+        return true;
+    case KW_WIDTH:
+        if (s->op == KW_LPRINT) {
+            pushInt(a1);
+            callRt("B$LWID");
+            return true;
+        }
+        if (a1 && a1->hash) {
+            pushInt(a1);
+            pushInt(a2);
+            callRt("B$FWID");
+            return true;
+        }
+        if (a1 && a1->kind != E_NONE && kindOf(a1->type) == K_STR) {
+            pushStr(a1);
+            pushInt(a2);
+            callRt("B$DWID");
+            return true;
+        }
+        /* WIDTH [cols] [, rows]: B$WIDT(cols, rows), FFFFh if omitted */
+        for (int i = 0; i < 2; ++i) {
+            Expr *a = i == 0 ? a1 : a2;
+            if (a && a->kind != E_NONE)
+                value(a, K_INT);
+            else
+                code_->movRegImm(R_AX, 0xFFFF);
+            code_->push(R_AX);
+        }
+        callRt("B$WIDT");
+        return true;
+    default:
+        return false;
+    }
 }
 
 /* ---------------------------------------------------------------- */

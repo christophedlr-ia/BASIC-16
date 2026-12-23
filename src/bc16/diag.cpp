@@ -21,6 +21,7 @@ static const DiagInfo infos[D_COUNT] = {
     { DL_SEVERE, "THEN missing" },
     { DL_SEVERE, "TO missing" },
     { DL_SEVERE, "AS missing" },
+    { DL_SEVERE, "Comma missing" },
     { DL_SEVERE, "Line number or label missing" },
     { DL_SEVERE, "FOR index variable illegal" },
     { DL_SEVERE, "Variable required" },

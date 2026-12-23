@@ -95,6 +95,10 @@ private:
     Stmt *printStmt();
     Stmt *inputStmt(Keyword kw);
     Stmt *dataStmt();
+    Stmt *openStmt();
+    Stmt *getPutStmt();
+    Stmt *lockStmt();
+    Expr *fileNumber();
     Stmt *ifStmt();
     Stmt *lineIfBranch();
     Stmt *forStmt();

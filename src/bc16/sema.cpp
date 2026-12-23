@@ -1493,6 +1493,32 @@ void Sema::statement(Stmt *s)
     case S_INPUT:
         inputStmt(s);
         break;
+    case S_OPEN:
+        strExpr(s->a);
+        if (s->d)
+            strExpr(s->d);
+        numeric(s->b);
+        if (s->c)
+            numeric(s->c);
+        break;
+    case S_GET_PUT:
+        numeric(s->a);
+        if (s->b)
+            numeric(s->b);
+        if (s->c)
+            lvalue(s->c, false);
+        break;
+    case S_LOCK:
+        numeric(s->a);
+        if (s->b)
+            numeric(s->b);
+        if (s->c)
+            numeric(s->c);
+        break;
+    case S_NAME:
+        strExpr(s->a);
+        strExpr(s->b);
+        break;
     case S_READ:
         for (Expr *e = s->list; e && !err_; e = e->next)
             lvalue(e, true);
@@ -1648,6 +1674,47 @@ void Sema::printStmt(Stmt *s)
     for (Expr *e = s->list; e && !err_; e = e->next)
         if (e->kind != E_SEP)
             value(e);
+}
+
+/* A string argument of a statement: "String expression required" */
+void Sema::strExpr(Expr *e)
+{
+    TypeRef t = value(e);
+    if (!err_ && !isStringType(t.base))
+        error(e, D_STRING_EXPR_REQUIRED);
+}
+
+/*
+ * Arguments of the file statements: 's' a string, 'n' a number, in
+ * order; the optional ones are after '['. Too few arguments: "Comma
+ * missing" when a comma could follow, as BC says for SEEK #1.
+ */
+void Sema::fileArgs(Stmt *s, const char *spec)
+{
+    Expr *a = s->list;
+    bool optional = false;
+    for (const char *p = spec; *p && !err_; ++p) {
+        if (*p == '[') {
+            optional = true;
+            continue;
+        }
+        if (!a) {
+            if (!optional)
+                error(s->line, s->col, p == spec ? D_SYNTAX : D_COMMA_MISSING);
+            return;
+        }
+        if (a->kind == E_NONE) {
+            error(a, D_SYNTAX);
+            return;
+        }
+        if (*p == 's')
+            strExpr(a);
+        else
+            numeric(a);
+        a = a->next;
+    }
+    if (a && !err_)
+        error(a, D_SYNTAX);
 }
 
 void Sema::inputStmt(Stmt *s)
@@ -2387,6 +2454,76 @@ void Sema::genericStmt(Stmt *s)
         else
             numeric(s->list);
         return;
+    }
+    switch (s->kw) {
+    case KW_CLOSE:
+        /* CLOSE [[#]n {, [#]n}] */
+        for (Expr *a = s->list; a && !err_; a = a->next) {
+            if (a->kind == E_NONE)
+                error(a, D_SYNTAX);
+            else
+                numeric(a);
+        }
+        return;
+    case KW_KILL:
+    case KW_MKDIR:
+    case KW_RMDIR:
+    case KW_CHDIR:
+    case KW_CHDRIVE:
+        fileArgs(s, "s");
+        return;
+    case KW_FILES:
+        fileArgs(s, "[s");
+        return;
+    case KW_RESET:
+        fileArgs(s, "");
+        return;
+    case KW_SEEK:
+        fileArgs(s, "nn");
+        return;
+    case KW_IOCTL:
+        fileArgs(s, "ns");
+        return;
+    case KW_BLOAD:
+        fileArgs(s, "s[n");
+        return;
+    case KW_BSAVE:
+        fileArgs(s, "snn");
+        return;
+    case KW_WIDTH: {
+        /* WIDTH [#]n, w / WIDTH device$, w / WIDTH [cols] [, rows] /
+           WIDTH LPRINT w */
+        Expr *a = s->list;
+        if (s->op == KW_LPRINT) {
+            numeric(a);
+            return;
+        }
+        if (a && a->kind != E_NONE && !a->hash) {
+            TypeRef t = value(a);
+            if (err_)
+                return;
+            if (isStringType(t.base)) {
+                if (!a->next)
+                    error(s->line, s->col, D_COMMA_MISSING);
+                else if (a->next->next)
+                    error(a->next->next, D_SYNTAX);
+                else
+                    numeric(a->next);
+                return;
+            }
+            if (!isNumeric(t.base)) {
+                error(a, D_TYPE_MISMATCH);
+                return;
+            }
+            a = a->next;
+        }
+        for (; a && !err_; a = a->next)
+            if (a->kind != E_NONE)
+                numeric(a);
+        return;
+    }
+    default:
+        break;
     }
     if (s->kw == KW_SWAP) {
         Expr *a = s->list;

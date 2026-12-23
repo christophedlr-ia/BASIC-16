@@ -480,6 +480,26 @@ TEST(sema_on_error)
     optE = optX = false;
 }
 
+TEST(sema_files)
+{
+    CHECK_STR(analyze("OPEN \"A\" FOR INPUT AS #F: OPEN \"R\", 1, \"B\", 20"), "");
+    CHECK_STR(analyze("OPEN 1 FOR INPUT AS #1"), "String expression required");
+    CHECK_STR(analyze("OPEN \"A\" FOR INPUT AS #\"X\""), "Type mismatch");
+    CHECK_STR(analyze("OPEN \"A\" AS 1 LEN = \"X\""), "Type mismatch");
+    CHECK_STR(analyze("OPEN 1, 1, \"A\""), "String expression required");
+    CHECK_STR(analyze("OPEN \"A\", \"B\", \"C\""), "Type mismatch");
+    CHECK_STR(analyze("PUT #1, \"A\""), "Type mismatch");
+    CHECK_STR(analyze("CLOSE \"A\""), "Type mismatch");
+    CHECK_STR(analyze("KILL 1"), "String expression required");
+    CHECK_STR(analyze("NAME 1 AS \"B\""), "String expression required");
+    CHECK_STR(analyze("SEEK #1"), "Comma missing");
+    CHECK_STR(analyze("SEEK #1, 2: KILL \"A\": FILES: FILES \"*.*\": RESET"), "");
+    CHECK_STR(analyze("WIDTH #1, 40: WIDTH \"LPT1:\", 80: WIDTH 80, 25"), "");
+    CHECK_STR(analyze("BSAVE \"A\", 0, 10: BLOAD \"A\": IOCTL #1, \"X\""), "");
+    CHECK_STR(analyze("PRINT EOF(1); LOF(1); LOC(1); SEEK(1); FREEFILE; "
+                      "FILEATTR(1, 2); INPUT$(2, #1); DIR$; CURDIR$(\"C\")"), "");
+}
+
 TEST(sema_statements)
 {
     CHECK_STR(analyze("FOR S$ = 1 TO 2: NEXT"), "FOR index variable illegal");

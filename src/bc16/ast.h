@@ -125,8 +125,8 @@ enum StmtKind {
     S_LABEL,        /* name: line number or label at the start of a line */
     S_LET,          /* a = b (explicit LET: flags & SF_LET) */
     S_CALL,         /* name, list = args; SF_CALL for the CALL form */
-    S_PRINT,        /* kw PRINT/LPRINT, a = file number, b = USING format,
-                       list = items and E_SEP separators */
+    S_PRINT,        /* kw PRINT/LPRINT/WRITE, a = file number, b = USING
+                       format, list = items and E_SEP separators */
     S_INPUT,        /* kw INPUT or LINE, a = file number, b = prompt,
                        op = separator after prompt, SF_SEMI = "INPUT ;",
                        list = variables */
@@ -175,8 +175,18 @@ enum StmtKind {
     S_ON_ERROR,     /* ON [LOCAL] ERROR: SF_LOCAL; kw GOTO (name = label,
                        "0" to disable) or RESUME (RESUME NEXT) */
     S_RESUME,       /* kw NEXT, or name = label, or neither (RESUME, RESUME 0) */
+    S_OPEN,         /* a = file name, b = file number, c = LEN / record
+                       length or 0; d = mode string (old form OPEN m$, n,
+                       f$) or 0 (then op = mode | access << 8 | lock << 12,
+                       as B$OPEN takes them) */
+    S_GET_PUT,      /* kw GET/PUT, a = file number, b = record or 0,
+                       c = variable or 0 */
+    S_LOCK,         /* kw LOCK/UNLOCK, a = file number, b = first record
+                       or 0, c = last record (TO) or 0 */
+    S_NAME,         /* NAME a AS b */
     S_META,         /* name = "$DYNAMIC", "$STATIC", "$INCLUDE"; alias = file */
-    S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones) */
+    S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones);
+                       WIDTH LPRINT n: op = KW_LPRINT */
 };
 
 enum {
