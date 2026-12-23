@@ -87,6 +87,47 @@ void CodeBuf::dataOffset(unsigned seg, unsigned disp)
 
 /* ---------------------------------------------------------------- */
 
+Mem CodeBuf::resolve(const Mem &m)
+{
+    if (m.base != Mem::PARAM)
+        return m;
+    Mem p;
+    p.base = Mem::BP;
+    p.seg = 0;
+    p.disp = m.disp;
+    p.off = 0;
+    movRegMem(R_SI, p);
+    Mem r;
+    r.base = Mem::SI;
+    r.seg = 0;
+    r.disp = m.off;
+    r.off = 0;
+    return r;
+}
+
+void CodeBuf::loadAddr(int r, const Mem &m)
+{
+    switch (m.base) {
+    case Mem::DATA:
+        movRegOffset(r, m.seg, (unsigned)m.disp);
+        break;
+    case Mem::PARAM: {
+        Mem p;
+        p.base = Mem::BP;
+        p.seg = 0;
+        p.disp = m.disp;
+        p.off = 0;
+        movRegMem(r, p);
+        if (m.off)
+            aluRegImm(A_ADD, r, m.off);
+        break;
+    }
+    default:
+        leaRegMem(r, m);
+        break;
+    }
+}
+
 void CodeBuf::modrm(int reg, const Mem &m)
 {
     reg = (reg & 7) << 3;
@@ -132,22 +173,25 @@ void CodeBuf::movRegReg(int d, int s)
     byte(0xC0 | (d << 3) | s);
 }
 
-void CodeBuf::movRegMem(int r, const Mem &m)
+void CodeBuf::movRegMem(int r, const Mem &mem)
 {
+    Mem m = resolve(mem);
     ensure(4);
     byte(0x8B);
     modrm(r, m);
 }
 
-void CodeBuf::movMemReg(const Mem &m, int r)
+void CodeBuf::movMemReg(const Mem &mem, int r)
 {
+    Mem m = resolve(mem);
     ensure(4);
     byte(0x89);
     modrm(r, m);
 }
 
-void CodeBuf::movMemImm(const Mem &m, unsigned imm)
+void CodeBuf::movMemImm(const Mem &mem, unsigned imm)
 {
+    Mem m = resolve(mem);
     ensure(6);
     byte(0xC7);
     modrm(0, m);
@@ -168,8 +212,9 @@ void CodeBuf::aluRegReg(int op, int d, int s)
     byte(0xC0 | (d << 3) | s);
 }
 
-void CodeBuf::aluRegMem(int op, int r, const Mem &m)
+void CodeBuf::aluRegMem(int op, int r, const Mem &mem)
 {
+    Mem m = resolve(mem);
     ensure(4);
     byte((op << 3) | 3);
     modrm(r, m);
@@ -192,8 +237,9 @@ void CodeBuf::aluRegImm(int op, int r, int imm)
     }
 }
 
-void CodeBuf::aluMemImm(int op, const Mem &m, int imm)
+void CodeBuf::aluMemImm(int op, const Mem &mem, int imm)
 {
+    Mem m = resolve(mem);
     ensure(6);
     if (imm >= -128 && imm <= 127) {
         byte(0x83);
@@ -213,25 +259,47 @@ void CodeBuf::group3Reg(int op, int r)
     byte(0xC0 | (op << 3) | r);
 }
 
-void CodeBuf::group3Mem(int op, const Mem &m)
+void CodeBuf::group3Mem(int op, const Mem &mem)
 {
+    Mem m = resolve(mem);
     ensure(4);
     byte(0xF7);
     modrm(op, m);
 }
 
-void CodeBuf::incDecMem(bool dec, const Mem &m)
+void CodeBuf::incDecMem(bool dec, const Mem &mem)
 {
+    Mem m = resolve(mem);
     ensure(4);
     byte(0xFF);
     modrm(dec ? 1 : 0, m);
 }
 
-void CodeBuf::xchgRegMem(int r, const Mem &m)
+void CodeBuf::xchgRegMem(int r, const Mem &mem)
 {
+    Mem m = resolve(mem);
     ensure(4);
     byte(0x87);
     modrm(r, m);
+}
+
+void CodeBuf::leaRegMem(int r, const Mem &mem)
+{
+    Mem m = resolve(mem);
+    ensure(4);
+    byte(0x8D);
+    modrm(r, m);
+}
+
+void CodeBuf::retFar(unsigned n)
+{
+    ensure(3);
+    if (n == 0) {
+        byte(0xCB);
+        return;
+    }
+    byte(0xCA);
+    word(n);
 }
 
 void CodeBuf::push(int r)
@@ -239,8 +307,9 @@ void CodeBuf::push(int r)
     byte(0x50 + r);
 }
 
-void CodeBuf::pushMem(const Mem &m)
+void CodeBuf::pushMem(const Mem &mem)
 {
+    Mem m = resolve(mem);
     ensure(4);
     byte(0xFF);
     modrm(6, m);

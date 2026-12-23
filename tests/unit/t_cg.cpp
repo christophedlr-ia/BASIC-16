@@ -57,6 +57,35 @@ static bool hasExtern(const char *want)
     return found;
 }
 
+/* Offset of public want in segment 1, or -1 (PUBDEF records must be
+   well-formed: base group and segment, then names). */
+static long publicAt(const char *want)
+{
+    OmfMemIn in(obj, objLen);
+    OmfReader *r = new OmfReader(in);
+    char name[64];
+    long found = -1;
+    while (r->next()) {
+        if (r->baseType() != OMF_PUBDEF)
+            continue;
+        unsigned group = r->getIndex();
+        unsigned seg = r->getIndex();
+        if (group == 0 && seg == 0)
+            r->getWord();
+        while (!r->atEnd() && !r->bad()) {
+            r->getName(name, sizeof name);
+            unsigned long off = r->getOffset();
+            r->getIndex();
+            if (!r->bad() && seg == 1 && strcmp(name, want) == 0)
+                found = (long)off;
+        }
+        if (r->bad())
+            found = -2;
+    }
+    delete r;
+    return found;
+}
+
 static bool bytesAt(unsigned at, const char *hex)
 {
     for (unsigned i = 0; hex[0] && hex[1]; hex += 2, ++i) {
@@ -175,6 +204,21 @@ TEST(omf_patch_pending)
     CHECK_INT(img[3], 0);
 }
 
+TEST(omf_pubdef_after_data)
+{
+    /* A PUBDEF batch flushed by a LEDATA: the next public starts a new
+       record with its base indices (it used to be written without). */
+    static const unsigned char nop[1] = { 0x90 };
+    open();
+    writer->publicSym("ONE", 0, 1, 0);
+    writer->data(1, 0, nop, 1);
+    writer->data(1, 1, nop, 1, 0);
+    writer->publicSym("TWO", 0, 1, 1);
+    close();
+    CHECK_INT(publicAt("ONE"), 0);
+    CHECK_INT(publicAt("TWO"), 1);
+}
+
 static Diag cdiag;
 
 /* Compiles src into obj; returns the number of severe errors. */
@@ -236,4 +280,53 @@ TEST(cg_unsupported)
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);
+}
+
+TEST(cg_procedures)
+{
+    CHECK_INT(compile("DECLARE SUB S (A%, BYVAL B%)\n"
+                      "S 1, 2\n"
+                      "SUB S (A%, BYVAL B%)\n"
+                      "A% = B%\n"
+                      "L$ = \"\"\n"
+                      "END SUB\n"), 0);
+    image(1);
+    long at = publicAt("S");
+    CHECK(at > 0x30);
+    /* mov cx,4 (the local L$); call far B$ENRA;
+       A% = B%: mov ax,[bp+6]; mov si,[bp+8]; mov [si],ax;
+       L$ = "": mov ax,offset ""; push ax; lea ax,[bp-16h]; push ax;
+       call far B$SASS;
+       free L$: lea ax,[bp-16h]; push ax; call far B$STDL;
+       call far B$EXSA; retf 4 */
+    CHECK(bytesAt((unsigned)at, "B90400 9A00000000 8B4606 8B7608 8904"
+                                "B80000 50 8D46EA 50 9A00000000"
+                                "8D46EA 50 9A00000000 9A00000000 CA0400"));
+    CHECK(hasExtern("B$ENRA"));
+    CHECK(hasExtern("B$STDL"));
+    /* the call: the constant 1 goes to a temporary, B% by value */
+    CHECK(hasExtern("S"));
+    CHECK_INT(compile("DEF FNA% (X%) = X% + 1\nPRINT FNA%(2)\n"), 0);
+    CHECK(hasExtern("B$ENFA"));
+    CHECK(hasExtern("B$EXFA"));
+}
+
+TEST(cg_external_names)
+{
+    /* As BC 7.1: CDECL is _name in lower case (arguments pushed right to
+       left, removed by the caller), ALIAS is used as is, the others are
+       in upper case; an undeclared CALL passes addresses. */
+    CHECK_INT(compile("DECLARE SUB Ext1 CDECL (BYVAL A%, BYVAL B%)\n"
+                      "DECLARE SUB Ext2 ALIAS \"real_name\" (A%)\n"
+                      "DECLARE FUNCTION Ext3& (SEG A%)\n"
+                      "Ext1 1, 2\nExt2 3\nX& = Ext3&(Y%)\n"
+                      "CALL Und(Y%, \"s\")\n"), 0);
+    CHECK(hasExtern("_ext1"));
+    CHECK(hasExtern("real_name"));
+    CHECK(hasExtern("EXT3"));
+    CHECK(hasExtern("UND"));
+    CHECK(!hasExtern("EXT1"));
+    image(1);
+    /* Ext1 1, 2: mov ax,2; push ax; mov ax,1; push ax; call; add sp,4 */
+    CHECK(bytesAt(0x30, "B80200 50 B80100 50 9A00000000 83C404"));
 }

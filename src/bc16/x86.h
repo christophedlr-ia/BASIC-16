@@ -33,15 +33,29 @@ enum { G3_NOT = 2, G3_NEG = 3, G3_MUL = 4, G3_IMUL = 5, G3_DIV = 6,
        G3_IDIV = 7 };
 
 /*
- * A memory operand: a word of DGROUP data at a fixed offset of a segment
- * (with a fixup), or [bp + disp], or [si + disp].
+ * A memory operand: DGROUP data at a fixed offset of a segment (with a
+ * fixup), [bp + disp], [si + disp], or PARAM: a variable passed by
+ * reference, whose near address is at [bp + disp] (off: offset in the
+ * variable). An instruction on a PARAM operand is preceded by
+ * mov si,[bp+disp].
  */
 struct Mem {
-    enum { DATA, BP, SI };
+    enum { DATA, BP, SI, PARAM };
     unsigned char base;
     unsigned seg;       /* DATA: OMF segment index */
     int disp;           /* offset in the segment, or displacement */
+    int off;            /* PARAM: offset from the address */
 };
+
+/* The operand n bytes further */
+inline Mem memPlus(Mem m, int n)
+{
+    if (m.base == Mem::PARAM)
+        m.off += n;
+    else
+        m.disp += n;
+    return m;
+}
 
 class CodeBuf {
 public:
@@ -86,9 +100,19 @@ public:
     void push(int r);
     void pushMem(const Mem &m);
     void pop(int r);
+    void leaRegMem(int r, const Mem &m);
+    /* r = near address of m */
+    void loadAddr(int r, const Mem &m);
+    /* push cs / push ds */
+    void pushCS() { byte(0x0E); }
+    void pushDS() { byte(0x1E); }
     void cwd() { byte(0x99); }
     void callFar(unsigned extIndex);
     void retNear() { byte(0xC3); }
+    void retFar(unsigned n);
+
+    /* Rewrites a word already emitted at offset at (e.g. a frame size) */
+    void patchWord(unsigned at, unsigned value);
 
     /* Short jump over the next bytes: returns the site, see land() */
     unsigned jccShort(int cc);
@@ -126,10 +150,11 @@ private:
     CodeBuf &operator=(const CodeBuf &);
 
     void modrm(int reg, const Mem &m);
+    /* PARAM: loads SI and returns [si + off]; others unchanged */
+    Mem resolve(const Mem &m);
     unsigned offset(unsigned label) const;
     void setOffset(unsigned label, unsigned off);
     void addPending(unsigned label, unsigned site, int kind);
-    void patchWord(unsigned at, unsigned value);
 
     OmfWriter &w_;
     unsigned seg_;

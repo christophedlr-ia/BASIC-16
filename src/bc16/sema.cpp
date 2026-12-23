@@ -378,6 +378,8 @@ Symbol *Sema::variable(const char *name, char suffix, SymKind kind,
         return 0;
     }
     s->type = makeType(t);
+    if (proc_)
+        s->flags |= SYF_LOCAL;
     return s;
 }
 
@@ -1907,7 +1909,8 @@ void Sema::sharedStmt(Stmt *s)
 
 void Sema::staticStmt(Stmt *s)
 {
-    if (!proc_)
+    /* SUB, FUNCTION or DEF FN: the names are local, kept in BC_DATA */
+    if (!proc_ && !fn_)
         return;
     for (Expr *d = s->list; d && !err_; d = d->next) {
         TypeRef t;
@@ -2186,6 +2189,7 @@ void Sema::addParamLocals(Expr *list, const Param *p)
         l->flags = (unsigned short)(SYF_PARAM |
                                     ((d->flags & DF_HAS_AS) ? SYF_AS : 0));
         l->dims = (unsigned char)d->ival;
+        l->number = (unsigned short)i;
         l->type = p ? p[i].type : makeType(TB_SINGLE);
     }
 }
@@ -2231,8 +2235,13 @@ void Sema::defFnStmt(Stmt *s)
         TypeRef vt = value(s->a);
         if (!err_ && !compatible(t, vt))
             error(s->a, D_TYPE_MISMATCH);
-        fn_ = 0;
-        locals_->clear();
+        /* The parameters stay alive until the sink got the statement. */
+        if (depth_ == 1) {
+            endPending_ = true;
+        } else {
+            fn_ = 0;
+            locals_->clear();
+        }
     }
 }
 

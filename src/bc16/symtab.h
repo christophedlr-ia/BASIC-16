@@ -41,7 +41,8 @@ enum {
     SYF_PARAMS = 256,   /* procedure: parameter list known */
     SYF_CDECL = 512,
     SYF_COMMON = 1024,
-    SYF_ALLOC = 2048    /* code generation: addr is set */
+    SYF_ALLOC = 2048,   /* code generation: addr is set */
+    SYF_LOCAL = 4096    /* local variable of a SUB or FUNCTION */
 };
 
 /* Parameter of a procedure: DF_ARRAY, DF_BYVAL, DF_SEG flags (ast.h). */
@@ -58,13 +59,15 @@ struct Symbol {
     unsigned short flags;
     TypeRef type;           /* variable, constant, function result */
     unsigned short count;   /* procedures: params; records: elements */
-    unsigned short number;  /* records: record number; elements: offset */
+    unsigned short number;  /* records: record number; elements: offset;
+                               parameters: position, from 0 */
     unsigned size;          /* records: size in bytes */
     Param *params;          /* procedures */
     Symbol *target;         /* SYF_ALIAS: the module variable */
     Symbol *elems;          /* records: first element */
     Value *value;           /* constants (strings: copied) */
-    unsigned addr;          /* code generation: offset in BC_DATA */
+    unsigned addr;          /* code generation: offset in BC_DATA, or
+                               BP offset of a local (as unsigned) */
     char name[1];           /* upper case, NUL-terminated */
 };
 

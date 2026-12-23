@@ -295,8 +295,10 @@ void OmfWriter::publicSym(const char *text, unsigned group, unsigned seg,
     unsigned n = (unsigned)strlen(text);
     if (n > 255)
         n = 255;
+    /* batchLen_ == 0: the batch was flushed (by a LEDATA), its base
+       indices must be written again */
     if (batchType_ != OMF_PUBDEF || pubGroup_ != group || pubSeg_ != seg ||
-        batchLen_ + 1 + n + 3 > MAX_RECORD - 8) {
+        batchLen_ == 0 || batchLen_ + 1 + n + 3 > MAX_RECORD - 8) {
         flushNames();
         batchType_ = OMF_PUBDEF;
         pubGroup_ = group;

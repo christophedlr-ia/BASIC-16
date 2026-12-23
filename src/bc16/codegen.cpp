@@ -29,8 +29,12 @@ static unsigned hi16(long n)
 CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
     : diag_(diag), sema_(sema), w_(new OmfWriter(out)), code_(0), ok_(true),
       dataSize_(DATA_RESERVED), cnSize_(0), empty_(-1), externs_(0),
-      nexterns_(0), nblocks_(0)
+      nexterns_(0), nblocks_(0), fns_(0), aliases_(0), proc_(0),
+      procStatic_(false), frame_(0), frameSite_(0), procExit_(0),
+      procAfter_(0), paramBytes_(0), nfree_(0), fn_(0), fnExit_(0),
+      fnAfter_(0)
 {
+    memset(&result_, 0, sizeof result_);
     code_ = new CodeBuf(*w_, SEG_CODE, GRP_DGROUP);
     for (int i = 0; i < LABEL_BUCKETS; ++i)
         labels_[i] = 0;
@@ -38,6 +42,16 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
 
 CodeGen::~CodeGen()
 {
+    while (fns_) {
+        FnInfo *n = fns_->next;
+        free(fns_);
+        fns_ = n;
+    }
+    while (aliases_) {
+        Alias *n = aliases_->next;
+        free(aliases_);
+        aliases_ = n;
+    }
     while (externs_) {
         Extern *n = externs_->next;
         free(externs_);
@@ -276,6 +290,7 @@ Mem CodeGen::dataMem(unsigned addr) const
     m.base = Mem::DATA;
     m.seg = SEG_DATA;
     m.disp = (int)addr;
+    m.off = 0;
     return m;
 }
 
@@ -292,9 +307,65 @@ unsigned CodeGen::temp(unsigned size)
     return a;
 }
 
+Mem CodeGen::frameMem(unsigned size, bool isString)
+{
+    frame_ += (size + 1) & ~1u;
+    if (frame_ > 0x7F00u) {
+        diag_.report(0, 0, D_CG_TOO_LARGE);
+        ok_ = false;
+    }
+    Mem m;
+    m.base = Mem::BP;
+    m.seg = 0;
+    m.disp = -(int)(FRAME_RESERVED + frame_);
+    m.off = 0;
+    if (isString) {
+        if (nfree_ >= MAX_FREE)
+            unsupported(0, 0, "this many local strings");
+        else
+            free_[nfree_++] = m.disp;
+    }
+    return m;
+}
+
+Mem CodeGen::tempMem(unsigned size, bool isString)
+{
+    if (proc_ && !procStatic_)
+        return frameMem(size, isString);
+    return dataMem(temp(size));
+}
+
+/* Bytes a parameter takes on the stack */
+unsigned CodeGen::paramSize(const Param &p) const
+{
+    if (p.flags & DF_BYVAL)
+        return p.type.base == TB_LONG || p.type.base == TB_SINGLE ? 4
+               : p.type.base == TB_DOUBLE || p.type.base == TB_CURRENCY ? 8
+               : 2;
+    return (p.flags & DF_SEG) ? 4 : 2;
+}
+
+/* BP offset of parameter i of p: the last one is at [bp+6]. */
+unsigned CodeGen::paramOffset(const Symbol *p, unsigned i) const
+{
+    unsigned off = 6;
+    for (unsigned k = p->count; k-- > i + 1;)
+        off += paramSize(p->params[k]);
+    return off;
+}
+
+CodeGen::FnInfo *CodeGen::fnInfo(const Symbol *fn) const
+{
+    for (FnInfo *f = fns_; f; f = f->next)
+        if (f->fn == fn)
+            return f;
+    return 0;
+}
+
 /*
- * Memory of a scalar variable (or of an element of a record variable),
- * allocated in BC_DATA when first used.
+ * Memory of a scalar variable (or of an element of a record variable):
+ * a parameter, a local of the procedure's frame, or a variable of BC_DATA,
+ * allocated when first used.
  */
 bool CodeGen::varMem(const Expr *e, Mem &m)
 {
@@ -308,18 +379,48 @@ bool CodeGen::varMem(const Expr *e, Mem &m)
                            ? "functions" : "this kind of name");
         return false;
     }
-    if (!(s->flags & SYF_ALLOC)) {
-        unsigned size = sema_.typeSize(s->type);
-        if (size == 0) {
-            unsupported(e, typeName(s->type.base));
+    if (s->flags & SYF_PARAM) {
+        if (fn_) {
+            /* DEF FN parameters: static, one after the other */
+            unsigned off = fn_->params;
+            for (unsigned i = 0; i < s->number; ++i)
+                off += (sema_.typeSize(fn_->fn->params[i].type) + 1) & ~1u;
+            m = dataMem(off);
+        } else if (proc_ && s->number < proc_->count) {
+            const Param &p = proc_->params[s->number];
+            m.base = (p.flags & DF_BYVAL) ? Mem::BP : Mem::PARAM;
+            m.seg = 0;
+            m.disp = (int)paramOffset(proc_, s->number);
+            m.off = 0;
+        } else {
+            internal(e->line, e->col);
             return false;
         }
-        s->addr = temp(size);
-        s->flags |= SYF_ALLOC;
+    } else {
+        if (!(s->flags & SYF_ALLOC)) {
+            unsigned size = sema_.typeSize(s->type);
+            if (size == 0) {
+                unsupported(e, typeName(s->type.base));
+                return false;
+            }
+            if ((s->flags & SYF_LOCAL) && proc_ && !procStatic_)
+                s->addr = (unsigned)frameMem(size,
+                                             s->type.base == TB_STRING).disp;
+            else
+                s->addr = temp(size);
+            s->flags |= SYF_ALLOC;
+        }
+        if ((s->flags & SYF_LOCAL) && proc_ && !procStatic_) {
+            m.base = Mem::BP;
+            m.seg = 0;
+            m.disp = (int)s->addr;
+            m.off = 0;
+        } else {
+            m = dataMem(s->addr);
+        }
     }
-    m = dataMem(s->addr);
     if (e->flags & EF_ELEMENT)
-        m.disp += (int)e->ival;
+        m = memPlus(m, (int)e->ival);
     return true;
 }
 
@@ -468,7 +569,9 @@ void CodeGen::statement(Stmt *s)
     case S_TYPE:
     case S_TYPE_ELEM:
     case S_END_TYPE:
+        break;
     case S_DECLARE:
+        declare(s);
         break;
     case S_META:
         /* $INCLUDE, $STATIC; $DYNAMIC only matters for arrays */
@@ -477,17 +580,24 @@ void CodeGen::statement(Stmt *s)
         generic(s);
         break;
     case S_CALL:
+        callStmt(s);
+        break;
     case S_SUB:
     case S_FUNCTION:
+        procStmt(s);
+        break;
     case S_END_SUB:
     case S_END_FUNCTION:
+        endProc(s);
+        break;
     case S_SHARED:
     case S_STATIC:
-        unsupported(s->line, s->col, "procedures");
         break;
     case S_DEF_FN:
+        defFn(s);
+        break;
     case S_END_DEF:
-        unsupported(s->line, s->col, "DEF FN");
+        endDef(s);
         break;
     case S_INPUT:
         unsupported(s->line, s->col, "INPUT");
@@ -514,6 +624,15 @@ void CodeGen::let(Stmt *s)
         unsupported(s->a, typeName(s->a->type.base));
         return;
     }
+    Symbol *t = s->a->sym;
+    if (t && proc_ && t == proc_ && t->kind == SK_FUNCTION) {
+        store(s->a, k, result_, s->b);      /* F = value in FUNCTION F */
+        return;
+    }
+    if (t && fn_ && t == fn_->fn) {
+        store(s->a, k, fn_->result, s->b);  /* FNx = value in DEF FNx */
+        return;
+    }
     Mem m;
     if (!varMem(s->a, m))
         return;
@@ -524,8 +643,7 @@ void CodeGen::store(const Expr *target, int k, const Mem &m, Expr *v)
 {
     (void)target;
     long n;
-    Mem hi = m;
-    hi.disp += 2;
+    Mem hi = memPlus(m, 2);
     switch (k) {
     case K_INT:
         if (intConst(v, n)) {
@@ -549,7 +667,7 @@ void CodeGen::store(const Expr *target, int k, const Mem &m, Expr *v)
         /* B$SASS(source, destination) */
         value(v, K_STR);
         code_->push(R_AX);
-        code_->movRegOffset(R_AX, m.seg, (unsigned)m.disp);
+        code_->loadAddr(R_AX, m);
         code_->push(R_AX);
         callRt("B$SASS");
         break;
@@ -767,14 +885,11 @@ void CodeGen::forStmt(Stmt *s)
     if (intConst(s->c, b->lim)) {
         b->limImm = true;
     } else {
-        b->limMem = dataMem(temp(size));
+        b->limMem = tempMem(size, false);
         value(s->c, k);
         code_->movMemReg(b->limMem, R_AX);
-        if (k == K_LONG) {
-            Mem hi = b->limMem;
-            hi.disp += 2;
-            code_->movMemReg(hi, R_DX);
-        }
+        if (k == K_LONG)
+            code_->movMemReg(memPlus(b->limMem, 2), R_DX);
     }
     if (!s->d) {
         b->stepImm = true;
@@ -782,14 +897,11 @@ void CodeGen::forStmt(Stmt *s)
     } else if (intConst(s->d, b->step)) {
         b->stepImm = true;
     } else {
-        b->stepMem = dataMem(temp(size));
+        b->stepMem = tempMem(size, false);
         value(s->d, k);
         code_->movMemReg(b->stepMem, R_AX);
-        if (k == K_LONG) {
-            Mem hi = b->stepMem;
-            hi.disp += 2;
-            code_->movMemReg(hi, R_DX);
-        }
+        if (k == K_LONG)
+            code_->movMemReg(memPlus(b->stepMem, 2), R_DX);
     }
     value(s->b, k);
     b->test = code_->newLabel();
@@ -817,8 +929,7 @@ void CodeGen::nextStmt(Stmt *s)
 
 void CodeGen::closeFor(const Block &b)
 {
-    Mem vhi = b.var;
-    vhi.disp += 2;
+    Mem vhi = memPlus(b.var, 2);
     Opnd step;
     step.kind = b.stepImm ? Opnd::IMM : Opnd::MEM;
     step.imm = b.step;
@@ -854,9 +965,7 @@ void CodeGen::closeFor(const Block &b)
             if (b.vk == K_INT) {
                 code_->aluMemImm(A_CMP, b.stepMem, 0);
             } else {
-                Mem shi = b.stepMem;
-                shi.disp += 2;
-                code_->aluMemImm(A_CMP, shi, 0);
+                code_->aluMemImm(A_CMP, memPlus(b.stepMem, 2), 0);
             }
             code_->jcc(CC_L, negative);
             sign = 1;
@@ -876,9 +985,7 @@ void CodeGen::closeFor(const Block &b)
                 code_->movRegImm(R_AX, lo16(lim.imm));
                 code_->push(R_AX);
             } else {
-                Mem lhi = lim.mem;
-                lhi.disp += 2;
-                code_->pushMem(lhi);
+                code_->pushMem(memPlus(lim.mem, 2));
                 code_->pushMem(lim.mem);
             }
             callRt("B$CPI4");
@@ -957,7 +1064,7 @@ void CodeGen::selectStmt(Stmt *s)
     if (!b)
         return;
     b->vk = (unsigned char)k;
-    b->var = dataMem(temp(k == K_INT ? 2 : 4));
+    b->var = tempMem(k == K_INT ? 2 : 4, k == K_STR);
     b->exit = code_->newLabel();
     store(s->a, k, b->var, s->a);
 }
@@ -1017,12 +1124,11 @@ void CodeGen::caseTest(const Block &b, Expr *item, unsigned body)
 /* Flags of (selected value) compared with x; kind: how they compare. */
 void CodeGen::compareSel(const Block &b, Expr *x, int &kind)
 {
-    Mem hi = b.var;
-    hi.disp += 2;
+    Mem hi = memPlus(b.var, 2);
     int kx = kindOf(x->type);
     if (b.vk == K_STR) {
         kind = K_STR;
-        code_->movRegOffset(R_AX, b.var.seg, (unsigned)b.var.disp);
+        code_->loadAddr(R_AX, b.var);
         code_->push(R_AX);
         value(x, K_STR);
         code_->push(R_AX);
@@ -1102,11 +1208,21 @@ void CodeGen::onGoto(Stmt *s)
 
 void CodeGen::exitStmt(Stmt *s)
 {
-    int kind = s->kw == KW_FOR ? B_FOR : s->kw == KW_DO ? B_DO : -1;
-    if (kind < 0) {
-        unsupported(s->line, s->col, "procedures");
+    if (s->kw == KW_SUB || s->kw == KW_FUNCTION) {
+        if (!proc_)
+            internal(s->line, s->col);
+        else
+            code_->jmp(procExit_);
         return;
     }
+    if (s->kw == KW_DEF) {
+        if (!fn_)
+            internal(s->line, s->col);
+        else
+            code_->jmp(fnExit_);
+        return;
+    }
+    int kind = s->kw == KW_FOR ? B_FOR : B_DO;
     for (int i = nblocks_ - 1; i >= 0; --i)
         if (blocks_[i].kind == kind) {
             code_->jmp(blocks_[i].exit);
@@ -1202,8 +1318,8 @@ void CodeGen::swapStmt(Stmt *s)
     if (!varMem(a, ma) || !varMem(b, mb))
         return;
     if (k == K_STR) {
-        code_->movRegOffset(R_DI, ma.seg, (unsigned)ma.disp);
-        code_->movRegOffset(R_SI, mb.seg, (unsigned)mb.disp);
+        code_->loadAddr(R_DI, ma);
+        code_->loadAddr(R_SI, mb);
         callRt("B$SWSD");
         return;
     }
@@ -1211,8 +1327,8 @@ void CodeGen::swapStmt(Stmt *s)
         code_->movRegMem(R_AX, ma);
         code_->xchgRegMem(R_AX, mb);
         code_->movMemReg(ma, R_AX);
-        ma.disp += 2;
-        mb.disp += 2;
+        ma = memPlus(ma, 2);
+        mb = memPlus(mb, 2);
     }
 }
 
@@ -1312,19 +1428,25 @@ void CodeGen::value(Expr *e, int want)
 void CodeGen::gen(Expr *e, int k)
 {
     Mem m;
+    if ((e->kind == E_VAR || e->kind == E_INDEX) && e->sym &&
+        (e->sym->kind == SK_FUNCTION || e->sym->kind == SK_DEFFN)) {
+        if (e->sym->kind == SK_FUNCTION)
+            call(e->sym, e->args, e->line, e->col);
+        else
+            fnCall(e->sym, e->args, e->line, e->col);
+        return;
+    }
     switch (e->kind) {
     case E_VAR:
         if (!varMem(e, m))
             return;
         if (k == K_STR) {
-            code_->movRegOffset(R_AX, m.seg, (unsigned)m.disp);
+            code_->loadAddr(R_AX, m);
             return;
         }
         code_->movRegMem(R_AX, m);
-        if (k == K_LONG) {
-            m.disp += 2;
-            code_->movRegMem(R_DX, m);
-        }
+        if (k == K_LONG)
+            code_->movRegMem(R_DX, memPlus(m, 2));
         return;
     case E_PAREN:
         value(e->a, k);
@@ -1394,10 +1516,7 @@ void CodeGen::alu(int op, const Opnd &o, bool high)
         break;
     }
     case Opnd::MEM: {
-        Mem m = o.mem;
-        if (high)
-            m.disp += 2;
-        code_->aluRegMem(op, r, m);
+        code_->aluRegMem(op, r, high ? memPlus(o.mem, 2) : o.mem);
         break;
     }
     default:
@@ -1853,6 +1972,362 @@ void CodeGen::builtin(Expr *e, int k)
     value(a1, K_INT);
     code_->push(R_AX);
     callRt(rt);
+}
+
+/* ---------------------------------------------------------------- */
+/* Procedures                                                         */
+/* ---------------------------------------------------------------- */
+
+/* Name of the routine in the object: ALIAS, else CDECL: _name in lower
+   case, else the name in upper case. */
+void CodeGen::publicName(const Symbol *p, char *out, int size) const
+{
+    for (Alias *a = aliases_; a; a = a->next)
+        if (strcmp(a->name, p->name) == 0) {
+            strncpy(out, a->alias, size - 1);
+            out[size - 1] = '\0';
+            return;
+        }
+    int n = 0;
+    if (p->flags & SYF_CDECL)
+        out[n++] = '_';
+    for (const char *c = p->name; *c && n < size - 1; ++c)
+        out[n++] = (p->flags & SYF_CDECL) && *c >= 'A' && *c <= 'Z'
+                       ? (char)(*c - 'A' + 'a') : *c;
+    out[n] = '\0';
+}
+
+void CodeGen::declare(Stmt *s)
+{
+    if (!s->alias)
+        return;
+    char up[48];
+    upperName(up, sizeof up, s->name, (int)strlen(s->name));
+    unsigned n = (unsigned)strlen(up);
+    Alias *a = (Alias *)malloc(sizeof(Alias) + n + strlen(s->alias) + 1);
+    if (!a) {
+        ok_ = false;
+        return;
+    }
+    strcpy(a->name, up);
+    a->alias = a->name + n + 1;
+    strcpy(a->alias, s->alias);
+    a->next = aliases_;
+    aliases_ = a;
+}
+
+/*
+ * SUB / FUNCTION: the module level jumps over the body.
+ *
+ *         jmp after
+ *   NAME: mov cx, frame          (size of the locals, known at the end)
+ *         call far B$ENRA        (B$ENSA if STATIC)
+ *         body
+ *   exit: free the local strings (B$STDL); FUNCTION: result to AX/DX:AX
+ *         call far B$EXSA
+ *         retf params
+ *   after:
+ */
+void CodeGen::procStmt(Stmt *s)
+{
+    char up[48];
+    upperName(up, sizeof up, s->name, (int)strlen(s->name));
+    Symbol *p = sema_.global(up, s->kind == S_SUB ? SK_SUB : SK_FUNCTION);
+    if (!p || proc_ || fn_) {
+        internal(s->line, s->col);
+        return;
+    }
+    if (p->count > MAX_PARAMS) {
+        unsupported(s->line, s->col, "this many parameters");
+        return;
+    }
+    paramBytes_ = 0;
+    for (unsigned i = 0; i < p->count; ++i) {
+        const Param &q = p->params[i];
+        if (q.flags & DF_ARRAY) {
+            unsupported(s->line, s->col, "arrays");
+            return;
+        }
+        if (q.flags & DF_SEG) {
+            unsupported(s->line, s->col, "SEG parameters");
+            return;
+        }
+        paramBytes_ += paramSize(q);
+    }
+    int rk = K_INT;
+    if (s->kind == S_FUNCTION) {
+        rk = kindOf(p->type);
+        if (rk == K_BAD) {
+            unsupported(s->line, s->col, typeName(p->type.base));
+            return;
+        }
+    }
+    proc_ = p;
+    procStatic_ = (p->flags & SYF_STATIC) != 0;
+    frame_ = 0;
+    nfree_ = 0;
+    procAfter_ = code_->newLabel();
+    procExit_ = code_->newLabel();
+    code_->jmp(procAfter_);
+    char name[64];
+    publicName(p, name, sizeof name);
+    code_->flush();
+    w_->publicSym(name, 0, SEG_CODE, code_->pc());
+    code_->movRegImm(R_CX, 0);
+    frameSite_ = code_->pc() - 2;
+    callRt(procStatic_ ? "B$ENSA" : "B$ENRA");
+    if (s->kind == S_FUNCTION) {
+        /* the result: the first local, not freed at the exit */
+        unsigned size = rk == K_INT ? 2 : 4;
+        if (procStatic_)
+            result_ = dataMem(temp(size));
+        else
+            result_ = frameMem(size, false);
+    }
+}
+
+void CodeGen::endProc(Stmt *s)
+{
+    if (!proc_) {
+        internal(s->line, s->col);
+        return;
+    }
+    code_->bind(procExit_);
+    for (int i = 0; i < nfree_; ++i) {
+        Mem m;
+        m.base = Mem::BP;
+        m.seg = 0;
+        m.disp = free_[i];
+        m.off = 0;
+        code_->leaRegMem(R_AX, m);
+        code_->push(R_AX);
+        callRt("B$STDL");
+    }
+    if (s->kind == S_END_FUNCTION)
+        loadResult(kindOf(proc_->type), result_);
+    callRt("B$EXSA");
+    code_->retFar(paramBytes_);
+    code_->patchWord(frameSite_, frame_);
+    code_->bind(procAfter_);
+    proc_ = 0;
+    procStatic_ = false;
+}
+
+/* The result of a function from its variable (a string: a temporary) */
+void CodeGen::loadResult(int k, const Mem &m)
+{
+    if (k == K_STR) {
+        code_->loadAddr(R_AX, m);
+        code_->push(R_AX);
+        callRt("B$SCPF");
+        return;
+    }
+    code_->movRegMem(R_AX, m);
+    if (k == K_LONG)
+        code_->movRegMem(R_DX, memPlus(m, 2));
+}
+
+/*
+ * DEF FN: a near routine, called with push cs / call (it ends with a far
+ * return in B$EXFA). Its parameters and its result are static variables.
+ */
+void CodeGen::defFn(Stmt *s)
+{
+    char up[48];
+    upperName(up, sizeof up, s->name, (int)strlen(s->name));
+    Symbol *f = sema_.global(up, SK_DEFFN);
+    if (!f || proc_ || fn_) {
+        internal(s->line, s->col);
+        return;
+    }
+    int rk = kindOf(f->type);
+    if (rk == K_BAD) {
+        unsupported(s->line, s->col, typeName(f->type.base));
+        return;
+    }
+    unsigned size = 0;
+    for (unsigned i = 0; i < f->count; ++i) {
+        const Param &q = f->params[i];
+        if ((q.flags & DF_ARRAY) || kindOf(q.type) == K_BAD) {
+            unsupported(s->line, s->col, (q.flags & DF_ARRAY)
+                        ? "arrays" : typeName(q.type.base));
+            return;
+        }
+        size += (sema_.typeSize(q.type) + 1) & ~1u;
+    }
+    FnInfo *info = (FnInfo *)malloc(sizeof(FnInfo));
+    if (!info) {
+        ok_ = false;
+        return;
+    }
+    info->fn = f;
+    info->params = temp(size ? size : 2);
+    info->result = dataMem(temp(rk == K_INT ? 2 : 4));
+    info->label = code_->newLabel();
+    info->next = fns_;
+    fns_ = info;
+
+    fnAfter_ = code_->newLabel();
+    fnExit_ = code_->newLabel();
+    code_->jmp(fnAfter_);
+    code_->bind(info->label);
+    callRt("B$ENFA");
+    fn_ = info;
+    if (s->a) {
+        /* DEF FNx(...) = expression */
+        if (rk == K_STR) {
+            store(0, K_STR, info->result, s->a);
+            loadResult(K_STR, info->result);
+        } else {
+            value(s->a, rk);
+        }
+        callRt("B$EXFA");
+        code_->bind(fnAfter_);
+        fn_ = 0;
+    }
+}
+
+void CodeGen::endDef(Stmt *s)
+{
+    if (!fn_) {
+        internal(s->line, s->col);
+        return;
+    }
+    code_->bind(fnExit_);
+    loadResult(kindOf(fn_->fn->type), fn_->result);
+    callRt("B$EXFA");
+    code_->bind(fnAfter_);
+    fn_ = 0;
+}
+
+void CodeGen::fnCall(Symbol *f, Expr *args, int line, int col)
+{
+    FnInfo *info = fnInfo(f);
+    if (!info) {
+        internal(line, col);
+        return;
+    }
+    unsigned off = info->params;
+    unsigned i = 0;
+    for (Expr *a = args; a && active(); a = a->next, ++i) {
+        if (i >= f->count) {
+            internal(line, col);
+            return;
+        }
+        int k = kindOf(f->params[i].type);
+        store(0, k, dataMem(off), a);
+        off += (sema_.typeSize(f->params[i].type) + 1) & ~1u;
+    }
+    code_->pushCS();
+    code_->call(info->label);
+}
+
+void CodeGen::callStmt(Stmt *s)
+{
+    char up[48];
+    upperName(up, sizeof up, s->name, (int)strlen(s->name));
+    Symbol *p = sema_.global(up, SK_SUB);
+    if (!p) {
+        internal(s->line, s->col);
+        return;
+    }
+    call(p, s->list, s->line, s->col);
+}
+
+/*
+ * A call of a SUB or FUNCTION. Each argument is pushed (left to right;
+ * right to left for CDECL, and then the caller removes them):
+ *   - BYVAL: its value;
+ *   - a variable of the parameter's type: its address (SEG: DS first);
+ *   - anything else: its value is copied to a temporary, whose address
+ *     is passed; string temporaries are freed after the call.
+ * Without a parameter list (a CALL to an undeclared SUB, AS ANY), the
+ * argument's own type is used.
+ */
+void CodeGen::call(Symbol *p, Expr *args, int line, int col)
+{
+    Expr *argv[MAX_ARGS];
+    int n = 0;
+    for (Expr *a = args; a; a = a->next) {
+        if (n >= MAX_ARGS) {
+            unsupported(line, col, "this many arguments");
+            return;
+        }
+        argv[n++] = a;
+    }
+    bool isCdecl = (p->flags & SYF_CDECL) != 0;
+    bool known = (p->flags & SYF_PARAMS) != 0;
+    Mem strTemps[MAX_ARGS];
+    int nstr = 0;
+    unsigned bytes = 0;
+    for (int j = 0; j < n && active(); ++j) {
+        int i = isCdecl ? n - 1 - j : j;
+        Expr *a = argv[i];
+        const Param *q = known && (unsigned)i < p->count ? &p->params[i] : 0;
+        if (q && (q->flags & DF_ARRAY)) {
+            unsupported(a, "arrays");
+            return;
+        }
+        TypeRef t = q && q->type.base != TB_ANY ? q->type : a->type;
+        int k = kindOf(t);
+        if (q && (q->flags & DF_BYVAL)) {
+            if (k != K_INT && k != K_LONG) {
+                unsupported(a, typeName(t.base));
+                return;
+            }
+            value(a, k);
+            if (k == K_LONG) {
+                code_->push(R_DX);
+                bytes += 2;
+            }
+            code_->push(R_AX);
+            bytes += 2;
+            continue;
+        }
+        Mem m;
+        if (a->kind == E_VAR && a->sym && a->sym->kind == SK_VAR &&
+            (sameType(a->type, t) || t.base == TB_RECORD)) {
+            if (!varMem(a, m))
+                return;
+        } else {
+            if (k == K_BAD) {
+                unsupported(a, typeName(t.base));
+                return;
+            }
+            m = tempMem(k == K_INT ? 2 : 4, false);
+            store(0, k, m, a);
+            if (k == K_STR)
+                strTemps[nstr++] = m;
+        }
+        code_->loadAddr(R_AX, m);
+        if (q && (q->flags & DF_SEG)) {
+            code_->pushDS();
+            bytes += 2;
+        }
+        code_->push(R_AX);
+        bytes += 2;
+    }
+    char name[64];
+    publicName(p, name, sizeof name);
+    code_->callFar(ext(name));
+    if (isCdecl && bytes)
+        code_->aluRegImm(A_ADD, R_SP, (int)bytes);
+    if (nstr) {
+        int rk = p->kind == SK_FUNCTION ? kindOf(p->type) : -1;
+        if (rk == K_LONG)
+            code_->push(R_DX);
+        if (rk >= 0)
+            code_->push(R_AX);
+        for (int i = 0; i < nstr; ++i) {
+            code_->loadAddr(R_AX, strTemps[i]);
+            code_->push(R_AX);
+            callRt("B$STDL");
+        }
+        if (rk >= 0)
+            code_->pop(R_AX);
+        if (rk == K_LONG)
+            code_->pop(R_DX);
+    }
 }
 
 } // namespace b16

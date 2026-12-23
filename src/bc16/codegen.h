@@ -23,9 +23,17 @@
  * runtime frees when it is consumed. Integers are returned in AX, longs in
  * DX:AX.
  *
+ * Procedures are BC's too: a SUB or FUNCTION is a public far routine,
+ * entered with B$ENRA (B$ENSA if STATIC; CX = size of the locals, which
+ * the runtime clears) and left with B$EXSA and RETF n. Arguments are the
+ * near addresses of the variables passed (expressions are copied to
+ * temporaries first), or their value with BYVAL. Locals are below
+ * [bp-12h]; local strings are freed with B$STDL on exit. A DEF FN is a
+ * near routine called with push cs / call (B$ENFA, B$EXFA), its
+ * parameters are static variables set by the caller.
+ *
  * Not supported yet (reported as such): floating point and currency
- * arithmetic, arrays, procedures, DEF FN, files, INPUT, DATA/READ,
- * fixed-length strings.
+ * arithmetic, arrays, files, INPUT, DATA/READ, fixed-length strings.
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -59,7 +67,11 @@ private:
         HEADER_SIZE = 0x30,
         DATA_RESERVED = 6,
         MAX_BLOCKS = 64,
-        LABEL_BUCKETS = 64
+        LABEL_BUCKETS = 64,
+        FRAME_RESERVED = 0x12,  /* below BP, used by B$ENRA */
+        MAX_PARAMS = 60,
+        MAX_FREE = 64,          /* local strings of a procedure */
+        MAX_ARGS = 60
     };
 
     /* Kinds of values the generator handles */
@@ -105,6 +117,22 @@ private:
         char name[1];
     };
 
+    /* DEF FN: its code and its static parameters and result */
+    struct FnInfo {
+        FnInfo *next;
+        Symbol *fn;
+        unsigned label;
+        unsigned params;        /* BC_DATA offset of the parameters */
+        Mem result;
+    };
+
+    /* DECLARE ... ALIAS "name" */
+    struct Alias {
+        Alias *next;
+        char *alias;
+        char name[1];
+    };
+
     CodeGen(const CodeGen &);
     CodeGen &operator=(const CodeGen &);
 
@@ -121,7 +149,15 @@ private:
     unsigned emptyStr();
     Mem dataMem(unsigned addr) const;
     unsigned temp(unsigned size);
+    /* A hidden variable: in the frame of a (non-STATIC) procedure, else
+       in BC_DATA. A string one is freed when the procedure exits. */
+    Mem tempMem(unsigned size, bool isString);
+    Mem frameMem(unsigned size, bool isString);
     bool varMem(const Expr *e, Mem &m);
+    unsigned paramOffset(const Symbol *p, unsigned i) const;
+    unsigned paramSize(const Param &p) const;
+    void publicName(const Symbol *p, char *out, int size) const;
+    FnInfo *fnInfo(const Symbol *fn) const;
     unsigned basicLabel(const char *name);
 
     /* Statements */
@@ -149,6 +185,16 @@ private:
     void exitStmt(Stmt *s);
     void endStmt(Stmt *s);
     void generic(Stmt *s);
+    void procStmt(Stmt *s);
+    void endProc(Stmt *s);
+    void defFn(Stmt *s);
+    void endDef(Stmt *s);
+    void declare(Stmt *s);
+    void callStmt(Stmt *s);
+    /* Calls procedure p; a FUNCTION leaves its result as value() does */
+    void call(Symbol *p, Expr *args, int line, int col);
+    void fnCall(Symbol *fn, Expr *args, int line, int col);
+    void loadResult(int k, const Mem &m);
     void swapStmt(Stmt *s);
     void argsCall(Stmt *s, const char *routine);
     Block *push(int kind, int line, int col);
@@ -184,6 +230,22 @@ private:
     BasicLabel *labels_[LABEL_BUCKETS];
     Block blocks_[MAX_BLOCKS];
     int nblocks_;
+    FnInfo *fns_;
+    Alias *aliases_;
+    /* Procedure being generated */
+    Symbol *proc_;
+    bool procStatic_;
+    unsigned frame_;            /* bytes of locals below FRAME_RESERVED */
+    unsigned frameSite_;        /* the word of mov cx,frame */
+    unsigned procExit_;
+    unsigned procAfter_;
+    unsigned paramBytes_;
+    Mem result_;                /* FUNCTION result */
+    int nfree_;
+    int free_[MAX_FREE];        /* BP offsets of the local strings */
+    FnInfo *fn_;                /* DEF FN being generated */
+    unsigned fnExit_;
+    unsigned fnAfter_;
 };
 
 } // namespace b16
