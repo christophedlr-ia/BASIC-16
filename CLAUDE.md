@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Phase 0 (skeleton) is done: build system, command-line parsing shared by both tools, unit tests and DOSBox tests. BC16 and LINK16 parse their arguments but do not compile/link yet (they exit with code 2).
+Phase 0 (skeleton) and step 1.1 (lexer) are done; the roadmap with step status is on the wiki page "Roadmap". BC16 and LINK16 parse their arguments but do not compile/link yet (they exit with code 2).
 
 ## Goal
 
@@ -51,9 +51,11 @@ GNU make drives Open Watcom (the Makefile sets `WATCOM`, `PATH`, `INCLUDE`):
 ## Code layout and conventions
 
 - `src/common/` — code shared by both tools (`platform.*` isolates DOS/Unix differences; `cmdline.*` parses the Microsoft `BC`/`LINK` syntax: comma fields, `+`/space items, `/` or `-` switches, `;`)
-- `src/bc16/`, `src/link16/` — tool drivers
+- `src/bc16/` — compiler: `lexer.*` (QBX tokens, see wiki "Lexical Rules"), `kwlist.h` (X-macro list of reserved words, **kept in ASCII order** for binary search; every entry was verified against the real BC), `diag.*` (diagnostics, message texts copied from BC 7.1), `source.*` (line readers)
+- `src/link16/` — linker driver
 - `tests/unit/` — tiny self-registering framework (`test.h`); new `t_*.cpp` files are picked up by the Makefile automatically
 - `tests/dos/cases/NAME.cmd|.out|.rc` — one DOS command line, its expected stdout, its expected exit code (0–9)
+- Behaviour questions ("does BC accept X?") are settled by running the oracle (`tests/qbx/qbxrun.sh`), not from memory; record the finding in a unit test comment and on the wiki.
 - Source and case file names must stay **8.3-compatible** (they are used under DOS).
 - Code is compiled with `-w4 -we` (warnings are errors). No heap-hungry STL; prefer fixed-size buffers. Avoid names that clash with POSIX headers on the host build (e.g. `NAME_MAX`).
 - DOSBox quirks handled in `run.sh`: it does not return exit codes (captured via `IF ERRORLEVEL` + `GOTO`, since a redirection on an `IF` line truncates the file even when false), it upper-cases file names and command lines, and `0>` is parsed as a handle redirection.

@@ -25,9 +25,12 @@ HOST_CXX := wpp386
 HOST_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=linux -i=$(WATCOM)/lh
 
 COMMON_SRC := src/common/cmdline.cpp src/common/path.cpp src/common/platform.cpp
-BC16_SRC   := src/bc16/main.cpp
+# Compiler sources except main.cpp (also linked into the unit tests).
+BC16_LIB_SRC := src/bc16/diag.cpp src/bc16/keywords.cpp src/bc16/lexer.cpp \
+                src/bc16/source.cpp
+BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp
-UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp)
+UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC)
 
 objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 
@@ -43,12 +46,12 @@ host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest
 
 # One compile rule per source, for each target.
 define compile_rule
-$(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/common/*.h tests/unit/*.h) | $(DOSDIR)
+$(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOSDIR)
 	$(DOS_CXX) $(DOS_CXXFLAGS) -fo=$$@ $$<
-$(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/common/*.h tests/unit/*.h) | $(HOSTDIR)
+$(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(HOSTDIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -fo=$$@ $$<
 endef
-$(foreach s,$(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(UNIT_SRC),$(eval $(call compile_rule,$(s))))
+$(foreach s,$(sort $(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(UNIT_SRC)),$(eval $(call compile_rule,$(s))))
 
 comma := ,
 empty :=
