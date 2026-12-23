@@ -930,6 +930,18 @@ void CodeGen::store(const Expr *target, int k, const Mem &m, Expr *v)
         code_->movMemReg(hi, R_DX);
         break;
     default:
+        if (v->kind == E_BINARY && v->kw == KW_NONE && v->op == T_PLUS &&
+            !sema_.constant(v, c) && simpleStr(v->a) && simpleStr(v->b)) {
+            /* a$ = x$ + y$ with no temporary: B$SACT(a, x, y), as BC */
+            code_->loadAddr(R_AX, m);
+            code_->push(R_AX);
+            value(v->a, K_STR);
+            code_->push(R_AX);
+            value(v->b, K_STR);
+            code_->push(R_AX);
+            callRt("B$SACT");
+            break;
+        }
         /* B$SASS(source, destination) */
         value(v, K_STR);
         code_->push(R_AX);
@@ -4383,6 +4395,23 @@ CodeGen::ArrInfo *CodeGen::elemArray(Expr *e, Expr **index, int *off)
     *index = e;
     *off = o;
     return a;
+}
+
+/* A string operand that is only an address: a constant, a variable, a
+   constant element of a static array (no temporary, no call) */
+bool CodeGen::simpleStr(Expr *e)
+{
+    Value v;
+    while (e->kind == E_PAREN)
+        e = e->a;
+    if (sema_.constant(e, v))
+        return v.type == TB_STRING;
+    if (e->type.base != TB_STRING || e->hoist || !e->sym ||
+        (e->kind != E_VAR && e->kind != E_INDEX))
+        return false;
+    if (e->sym->kind != SK_VAR && e->sym->kind != SK_ARRAY)
+        return false;
+    return stable(e);
 }
 
 /* No code is needed to address e (a variable, a constant element). */

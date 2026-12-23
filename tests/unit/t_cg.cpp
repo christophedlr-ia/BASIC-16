@@ -277,6 +277,18 @@ TEST(cg_module_layout)
 }
 
 /* The statement table of /E and /X (laid out as BC 7.1 does) */
+TEST(cg_string_append)
+{
+    /* x$ = a + b with no temporary: B$SACT(x, a, b), as BC 7.1; with a
+       temporary (a function result): B$SCAT then B$SASS */
+    CHECK_INT(compile("X$ = X$ + \"a\"\n"), 0);
+    CHECK(hasExtern("B$SACT"));
+    CHECK(!hasExtern("B$SCAT"));
+    CHECK_INT(compile("X$ = X$ + LEFT$(Y$, 1)\n"), 0);
+    CHECK(!hasExtern("B$SACT"));
+    CHECK(hasExtern("B$SCAT"));
+}
+
 TEST(cg_error_table)
 {
     const char *src = "10 X% = 1\nERROR 5\n20 RESUME NEXT\n";

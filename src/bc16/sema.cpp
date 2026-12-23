@@ -332,6 +332,12 @@ void Sema::error(const Expr *e, DiagCode code)
         break;
     case D_WRONG_DIMS:
     case D_ARG_COUNT: {
+        if (e->kind == E_DECL && e->ecol) {
+            /* DIM / REDIM a(...): after the ')' */
+            line = e->eline;
+            col = e->ecol;
+            break;
+        }
         const Expr *last = e->args;
         while (last && last->next)
             last = last->next;

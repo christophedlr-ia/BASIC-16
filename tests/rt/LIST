@@ -1,0 +1,16 @@
+# Programs of tests/cg that run with the BASIC-16 runtime (rtcheck.sh)
+ARITH
+ARRAYS
+CALLS
+COMMON
+CONTROL
+DATA
+DEFFN
+INPUTS
+MISC
+PROCS
+SEGCALLS
+STRS
+XMODA
+XMODB
+STRSPACE

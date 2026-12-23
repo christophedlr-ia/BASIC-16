@@ -2133,6 +2133,7 @@ Expr *Parser::declItem(bool param, bool dims)
         }
         if (!err_ && !accept(T_RPAREN))
             error(is(T_EOL) ? D_SYNTAX : D_RPAREN_MISSING);
+        finish(d);              /* after the ')': BC's position of errors */
     }
     if (!err_ && isKw(KW_AS))
         typeClause(d, param);

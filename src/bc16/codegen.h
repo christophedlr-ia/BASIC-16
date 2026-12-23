@@ -264,6 +264,7 @@ private:
        be used right away; stable() tells when no code is needed. */
     bool lval(Expr *e, Mem &m);
     bool stable(const Expr *e);
+    bool simpleStr(Expr *e);
     ArrInfo *elemArray(Expr *e, Expr **index, int *off);
     void storeVolatile(Expr *target, int k, Expr *v);
     void dimStmt(Stmt *s);

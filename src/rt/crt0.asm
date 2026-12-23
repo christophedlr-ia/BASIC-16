@@ -1,0 +1,627 @@
+; BASIC-16 runtime: start-up and the entry points that need assembly
+; (frames, register arguments, flag results, variable argument counts).
+;
+; The BASIC modules come first in the link: their segments set the order
+; of the classes (BC_CODE, BLANK, BC_DATA, BC_VARS, BC_SEGS). The runtime's
+; code is in class BC_CODE too, so that DGROUP stays together: BC's
+; segments, then BC_SAB (here: the start of the module list), the BC_SA
+; segments of the modules (a far pointer to each module header), BC_SAE
+; (the end of the list), the runtime's data and the stack. As in QBX's
+; runtime, the module asks for the DOSSEG order, so that LINK defines
+; _edata and _end. The string
+; space follows the stack, up to the end of the 64 KB of DGROUP.
+
+.8086
+DOSSEG                              ; DOSSEG order: LINK defines _edata, _end
+
+DGROUP GROUP BC_SAB, BC_SA, BC_SAE, _DATA, _BSS, STACK
+
+BC_SAB SEGMENT WORD PUBLIC 'BC_SEGS'
+sa_begin LABEL WORD
+BC_SAB ENDS
+BC_SA SEGMENT WORD PUBLIC 'BC_SEGS'
+BC_SA ENDS
+BC_SAE SEGMENT WORD PUBLIC 'BC_SEGS'
+sa_end LABEL WORD
+BC_SAE ENDS
+
+_DATA SEGMENT WORD PUBLIC 'DATA'
+; data that BC's objects refer to (they pull runtime parts into a link)
+PUBLIC $AC, $DAC, b$seg, b$EVTFLG, B$mpsbps
+$AC      DW 4 DUP (0)
+$DAC     DW 4 DUP (0)
+b$seg    DW 0
+b$EVTFLG DW 0
+B$mpsbps DW 0
+PUBLIC rt_psp, rt_first, rt_errcs, rt_errip
+rt_psp   DW 0           ; PSP segment
+rt_first DW 0           ; code segment of the main module
+rt_errcs DW 0           ; address of a fault (INT 0), else 0
+rt_errip DW 0
+rt_frame DW 0           ; BP of the current procedure frame
+rt_ret   DW 0, 0        ; return address of a frame routine
+old_int0 DW 0, 0
+_DATA ENDS
+
+_BSS SEGMENT WORD PUBLIC 'BSS'
+_BSS ENDS
+
+STACK SEGMENT PARA STACK 'STACK'
+stack_begin LABEL BYTE
+    DB 3072 DUP (?)                 ; as QBX's runtime
+stack_top LABEL WORD
+STACK ENDS
+
+B16_TEXT SEGMENT WORD PUBLIC 'BC_CODE'
+ASSUME CS:B16_TEXT, DS:DGROUP, SS:DGROUP
+
+EXTRN _edata:BYTE, _end:BYTE        ; start of class BSS, of class STACK
+EXTRN rt_init:FAR, rt_exit:FAR, rt_error:FAR
+EXTRN str_swap:FAR, str_cmp:FAR, arr_dim:FAR, scr_args:FAR
+
+start:
+    mov  ax, DGROUP
+    mov  dx, es                     ; the PSP
+    cli
+    mov  ss, ax
+    mov  sp, OFFSET DGROUP:stack_top
+    sti
+    mov  ds, ax
+    mov  es, ax
+    ; clear the BSS class and the stack (not stored in the .EXE)
+    mov  di, OFFSET DGROUP:_edata
+    mov  cx, OFFSET DGROUP:stack_top
+    sub  cx, di
+    xor  al, al
+    cld
+    rep  stosb
+    mov  rt_psp, dx
+    ; keep the PSP, the program and 64 KB of DGROUP; give the rest back
+    ; to DOS for the far heap
+    mov  es, dx
+    mov  bx, ds
+    sub  bx, dx
+    add  bx, 1000h
+    mov  ah, 4Ah
+    int  21h
+    jnc  sized
+    mov  ah, 4Ah                    ; BX = the most there is
+    int  21h
+sized:
+    ; string space: from the end of the stack to the end of DGROUP
+    mov  ax, es                     ; PSP + BX paragraphs = end of memory
+    add  ax, bx
+    mov  cx, ds
+    sub  ax, cx                     ; paragraphs of DGROUP available
+    mov  cx, 0FFF0h
+    cmp  ax, 0FFFh
+    jae  full
+    mov  cl, 4
+    shl  ax, cl
+    mov  cx, ax
+full:
+    push ds
+    pop  es
+    ; divide overflow (INT 0): "Division by zero"
+    push es
+    mov  ax, 3500h
+    int  21h
+    mov  old_int0, bx
+    mov  old_int0+2, es
+    pop  es
+    push ds
+    push cs
+    pop  ds
+    mov  dx, OFFSET int0
+    mov  ax, 2500h
+    int  21h
+    pop  ds
+    mov  ax, OFFSET DGROUP:stack_top
+    push ax                         ; rt_init(lo, hi)
+    push cx
+    call rt_init
+    ; run the module level of the main module (the first one linked)
+    mov  bx, OFFSET DGROUP:sa_begin
+    cmp  bx, OFFSET DGROUP:sa_end
+    jae  no_module
+    les  bx, [bx]
+    mov  rt_first, es
+    mov  bp, sp
+    mov  cx, es:[bx+22h]            ; its temporaries
+    xor  ax, ax
+    push ax                         ; the same frame as B$ENRA
+    push si
+    push di
+    push cx
+    push ax
+    push ax
+    push ax
+    push ax
+    push ax
+    sub  sp, cx
+    mov  rt_frame, bp
+    mov  di, sp
+    push es
+    push ss
+    pop  es
+    shr  cx, 1
+    rep  stosw
+    pop  es
+    add  bx, 30h
+    push es
+    push bx
+    retf
+no_module:
+    xor  ax, ax
+    push ax
+    call rt_exit
+
+; INT 0: divide overflow
+int0:
+    push bp
+    mov  bp, sp
+    mov  ax, DGROUP
+    mov  ds, ax
+    mov  ax, [bp+2]
+    mov  rt_errip, ax
+    mov  ax, [bp+4]
+    mov  rt_errcs, ax
+    sti
+    mov  ax, 11                     ; Division by zero
+    push ax
+    call rt_error
+
+; void rt_restore(void): puts INT 0 back (at exit)
+PUBLIC rt_restore
+rt_restore PROC FAR
+    push ds
+    mov  dx, old_int0
+    mov  ds, old_int0+2
+    mov  ax, 2500h
+    int  21h
+    pop  ds
+    ret
+rt_restore ENDP
+
+; DX:AX = rt_caller(): CS:IP of the BASIC code that called the runtime,
+; found by following the BP chain of the runtime's routines (their far
+; frames are marked by an odd saved BP, see -of+) up to the first one
+; that returns outside the runtime.
+PUBLIC rt_caller, rt_caller_ip
+rt_caller PROC FAR
+    cmp  rt_errcs, 0
+    je   cl_walk
+    mov  ax, rt_errcs
+    mov  dx, rt_errip
+    ret
+cl_walk:
+    mov  bx, bp
+    mov  cx, 64
+cl_next:
+    mov  ax, ss:[bx]
+    test al, 1
+    jz   cl_near
+    mov  dx, ss:[bx+4]
+    cmp  dx, SEG B16_TEXT
+    je   cl_near
+    mov  ax, dx
+    mov  dx, ss:[bx+2]
+    ret
+cl_near:
+    and  ax, 0FFFEh
+    jz   cl_lost
+    mov  bx, ax
+    loop cl_next
+cl_lost:
+    mov  ax, rt_first
+    xor  dx, dx
+    ret
+rt_caller ENDP
+rt_caller_ip PROC FAR
+    push bp
+    call rt_caller
+    pop  bp
+    mov  ax, dx
+    ret
+rt_caller_ip ENDP
+
+; ---------------------------------------------------------------------
+; Procedure frames. Below BP: [bp-2] the previous frame, [bp-4] SI,
+; [bp-6] DI, [bp-8] the size of the locals, [bp-0Ah..-12h] 0 (error and
+; GOSUB state); the locals follow, cleared (not for a STATIC procedure).
+
+PUBLIC B$ENRA, B$ENSA, B$ENFA, B$EXSA, B$EXFA
+; DEF FN: the frame of a procedure without locals
+B$ENFA PROC FAR
+    xor  cx, cx
+B$ENFA ENDP
+B$ENRA PROC FAR
+    pop  rt_ret
+    pop  rt_ret+2
+    xor  ax, ax
+    push bp
+    mov  bp, sp
+    push rt_frame
+    push si
+    push di
+    push cx
+    push ax
+    push ax
+    push ax
+    push ax
+    push ax
+    sub  sp, cx
+    mov  rt_frame, bp
+    mov  di, sp
+    push es
+    push ds
+    pop  es
+    shr  cx, 1
+    rep  stosw
+    pop  es
+    jmp  DWORD PTR rt_ret
+B$ENRA ENDP
+
+B$ENSA PROC FAR
+    pop  rt_ret
+    pop  rt_ret+2
+    xor  ax, ax
+    push bp
+    mov  bp, sp
+    push rt_frame
+    push si
+    push di
+    push cx
+    push ax
+    push ax
+    push ax
+    push ax
+    push ax
+    sub  sp, cx
+    mov  rt_frame, bp
+    jmp  DWORD PTR rt_ret
+B$ENSA ENDP
+
+; keeps AX and DX (the result)
+B$EXSA PROC FAR
+    pop  rt_ret
+    pop  rt_ret+2
+    lea  sp, [bp-6]
+    pop  di
+    pop  si
+    pop  rt_frame
+    pop  bp
+    jmp  DWORD PTR rt_ret
+B$EXSA ENDP
+
+; leaves the DEF FN itself: a far return to its caller
+B$EXFA PROC FAR
+    lea  sp, [bp-2]
+    pop  rt_frame
+    pop  bp
+    ret
+B$EXFA ENDP
+
+; ---------------------------------------------------------------------
+; End of the program
+
+PUBLIC B$CENP, B$CEND, B$CENC
+B$CENP PROC FAR
+B$CEND LABEL FAR
+    xor  ax, ax
+    push ax
+    call rt_exit
+B$CENP ENDP
+
+; END n
+B$CENC PROC FAR
+    push bp
+    mov  bp, sp
+    push WORD PTR [bp+6]
+    call rt_exit
+B$CENC ENDP
+
+; ---------------------------------------------------------------------
+; ON n GOTO / GOSUB: BX = n; the code goes on with a table: a count byte,
+; then the label offsets (words). Out of range: after the table.
+
+PUBLIC B$OGTA, B$OGSA
+; AX = n, BX = the table, ES = the code: DX = after the table, AX = the
+; label, CF set when n is out of range
+on_table:
+    xchg ax, bx
+    mov  cl, es:[bx]
+    xor  ch, ch
+    mov  dx, cx
+    shl  dx, 1
+    inc  dx
+    add  dx, bx
+    dec  ax
+    cmp  ax, cx
+    jae  on_out
+    shl  ax, 1
+    add  bx, ax
+    mov  ax, es:[bx+1]
+    clc
+    ret
+on_out:
+    stc
+    ret
+
+B$OGTA PROC FAR
+    pop  ax                         ; the table
+    pop  es                         ; the code segment
+    call on_table
+    jc   ogta_out
+    push es
+    push ax
+    ret
+ogta_out:
+    push es
+    push dx
+    ret
+B$OGTA ENDP
+
+B$OGSA PROC FAR
+    pop  ax
+    pop  es
+    call on_table
+    jc   ogta_out
+    push dx                         ; the near return address of GOSUB
+    push es
+    push ax
+    ret
+B$OGSA ENDP
+
+; ---------------------------------------------------------------------
+; SWAP a$, b$: DI = a, SI = b
+
+PUBLIC B$SWSD
+B$SWSD PROC FAR
+    inc  bp
+    push bp
+    mov  bp, sp
+    push di
+    push si
+    call str_swap
+    pop  bp
+    dec  bp
+    ret
+B$SWSD ENDP
+
+; ---------------------------------------------------------------------
+; Results in the flags. a < b: CMP 0,1; a = b: CMP 0,0; a > b: CMP 1,0,
+; right for signed and unsigned jumps alike.
+
+cmp_flags:                          ; AX = -1, 0 or 1
+    xor  bx, bx
+    xor  cx, cx
+    or   ax, ax
+    jz   cf_set
+    js   cf_less
+    inc  bx
+    jmp  cf_set
+cf_less:
+    inc  cx
+cf_set:
+    cmp  bx, cx
+    ret
+
+; B$SCMP(a, b): strings, unsigned
+PUBLIC B$SCMP
+B$SCMP PROC FAR
+    inc  bp
+    push bp
+    mov  bp, sp
+    push WORD PTR [bp+8]
+    push WORD PTR [bp+6]
+    call str_cmp
+    pop  bp
+    dec  bp
+    call cmp_flags
+    ret  4
+B$SCMP ENDP
+
+; B$CPI4(a, b): longs, signed
+PUBLIC B$CPI4
+B$CPI4 PROC FAR
+    push bp
+    mov  bp, sp
+    mov  ax, [bp+12]                ; a high
+    cmp  ax, [bp+8]                 ; b high
+    jl   cp_less
+    jg   cp_more
+    mov  ax, [bp+10]
+    cmp  ax, [bp+6]
+    jb   cp_less
+    ja   cp_more
+    xor  ax, ax
+    jmp  cp_done
+cp_less:
+    mov  ax, -1
+    jmp  cp_done
+cp_more:
+    mov  ax, 1
+cp_done:
+    call cmp_flags
+    pop  bp
+    ret  8
+B$CPI4 ENDP
+
+; ---------------------------------------------------------------------
+; Variable argument counts
+
+; B$DDIM / B$RDIM / B$RDMP: per dimension lower, upper; element size;
+; dimensions + flags << 8; descriptor. arr_dim(args, mode)
+PUBLIC B$DDIM, B$RDIM, B$RDMP
+B$DDIM PROC FAR
+    xor  ax, ax
+    jmp  SHORT dim_common
+B$DDIM ENDP
+B$RDIM PROC FAR
+    mov  ax, 1
+    jmp  SHORT dim_common
+B$RDIM ENDP
+B$RDMP PROC FAR
+    mov  ax, 2
+dim_common:
+    inc  bp
+    push bp
+    mov  bp, sp
+    lea  bx, [bp+6]
+    push bx
+    push ax
+    call arr_dim
+    mov  cl, [bp+8]                 ; dimensions
+    xor  ch, ch
+    shl  cx, 1
+    shl  cx, 1
+    add  cx, 6                      ; bytes of arguments
+    pop  bp
+    dec  bp
+    pop  ax                         ; the return address
+    pop  dx
+    add  sp, cx
+    push dx
+    push ax
+    ret
+B$RDMP ENDP
+
+; B$LOCT / B$COLR: per argument 0, or 1 and its value; then the count of
+; words. scr_xxx(args) with args at the count.
+PUBLIC B$LOCT, B$COLR
+B$LOCT PROC FAR
+    xor  ax, ax
+    jmp  SHORT scr_common
+B$LOCT ENDP
+B$COLR PROC FAR
+    mov  ax, 1
+scr_common:
+    inc  bp
+    push bp
+    mov  bp, sp
+    lea  bx, [bp+6]
+    push bx
+    push ax
+    call scr_args
+    mov  cx, [bp+6]
+    inc  cx
+    shl  cx, 1
+    pop  bp
+    dec  bp
+    pop  ax
+    pop  dx
+    add  sp, cx
+    push dx
+    push ax
+    ret
+B$COLR ENDP
+
+; ---------------------------------------------------------------------
+; Open Watcom's long arithmetic helpers (the runtime is built without its
+; C library): DX:AX op CX:BX
+
+PUBLIC __U4M, __I4M, __U4D, __I4D
+__U4M PROC FAR
+__I4M LABEL FAR
+    push si
+    mov  si, ax                     ; a low
+    xchg ax, dx                     ; AX = a high
+    mul  bx                         ; a high * b low
+    xchg ax, cx                     ; CX = that, AX = b high
+    mul  si                         ; b high * a low
+    add  cx, ax
+    mov  ax, si
+    mul  bx                         ; a low * b low
+    add  dx, cx
+    pop  si
+    ret
+__U4M ENDP
+
+; unsigned DX:AX / CX:BX: quotient DX:AX, remainder CX:BX
+__U4D PROC FAR
+    push si
+    push di
+    push bp
+    or   cx, cx
+    jnz  u4d_big
+    ; divisor < 65536: two divisions
+    mov  si, ax
+    mov  ax, dx
+    xor  dx, dx
+    div  bx
+    mov  di, ax                     ; quotient high
+    mov  ax, si
+    div  bx
+    mov  bx, dx                     ; remainder
+    mov  dx, di
+    xor  cx, cx
+    jmp  u4d_done
+u4d_big:
+    ; shift-subtract, 32 steps: quotient in DX:AX, remainder in DI:SI
+    xor  si, si
+    xor  di, di
+    mov  bp, 32
+u4d_step:
+    shl  ax, 1
+    rcl  dx, 1
+    rcl  si, 1
+    rcl  di, 1
+    cmp  di, cx
+    jb   u4d_skip
+    ja   u4d_sub
+    cmp  si, bx
+    jb   u4d_skip
+u4d_sub:
+    sub  si, bx
+    sbb  di, cx
+    inc  ax
+u4d_skip:
+    dec  bp
+    jnz  u4d_step
+    mov  bx, si
+    mov  cx, di
+u4d_done:
+    pop  bp
+    pop  di
+    pop  si
+    ret
+__U4D ENDP
+
+; signed: the quotient has the sign of a xor b, the remainder that of a
+__I4D PROC FAR
+    push si
+    xor  si, si
+    or   dx, dx
+    jns  i4d_apos
+    neg  dx
+    neg  ax
+    sbb  dx, 0
+    or   si, 3                      ; negate both
+i4d_apos:
+    or   cx, cx
+    jns  i4d_bpos
+    neg  cx
+    neg  bx
+    sbb  cx, 0
+    xor  si, 1                      ; negate the quotient
+i4d_bpos:
+    call __U4D
+    test si, 1
+    jz   i4d_q
+    neg  dx
+    neg  ax
+    sbb  dx, 0
+i4d_q:
+    test si, 2
+    jz   i4d_r
+    neg  cx
+    neg  bx
+    sbb  cx, 0
+i4d_r:
+    pop  si
+    ret
+__I4D ENDP
+
+B16_TEXT ENDS
+END start

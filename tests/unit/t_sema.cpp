@@ -138,6 +138,17 @@ TEST(sema_type_mismatch)
     CHECK_STR(analyze("SELECT CASE X\nCASE \"a\"\nEND SELECT"),
               "Type mismatch");
     CHECK_STR(analyze("PRINT \"a\" + \"b\"; MID$(\"abc\", 2); CHR$(65.4)"), "");
+    /* BC 7.1 reports a type error at the token after the expression, a
+       wrong number of subscripts at the ')' (after it in DIM / REDIM) */
+    CHECK_STR(analyze("X% = 1 + \"a\""), "Type mismatch");
+    CHECK_INT(sdiag.record(0).col, 13);
+    CHECK_STR(analyze("PRINT LEFT$(\"a\", \"b\")"), "Type mismatch");
+    CHECK_INT(sdiag.record(0).col, 21);
+    CHECK_STR(analyze("DIM A(3)\nPRINT A(1, 2)"), "Wrong number of dimensions");
+    CHECK_INT(sdiag.record(0).col, 13);
+    CHECK_STR(analyze("' $DYNAMIC\nDIM B(5, 5)\nREDIM B(2 TO 4)"),
+              "Wrong number of dimensions");
+    CHECK_INT(sdiag.record(0).col, 16);
 }
 
 TEST(sema_variables)

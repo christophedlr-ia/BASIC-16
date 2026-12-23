@@ -2,13 +2,15 @@
 #
 #   make            build DOS 16-bit and Linux host tools
 #   make dos        build build/dos/{BC16,LINK16,UNITTEST}.EXE
+#   make rt         build the runtime library build/rt/B16RT.LIB
 #   make host       build build/host/{bc16,link16,unittest}
 #   make test       run unit tests on the host
 #   make dostest    run unit tests and tool tests in DOSBox
 #   make samples    parse the QBX sample sources (needs ref/QBX)
 #   make omfcheck   check OMF output with real linkers in DOSBox
 #   make cgcheck    compile, link (QBX runtime) and run tests/cg programs
-#   make check      test + dostest + omfcheck + cgcheck
+#   make rtcheck    the same with the BASIC-16 runtime (tests/rt/LIST)
+#   make check      test + dostest + omfcheck + cgcheck + rtcheck
 #   make clean
 
 WATCOM ?= /opt/owatcom
@@ -18,6 +20,7 @@ export INCLUDE := $(WATCOM)/h
 
 DOSDIR  := build/dos
 HOSTDIR := build/host
+RTDIR   := build/rt
 
 # -ml large model, -w4 all warnings, -we warnings are errors,
 # -xs C++ exceptions, -zq quiet.
@@ -44,9 +47,9 @@ objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
-.PHONY: all dos host test dostest samples omfcheck cgcheck check clean
+.PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck check clean
 
-all: dos host
+all: dos host rt
 
 dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/UNITTEST.EXE
 host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
@@ -87,7 +90,27 @@ $(HOSTDIR)/omftool: $(call objs,$(HOSTDIR),$(OMFTOOL_SRC)) $(HOST_COMMON)
 $(HOSTDIR)/unittest: $(call objs,$(HOSTDIR),$(UNIT_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
 
-$(DOSDIR) $(HOSTDIR):
+# The runtime (src/rt): 16-bit C in the medium model (far code, near data
+# in DGROUP), without Open Watcom's C library (-zl -zls), traceable stack
+# frames (-of+: rt_caller() follows them), code in class BC_CODE (with the
+# BASIC modules' code, before DGROUP).
+RT_C   := $(wildcard src/rt/*.c)
+RT_ASM := $(wildcard src/rt/*.asm)
+RT_OBJ := $(patsubst src/rt/%,$(RTDIR)/%.obj,$(basename $(RT_C) $(RT_ASM)))
+RT_CFLAGS := -zq -w4 -we -bt=dos -mm -0 -os -s -zl -zls -of+ \
+             -nc=BC_CODE -nt=B16_TEXT -i=$(WATCOM)/h
+
+rt: $(RTDIR)/B16RT.LIB
+
+$(RTDIR)/%.obj: src/rt/%.c src/rt/rt.h | $(RTDIR)
+	wcc $(RT_CFLAGS) -fo=$@ $<
+$(RTDIR)/%.obj: src/rt/%.asm | $(RTDIR)
+	wasm -q -0 -fo=$@ $<
+$(RTDIR)/B16RT.LIB: $(RT_OBJ)
+	rm -f $@
+	wlib -q -n -b $@ $(addprefix +,$^)
+
+$(DOSDIR) $(HOSTDIR) $(RTDIR):
 	mkdir -p $@
 
 test: $(HOSTDIR)/unittest
@@ -107,7 +130,10 @@ omfcheck: $(HOSTDIR)/omftool
 cgcheck: $(HOSTDIR)/bc16 $(DOSDIR)/BC16.EXE
 	tests/cg/cgcheck.sh $(HOSTDIR) $(DOSDIR)
 
-check: test dostest omfcheck cgcheck
+rtcheck: $(HOSTDIR)/bc16 $(RTDIR)/B16RT.LIB
+	tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB
+
+check: test dostest omfcheck cgcheck rtcheck
 
 clean:
 	rm -rf build
