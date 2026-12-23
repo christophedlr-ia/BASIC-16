@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Phase 0 (skeleton), step 1.1 (lexer) and step 1.2 (parser) are done; the roadmap with step status is on the wiki page "Roadmap". BC16 parses a source file (with `$INCLUDE`) and reports BC-style errors; `/ZA` dumps the syntax tree. No code generation and no linking yet (exit code 2).
+Phase 0 (skeleton) and steps 1.1 (lexer), 1.2 (parser) and 1.3 (semantic analysis) are done; the roadmap with step status is on the wiki page "Roadmap". BC16 parses and checks a source file (with `$INCLUDE`) and reports BC-style errors; `/ZA` dumps the syntax tree. No code generation and no linking yet (exit code 2).
 
 ## Goal
 
@@ -47,12 +47,12 @@ GNU make drives Open Watcom (the Makefile sets `WATCOM`, `PATH`, `INCLUDE`):
 - `make test` — host unit tests; `build/host/unittest <name>` runs one test (name given to `TEST(name)`)
 - `make dostest` — runs `UNITTEST.EXE` and every `tests/dos/cases/*.cmd` in headless DOSBox; `tests/dos/run.sh build/dos <case>` runs one case; `B16_KEEP=1` keeps the work dir in `/tmp/b16dos.*`
 - `make check` — both
-- `make samples` — runs BC16 on every QBX sample in `ref/QBX/SRC` (valid BC code): must report **0 unexpected errors** (only "not supported yet" statements are tolerated). Run it after any lexer/parser change.
+- `make samples` — runs BC16 on every QBX sample in `ref/QBX/SRC` (valid BC code): must report **0 unexpected errors** (only "not supported yet" statements are tolerated). Run it after any lexer/parser/sema change.
 
 ## Code layout and conventions
 
 - `src/common/` — code shared by both tools (`platform.*` isolates DOS/Unix differences; `cmdline.*` parses the Microsoft `BC`/`LINK` syntax: comma fields, `+`/space items, `/` or `-` switches, `;`)
-- `src/bc16/` — compiler: `parser.*` (one logical line at a time, BC-style one-pass: block statements like FOR/NEXT are separate statements, nesting checked with a block stack; a name starts an implicit SUB call only if that SUB was DECLAREd/defined earlier), `ast.*` (syntax tree in a per-line `Arena`, S-expression dump used by tests and `/ZA`), `lexer.*` (QBX tokens, include stack for `$INCLUDE`, see wiki "Lexical Rules"), `kwlist.h` (X-macro list of reserved words, **kept in ASCII order** for binary search; every entry was verified against the real BC), `diag.*` (diagnostics, message texts copied from BC 7.1), `source.*` (line readers)
+- `src/bc16/` — compiler: `sema.*` (semantic analysis, run on each line right after parsing: types every `Expr`, resolves names, folds constants, BC's semantic errors; see wiki "Semantics"), `symtab.*` (module and local hash tables, one heap block per symbol), `types.*` (types, operator result types, constant `Value`), `parser.*` (one logical line at a time, BC-style one-pass: block statements like FOR/NEXT are separate statements, nesting checked with a block stack; a name starts an implicit SUB call only if that SUB was DECLAREd/defined earlier), `ast.*` (syntax tree in a per-line `Arena`, S-expression dump used by tests and `/ZA`), `lexer.*` (QBX tokens, include stack for `$INCLUDE`, see wiki "Lexical Rules"), `kwlist.h` (X-macro list of reserved words, **kept in ASCII order** for binary search; every entry was verified against the real BC), `diag.*` (diagnostics, message texts copied from BC 7.1), `source.*` (line readers)
 - `src/link16/` — linker driver
 - `tests/unit/` — tiny self-registering framework (`test.h`); new `t_*.cpp` files are picked up by the Makefile automatically
 - `tests/dos/cases/NAME.cmd|.out|.rc` — one DOS command line, its expected stdout, its expected exit code (0–9)

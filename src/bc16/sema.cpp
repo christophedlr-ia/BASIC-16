@@ -1,0 +1,2402 @@
+/*
+ * BASIC-16 - semantic analysis.
+ *
+ * Every rule here was checked against the real BC 7.1 (tests/qbx); the
+ * unit tests (tests/unit/t_sema.cpp) quote the cases.
+ */
+#include "sema.h"
+
+#include <float.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+namespace b16 {
+
+/* ---------------------------------------------------------------- */
+/* Builtin functions                                                  */
+/* ---------------------------------------------------------------- */
+
+/*
+ * result: I L S D C = INTEGER ... CURRENCY, $ = STRING, x = type of the
+ * first argument, f = SINGLE or DOUBLE after the first argument (SQR(2&)
+ * is DOUBLE).
+ * args, one letter per argument: n = numeric, s = string, a = numeric or
+ * string, v = any variable or expression (records too), A = array name,
+ * ? = INSTR ([n,] s, s).
+ */
+struct BuiltinInfo {
+    Keyword kw;
+    char result;
+    unsigned char minArgs;
+    unsigned char maxArgs;
+    const char *args;
+};
+
+static const BuiltinInfo builtins[] = {
+    { KW_ABS, 'x', 1, 1, "n" },
+    { KW_ASC, 'I', 1, 1, "s" },
+    { KW_ATN, 'f', 1, 1, "n" },
+    { KW_BOF, 'I', 1, 1, "n" },
+    { KW_CCUR, 'C', 1, 1, "n" },
+    { KW_CDBL, 'D', 1, 1, "n" },
+    { KW_CHR_S, '$', 1, 1, "n" },
+    { KW_CINT, 'I', 1, 1, "n" },
+    { KW_CLNG, 'L', 1, 1, "n" },
+    { KW_COMMAND_S, '$', 0, 0, "" },
+    { KW_COS, 'f', 1, 1, "n" },
+    { KW_CSNG, 'S', 1, 1, "n" },
+    { KW_CSRLIN, 'I', 0, 0, "" },
+    { KW_CURDIR_S, '$', 0, 1, "s" },
+    { KW_CVC, 'C', 1, 1, "s" },
+    { KW_CVD, 'D', 1, 1, "s" },
+    { KW_CVDMBF, 'D', 1, 1, "s" },
+    { KW_CVI, 'I', 1, 1, "s" },
+    { KW_CVL, 'L', 1, 1, "s" },
+    { KW_CVS, 'S', 1, 1, "s" },
+    { KW_CVSMBF, 'S', 1, 1, "s" },
+    { KW_DATE_S, '$', 0, 0, "" },
+    { KW_DIR_S, '$', 0, 1, "s" },
+    { KW_ENVIRON_S, '$', 1, 1, "a" },
+    { KW_EOF, 'I', 1, 1, "n" },
+    { KW_ERDEV, 'I', 0, 0, "" },
+    { KW_ERDEV_S, '$', 0, 0, "" },
+    { KW_ERL, 'L', 0, 0, "" },
+    { KW_ERR, 'I', 0, 0, "" },
+    { KW_EXP, 'f', 1, 1, "n" },
+    { KW_FILEATTR, 'L', 2, 2, "nn" },
+    { KW_FIX, 'x', 1, 1, "n" },
+    { KW_FRE, 'L', 1, 1, "a" },
+    { KW_FREEFILE, 'I', 0, 0, "" },
+    { KW_GETINDEX_S, '$', 1, 1, "n" },
+    { KW_HEX_S, '$', 1, 1, "n" },
+    { KW_INKEY_S, '$', 0, 0, "" },
+    { KW_INP, 'I', 1, 1, "n" },
+    { KW_INPUT_S, '$', 1, 2, "nn" },
+    { KW_INSTR, 'I', 2, 3, "?" },
+    { KW_INT, 'x', 1, 1, "n" },
+    { KW_IOCTL_S, '$', 1, 1, "n" },
+    { KW_LBOUND, 'I', 1, 2, "An" },
+    { KW_LCASE_S, '$', 1, 1, "s" },
+    { KW_LEFT_S, '$', 2, 2, "sn" },
+    { KW_LEN, 'I', 1, 1, "v" },
+    { KW_LOC, 'L', 1, 1, "n" },
+    { KW_LOF, 'L', 1, 1, "n" },
+    { KW_LOG, 'f', 1, 1, "n" },
+    { KW_LPOS, 'I', 1, 1, "n" },
+    { KW_LTRIM_S, '$', 1, 1, "s" },
+    { KW_MID_S, '$', 2, 3, "snn" },
+    { KW_MKC_S, '$', 1, 1, "n" },
+    { KW_MKD_S, '$', 1, 1, "n" },
+    { KW_MKDMBF_S, '$', 1, 1, "n" },
+    { KW_MKI_S, '$', 1, 1, "n" },
+    { KW_MKL_S, '$', 1, 1, "n" },
+    { KW_MKS_S, '$', 1, 1, "n" },
+    { KW_MKSMBF_S, '$', 1, 1, "n" },
+    { KW_OCT_S, '$', 1, 1, "n" },
+    { KW_PEEK, 'I', 1, 1, "n" },
+    { KW_PEN, 'I', 1, 1, "n" },
+    { KW_PLAY, 'I', 1, 1, "n" },
+    { KW_PMAP, 'S', 2, 2, "nn" },
+    { KW_POINT, 'S', 1, 2, "nn" },
+    { KW_POS, 'I', 1, 1, "n" },
+    { KW_RIGHT_S, '$', 2, 2, "sn" },
+    { KW_RND, 'S', 0, 1, "n" },
+    { KW_RTRIM_S, '$', 1, 1, "s" },
+    { KW_SADD, 'I', 1, 1, "s" },
+    { KW_SAVEPOINT, 'L', 0, 0, "" },
+    { KW_SCREEN, 'I', 2, 3, "nnn" },
+    { KW_SEEK, 'L', 1, 1, "n" },
+    { KW_SETMEM, 'L', 1, 1, "n" },
+    { KW_SGN, 'I', 1, 1, "n" },
+    { KW_SIN, 'f', 1, 1, "n" },
+    { KW_SPACE_S, '$', 1, 1, "n" },
+    { KW_SPC, '$', 1, 1, "n" },
+    { KW_SQR, 'f', 1, 1, "n" },
+    { KW_SSEG, 'I', 1, 1, "s" },
+    { KW_SSEGADD, 'L', 1, 1, "s" },
+    { KW_STICK, 'I', 1, 1, "n" },
+    { KW_STR_S, '$', 1, 1, "n" },
+    { KW_STRIG, 'I', 1, 1, "n" },
+    { KW_STRING_S, '$', 2, 2, "na" },
+    { KW_TAB, '$', 1, 1, "n" },
+    { KW_TAN, 'f', 1, 1, "n" },
+    { KW_TEXTCOMP, 'I', 2, 2, "ss" },
+    { KW_TIME_S, '$', 0, 0, "" },
+    { KW_TIMER, 'S', 0, 0, "" },
+    { KW_UBOUND, 'I', 1, 2, "An" },
+    { KW_UCASE_S, '$', 1, 1, "s" },
+    { KW_VAL, 'D', 1, 1, "s" },
+    { KW_VARPTR, 'I', 1, 1, "v" },
+    { KW_VARPTR_S, '$', 1, 1, "v" },
+    { KW_VARSEG, 'I', 1, 1, "v" },
+    { KW_NONE, 0, 0, 0, "" }
+};
+
+static const BuiltinInfo *findBuiltin(Keyword kw)
+{
+    for (const BuiltinInfo *b = builtins; b->kw != KW_NONE; ++b)
+        if (b->kw == kw)
+            return b;
+    return 0;
+}
+
+/* ---------------------------------------------------------------- */
+/* Helpers                                                            */
+/* ---------------------------------------------------------------- */
+
+static TypeRef noType()
+{
+    return makeType(TB_NONE);
+}
+
+static bool isFnName(const char *upper)
+{
+    return upper[0] == 'F' && upper[1] == 'N' && upper[2] != '\0';
+}
+
+/* A suffix agrees with a declared type: X$ is X AS STRING * 10. */
+static bool suffixMatches(int declared, TypeBase suffix)
+{
+    if (declared == suffix)
+        return true;
+    return suffix == TB_STRING && declared == TB_FIXSTR;
+}
+
+static int countList(const Expr *e)
+{
+    int n = 0;
+    for (; e; e = e->next)
+        ++n;
+    return n;
+}
+
+/* An assignment or a BYREF argument may convert between these. */
+static bool compatible(TypeRef to, TypeRef from)
+{
+    if (isNumeric(to.base))
+        return isNumeric(from.base);
+    if (isStringType(to.base))
+        return isStringType(from.base);
+    if (to.base == TB_RECORD)
+        return sameType(to, from);
+    return to.base == TB_ANY;
+}
+
+static bool isVariable(const Expr *e)
+{
+    if (!e || !e->sym)
+        return false;
+    if (e->kind != E_VAR && e->kind != E_INDEX && e->kind != E_FIELD)
+        return false;
+    int k = e->sym->kind;
+    return k == SK_VAR || k == SK_ARRAY || k == SK_ELEMENT;
+}
+
+/* Rounding of CINT/CLNG: to the nearest, halves to even (CINT(2.5) = 2). */
+static double roundEven(double d)
+{
+    double f = floor(d);
+    double r = d - f;
+    if (r > 0.5 || (r == 0.5 && fmod(f, 2.0) != 0.0))
+        f += 1.0;
+    return f;
+}
+
+static double toDouble(const Value &v)
+{
+    switch (v.type) {
+    case TB_INTEGER:
+    case TB_LONG:
+        return (double)v.i;
+    case TB_CURRENCY:
+        return (double)v.i / 10000.0;
+    default:
+        return v.d;
+    }
+}
+
+/* Integer value of a number; false if outside the LONG range. */
+static bool toLong(const Value &v, long long &out)
+{
+    if (isIntegral(v.type)) {
+        out = v.i;
+        return true;
+    }
+    double d = v.type == TB_CURRENCY ? (double)v.i / 10000.0 : v.d;
+    d = roundEven(d);
+    if (d < -2147483648.0 || d > 2147483647.0)
+        return false;
+    out = (long long)d;
+    return true;
+}
+
+/* Wraps an integer result to its type, as the 16/32-bit arithmetic does. */
+static long long wrap(long long i, TypeBase t)
+{
+    if (t == TB_INTEGER) {
+        i &= 0xFFFF;
+        return i >= 0x8000 ? i - 0x10000 : i;
+    }
+    i &= 0xFFFFFFFFLL;
+    return i >= 0x80000000LL ? i - 0x100000000LL : i;
+}
+
+/* ---------------------------------------------------------------- */
+
+Sema::Sema(Diag &diag)
+    : diag_(diag), globals_(new SymTable), locals_(new SymTable), proc_(0),
+      fn_(0), procId_(0), nextProcId_(0), dynamic_(false), err_(false),
+      lhsField_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
+      nselect_(0)
+{
+    for (int i = 0; i < 26; ++i)
+        defTypes_[i] = TB_SINGLE;
+    for (unsigned r = 0; r <= MAX_RECORDS; ++r)
+        records_[r] = 0;
+    for (int b = 0; b < LABEL_BUCKETS; ++b) {
+        labels_[b] = 0;
+        refs_[b] = 0;
+    }
+}
+
+Sema::~Sema()
+{
+    if (dummy_)
+        SymTable::destroy(dummy_);
+    delete locals_;
+    delete globals_;
+    for (int b = 0; b < LABEL_BUCKETS; ++b) {
+        while (labels_[b]) {
+            Label *n = labels_[b]->next;
+            free(labels_[b]);
+            labels_[b] = n;
+        }
+        while (refs_[b]) {
+            LabelRef *n = refs_[b]->next;
+            free(refs_[b]);
+            refs_[b] = n;
+        }
+    }
+}
+
+Symbol *Sema::global(const char *name, SymKind kind) const
+{
+    return globals_->find(name, kind);
+}
+
+TypeBase Sema::defType(char letter) const
+{
+    if (letter >= 'a' && letter <= 'z')
+        letter = (char)(letter - 'a' + 'A');
+    if (letter < 'A' || letter > 'Z')
+        return TB_SINGLE;
+    return (TypeBase)defTypes_[letter - 'A'];
+}
+
+Symbol *Sema::record(unsigned number) const
+{
+    return (number >= 1 && number <= nrecords_) ? records_[number] : 0;
+}
+
+void Sema::error(int line, int col, DiagCode code)
+{
+    if (err_)
+        return;
+    err_ = true;
+    diag_.report(line, col, code);
+}
+
+void Sema::error(const Expr *e, DiagCode code)
+{
+    error(e ? e->line : 0, e ? e->col : 0, code);
+}
+
+void Sema::warning(const Expr *e, DiagCode code)
+{
+    if (!err_)
+        diag_.report(e->line, e->col, code);
+}
+
+/* ---------------------------------------------------------------- */
+/* Symbols                                                            */
+/* ---------------------------------------------------------------- */
+
+Symbol *Sema::findIn(const SymTable &t, const char *name, SymKind kind,
+                     bool asOnly, int type, bool sharedOnly) const
+{
+    for (Symbol *s = t.find(name, kind); s; s = SymTable::findNext(s)) {
+        if (sharedOnly && !(s->flags & SYF_SHARED))
+            continue;
+        if (asOnly ? (s->flags & SYF_AS) != 0 : s->type.base == type)
+            return s;
+    }
+    return 0;
+}
+
+/*
+ * Visible symbol: locals first (procedure, or DEF FN parameters), then
+ * module names; inside a SUB or FUNCTION only the SHARED ones.
+ */
+Symbol *Sema::lookup(const char *name, SymKind kind, bool asOnly,
+                     int type) const
+{
+    Symbol *s = 0;
+    if (proc_ || fn_)
+        s = findIn(*locals_, name, kind, asOnly, type, false);
+    if (!s)
+        s = findIn(*globals_, name, kind, asOnly, type, proc_ != 0);
+    if (s && (s->flags & SYF_ALIAS))
+        s = s->target;
+    return s;
+}
+
+/*
+ * The variable (or array) that name[suffix] means here. A name declared
+ * with AS has a single type: another suffix is a Duplicate definition.
+ * Without suffix, the DEFxxx type of the first letter applies.
+ */
+Symbol *Sema::variable(const char *name, char suffix, SymKind kind,
+                       const Expr *at, bool create)
+{
+    TypeBase st = suffixType(suffix);
+    Symbol *as = lookup(name, kind, true, 0);
+    if (as) {
+        if (st != TB_NONE && !suffixMatches(as->type.base, st)) {
+            error(at, D_DUP_DEF);
+            return 0;
+        }
+        return as;
+    }
+    TypeBase t = st != TB_NONE ? st : defType(name[0]);
+    Symbol *s = lookup(name, kind, false, t);
+    if (s || !create)
+        return s;
+    s = scope().add(name, kind);
+    if (!s) {
+        error(at, D_OUT_OF_MEMORY);
+        return 0;
+    }
+    s->type = makeType(t);
+    return s;
+}
+
+Symbol *Sema::findConst(const char *name) const
+{
+    Symbol *s = 0;
+    if (proc_)
+        s = locals_->find(name, SK_CONST);
+    return s ? s : globals_->find(name, SK_CONST);
+}
+
+Symbol *Sema::findProc(const char *name) const
+{
+    Symbol *s = globals_->find(name, SK_FUNCTION);
+    if (!s)
+        s = globals_->find(name, SK_SUB);
+    return s;
+}
+
+/*
+ * Type of a declaration: AS type, else the suffix, else DEFxxx. A name
+ * with both a suffix and AS is a Syntax error (DIM A% AS INTEGER).
+ */
+bool Sema::declType(Expr *d, TypeRef &t, bool &as, bool param)
+{
+    as = (d->flags & DF_HAS_AS) != 0;
+    if (!as) {
+        TypeBase st = suffixType(d->suffix);
+        t = makeType(st != TB_NONE ? st : defType(d->name[0]));
+        return true;
+    }
+    if (d->suffix) {
+        error(d, D_SYNTAX);
+        return false;
+    }
+    switch (d->typeKw) {
+    case KW_INTEGER: t = makeType(TB_INTEGER); return true;
+    case KW_LONG:    t = makeType(TB_LONG); return true;
+    case KW_SINGLE:  t = makeType(TB_SINGLE); return true;
+    case KW_DOUBLE:  t = makeType(TB_DOUBLE); return true;
+    case KW_ANY:     t = makeType(TB_ANY); return true;
+    case KW_STRING:
+        if (!d->b || param) {
+            t = makeType(TB_STRING);
+            return true;
+        } else {
+            Value v;
+            long long n = 0;
+            if (!constant(d->b, v) || !isNumeric(v.type) || !toLong(v, n) ||
+                n < 1 || n > 32767L) {
+                error(d->b, D_INT_RANGE);
+                return false;
+            }
+            t = makeType(TB_FIXSTR, (unsigned)n);
+            return true;
+        }
+    default:
+        break;
+    }
+    if (d->typeName) {
+        if (equalNames(d->typeName, "CURRENCY")) {
+            t = makeType(TB_CURRENCY);
+            return true;
+        }
+        Symbol *r = globals_->find(d->typeName, SK_RECORD);
+        if (r) {
+            t = makeType(TB_RECORD, r->number);
+            return true;
+        }
+    }
+    error(d, D_TYPE_NOT_DEF);
+    return false;
+}
+
+unsigned Sema::typeSize(TypeRef t) const
+{
+    switch (t.base) {
+    case TB_INTEGER:  return 2;
+    case TB_LONG:     return 4;
+    case TB_SINGLE:   return 4;
+    case TB_DOUBLE:   return 8;
+    case TB_CURRENCY: return 8;
+    case TB_STRING:   return 4;     /* descriptor */
+    case TB_FIXSTR:   return t.arg;
+    case TB_RECORD:   return record(t.arg) ? record(t.arg)->size : 0;
+    default:          return 0;
+    }
+}
+
+/* Parameter list of a declaration (malloc'd, 0 if empty). */
+Param *Sema::params(Expr *list, unsigned &count, bool &ok)
+{
+    count = (unsigned)countList(list);
+    ok = true;
+    if (!count)
+        return 0;
+    Param *p = (Param *)malloc(count * sizeof(Param));
+    if (!p) {
+        error(list, D_OUT_OF_MEMORY);
+        ok = false;
+        return 0;
+    }
+    unsigned i = 0;
+    for (Expr *d = list; d; d = d->next, ++i) {
+        bool as;
+        p[i].flags = d->flags;
+        p[i].dims = (unsigned char)d->ival;
+        if (!declType(d, p[i].type, as, true))
+            ok = false;
+    }
+    return p;
+}
+
+bool Sema::sameParams(Symbol *proc, const Param *p, unsigned count,
+                      int line, int col)
+{
+    if (proc->count != count) {
+        error(line, col, D_ARG_COUNT);
+        return false;
+    }
+    for (unsigned i = 0; i < count; ++i) {
+        const Param &a = proc->params[i];
+        bool any = a.type.base == TB_ANY || p[i].type.base == TB_ANY;
+        if ((!any && !sameType(a.type, p[i].type)) ||
+            (a.flags & DF_ARRAY) != (p[i].flags & DF_ARRAY)) {
+            error(line, col, D_PARAM_TYPE);
+            return false;
+        }
+    }
+    return true;
+}
+
+/* ---------------------------------------------------------------- */
+/* Constants                                                          */
+/* ---------------------------------------------------------------- */
+
+/* Value of a number literal; reports overflows. */
+bool Sema::literal(Expr *e, Value &v)
+{
+    v.s = 0;
+    v.slen = 0;
+    v.d = 0;
+    v.i = 0;
+    if (e->kind == E_INT) {
+        v.type = e->ntype == NT_INTEGER ? TB_INTEGER : TB_LONG;
+        v.i = e->ival;
+        return true;
+    }
+    char buf[64];
+    int n = 0;
+    for (const char *p = e->name; *p && n < (int)sizeof buf - 1; ++p)
+        buf[n++] = (*p == 'D' || *p == 'd') ? 'E' : *p;
+    buf[n] = '\0';
+
+    if (e->ntype == NT_CURRENCY) {
+        /* Exact decimal: integer part and 4 decimals, rounded. */
+        long long ip = 0;
+        int frac = 0, digits = 0;
+        bool big = false, roundUp = false;
+        const char *p = buf;
+        for (; *p >= '0' && *p <= '9'; ++p) {
+            ip = ip * 10 + (*p - '0');
+            if (ip > 922337203685477LL)
+                big = true;
+        }
+        if (*p == '.') {
+            for (++p; *p >= '0' && *p <= '9'; ++p) {
+                if (digits < 4) {
+                    frac = frac * 10 + (*p - '0');
+                    ++digits;
+                } else if (digits == 4) {
+                    roundUp = *p >= '5';
+                    ++digits;
+                }
+            }
+        }
+        if (*p == 'E' || *p == 'e') {
+            /* Rare: go through a double. */
+            double d = strtod(buf, 0);
+            if (d > 922337203685477.0) {
+                error(e, D_OVERFLOW_NUM);
+                return false;
+            }
+            v.type = TB_CURRENCY;
+            v.i = (long long)roundEven(d * 10000.0);
+            return true;
+        }
+        while (digits < 4) {
+            frac *= 10;
+            ++digits;
+        }
+        if (big) {
+            error(e, D_OVERFLOW_NUM);
+            return false;
+        }
+        v.type = TB_CURRENCY;
+        v.i = ip * 10000 + frac + (roundUp ? 1 : 0);
+        return true;
+    }
+
+    double d = strtod(buf, 0);
+    if (e->ntype == NT_SINGLE) {
+        if (d > FLT_MAX || d < -FLT_MAX) {
+            error(e, D_MATH_OVERFLOW);
+            return false;
+        }
+        v.type = TB_SINGLE;
+        v.d = (double)(float)d;
+        return true;
+    }
+    if (d > DBL_MAX || d < -DBL_MAX) {
+        error(e, D_OVERFLOW_NUM);
+        return false;
+    }
+    v.type = TB_DOUBLE;
+    v.d = d;
+    return true;
+}
+
+/* Converts a number to type t; false on overflow. */
+static bool convert(Value &v, TypeBase t)
+{
+    if (v.type == t)
+        return true;
+    if (t == TB_INTEGER || t == TB_LONG) {
+        long long i;
+        if (!toLong(v, i))
+            return false;
+        if (t == TB_INTEGER && (i < -32768L || i > 32767L))
+            return false;
+        v.i = i;
+    } else if (t == TB_CURRENCY) {
+        double d = toDouble(v);
+        if (d > 922337203685477.0 || d < -922337203685477.0)
+            return false;
+        v.i = isIntegral(v.type) ? v.i * 10000
+                                 : (long long)roundEven(d * 10000.0);
+    } else if (t == TB_SINGLE) {
+        double d = toDouble(v);
+        if (d > FLT_MAX || d < -FLT_MAX)
+            return false;
+        v.d = (double)(float)d;
+    } else {
+        v.d = toDouble(v);
+    }
+    v.type = t;
+    return true;
+}
+
+bool Sema::constant(Expr *e, Value &v)
+{
+    return fold(e, v);
+}
+
+/*
+ * Constant folding with the types and the 16/32-bit wrap-around of BC
+ * (PRINT 32767 + 1 prints -32768). Strings: literals only (BC refuses
+ * CONST S$ = "a" + "b").
+ */
+bool Sema::fold(Expr *e, Value &v)
+{
+    if (!e)
+        return false;
+    switch (e->kind) {
+    case E_INT:
+    case E_FLOAT:
+        return literal(e, v);
+    case E_STRING:
+        v.type = TB_STRING;
+        v.s = e->name;
+        v.slen = (int)e->ival;
+        v.i = 0;
+        v.d = 0;
+        return true;
+    case E_PAREN:
+        return fold(e->a, v);
+    case E_VAR: {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, e->name, (int)strlen(e->name));
+        Symbol *c = findConst(name);
+        if (!c || !c->value)
+            return false;
+        v = *c->value;
+        return true;
+    }
+    case E_UNARY: {
+        if (!fold(e->a, v) || !isNumeric(v.type))
+            return false;
+        if (e->kw == KW_NOT) {
+            long long i;
+            if (!toLong(v, i)) {
+                error(e, D_MATH_OVERFLOW);
+                return false;
+            }
+            TypeBase t = v.type == TB_INTEGER ? TB_INTEGER : TB_LONG;
+            v.type = t;
+            v.i = wrap(~i, t);
+            return true;
+        }
+        if (e->op == T_MINUS) {
+            if (isIntegral(v.type))
+                v.i = wrap(-v.i, v.type);
+            else if (v.type == TB_CURRENCY)
+                v.i = -v.i;
+            else
+                v.d = -v.d;
+        }
+        return true;
+    }
+    case E_BINARY:
+        break;
+    default:
+        return false;
+    }
+
+    Value b;
+    if (!fold(e->a, v) || !fold(e->b, b))
+        return false;
+    bool sa = v.type == TB_STRING, sb = b.type == TB_STRING;
+    if (sa || sb) {
+        if (sa != sb)
+            return false;
+        int op = e->op;
+        if (op < T_EQ || op > T_GE)
+            return false;
+        int n = v.slen < b.slen ? v.slen : b.slen;
+        int c = memcmp(v.s, b.s, (unsigned)n);
+        if (c == 0)
+            c = v.slen - b.slen;
+        bool r = (op == T_EQ && c == 0) || (op == T_NE && c != 0) ||
+                 (op == T_LT && c < 0) || (op == T_LE && c <= 0) ||
+                 (op == T_GT && c > 0) || (op == T_GE && c >= 0);
+        v.type = TB_INTEGER;
+        v.i = r ? -1 : 0;
+        v.s = 0;
+        v.slen = 0;
+        return true;
+    }
+
+    if (e->kw != KW_NONE) {
+        /* MOD AND OR XOR EQV IMP */
+        long long x, y;
+        TypeBase t = integralType(v.type, b.type);
+        if (!toLong(v, x) || !toLong(b, y)) {
+            error(e, D_MATH_OVERFLOW);
+            return false;
+        }
+        long long r;
+        switch (e->kw) {
+        case KW_MOD:
+            if (y == 0) {
+                error(e->b, D_DIV_ZERO);
+                return false;
+            }
+            r = x % y;
+            break;
+        case KW_AND: r = x & y; break;
+        case KW_OR:  r = x | y; break;
+        case KW_XOR: r = x ^ y; break;
+        case KW_EQV: r = ~(x ^ y); break;
+        case KW_IMP: r = ~x | y; break;
+        default:     return false;
+        }
+        v.type = t;
+        v.i = wrap(r, t);
+        return true;
+    }
+
+    int op = e->op;
+    if (op >= T_EQ && op <= T_GE) {
+        double x = toDouble(v), y = toDouble(b);
+        bool r = (op == T_EQ && x == y) || (op == T_NE && x != y) ||
+                 (op == T_LT && x < y) || (op == T_LE && x <= y) ||
+                 (op == T_GT && x > y) || (op == T_GE && x >= y);
+        v.type = TB_INTEGER;
+        v.i = r ? -1 : 0;
+        return true;
+    }
+    if (op == T_BACKSLASH) {
+        long long x, y;
+        TypeBase t = integralType(v.type, b.type);
+        if (!toLong(v, x) || !toLong(b, y)) {
+            error(e, D_MATH_OVERFLOW);
+            return false;
+        }
+        if (y == 0) {
+            error(e->b, D_DIV_ZERO);
+            return false;
+        }
+        v.type = t;
+        v.i = wrap(x / y, t);
+        return true;
+    }
+
+    TypeBase t;
+    if (op == T_SLASH || op == T_CARET)
+        t = floatType(v.type, b.type);
+    else
+        t = arithType(v.type, b.type);
+
+    if (isIntegral(t)) {
+        long long r = op == T_PLUS ? v.i + b.i
+                    : op == T_MINUS ? v.i - b.i : v.i * b.i;
+        v.type = t;
+        v.i = wrap(r, t);
+        return true;
+    }
+    if (t == TB_CURRENCY) {
+        Value x = v, y = b;
+        convert(x, TB_CURRENCY);
+        convert(y, TB_CURRENCY);
+        long long r = op == T_PLUS ? x.i + y.i
+                    : op == T_MINUS ? x.i - y.i : x.i * y.i / 10000;
+        v.type = TB_CURRENCY;
+        v.i = r;
+        return true;
+    }
+    double x = toDouble(v), y = toDouble(b), r;
+    switch (op) {
+    case T_PLUS:  r = x + y; break;
+    case T_MINUS: r = x - y; break;
+    case T_STAR:  r = x * y; break;
+    case T_SLASH:
+        if (y == 0) {
+            error(e->b, D_DIV_ZERO);
+            return false;
+        }
+        r = x / y;
+        break;
+    default:      r = pow(x, y); break;
+    }
+    double lim = t == TB_SINGLE ? FLT_MAX : DBL_MAX;
+    if (r > lim || r < -lim) {
+        error(e, D_MATH_OVERFLOW);
+        return false;
+    }
+    v.type = t;
+    v.d = t == TB_SINGLE ? (double)(float)r : r;
+    return true;
+}
+
+/* ---------------------------------------------------------------- */
+/* Expressions                                                        */
+/* ---------------------------------------------------------------- */
+
+/* Any operand, records included (assignments, arguments, LEN). */
+TypeRef Sema::operand(Expr *e)
+{
+    TypeRef t = noType();
+    if (!e)
+        return t;
+    switch (e->kind) {
+    case E_NONE:
+        break;
+    case E_INT:
+    case E_FLOAT: {
+        Value v;
+        if (literal(e, v))
+            t = makeType(v.type);
+        break;
+    }
+    case E_STRING:
+        t = makeType(TB_STRING);
+        break;
+    case E_VAR:
+        t = variableRef(e, false);
+        break;
+    case E_INDEX:
+        t = variableRef(e, true);
+        break;
+    case E_FIELD:
+        t = fieldRef(e);
+        break;
+    case E_BUILTIN:
+        t = builtin(e);
+        break;
+    case E_PAREN:
+        t = value(e->a);
+        e->sym = 0;
+        break;
+    case E_UNARY:
+        t = unary(e);
+        break;
+    case E_BINARY:
+        t = binaryOp(e);
+        break;
+    default:
+        break;
+    }
+    e->type = t;
+    return t;
+}
+
+/* A number or a string: records are refused. */
+TypeRef Sema::value(Expr *e)
+{
+    TypeRef t = operand(e);
+    if (t.base == TB_RECORD) {
+        error(e, D_TYPED_VAR);
+        return noType();
+    }
+    return t;
+}
+
+TypeRef Sema::numeric(Expr *e)
+{
+    TypeRef t = value(e);
+    if (!err_ && !isNumeric(t.base)) {
+        error(e, D_TYPE_MISMATCH);
+        return noType();
+    }
+    return t;
+}
+
+TypeRef Sema::stringValue(Expr *e)
+{
+    TypeRef t = value(e);
+    if (!err_ && !isStringType(t.base)) {
+        error(e, D_TYPE_MISMATCH);
+        return noType();
+    }
+    return t;
+}
+
+void Sema::condition(Expr *e)
+{
+    numeric(e);
+}
+
+void Sema::subscripts(Expr *args)
+{
+    for (Expr *a = args; a && !err_; a = a->next)
+        numeric(a);
+}
+
+/* name or name(args): variable, constant, function or array element. */
+TypeRef Sema::variableRef(Expr *e, bool index)
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, e->name, (int)strlen(e->name));
+
+    if (isFnName(name))
+        return fnCall(e, name);
+
+    /* The lexer keeps dots in names: V.A.X may be a record element. */
+    char *dot = strchr(name, '.');
+    if (dot) {
+        *dot = '\0';
+        Symbol *r = variable(name, 0, SK_VAR, e, false);
+        if (r && r->type.base == TB_RECORD)
+            return elementPath(e, r, dot + 1, index);
+        *dot = '.';
+    }
+
+    Symbol *c = findConst(name);
+    if (c) {
+        if (index) {
+            error(e, D_SYNTAX);
+            return noType();
+        }
+        e->sym = c;
+        return c->type;
+    }
+
+    Symbol *p = findProc(name);
+    if (p) {
+        if (p->kind == SK_SUB) {
+            error(e, D_SYNTAX);
+            return noType();
+        }
+        TypeBase st = suffixType(e->suffix);
+        if (st != TB_NONE && st != p->type.base) {
+            error(e, D_DUP_DEF);
+            return noType();
+        }
+        if (index && !e->args) {
+            /* F() is not a call */
+            error(e, D_SYNTAX);
+            return noType();
+        }
+        e->sym = p;
+        callArgs(p, e->args, e->line, e->col);
+        return p->type;
+    }
+
+    if (index)
+        return arrayElement(e, name);
+
+    Symbol *s = variable(name, e->suffix, SK_VAR, e, true);
+    if (!s)
+        return noType();
+    e->sym = s;
+    return s->type;
+}
+
+/* A(i, j): an array used without DIM gets the dimensions it is used with
+   (bounds 0 TO 10), with the warning "Array not dimensioned". */
+TypeRef Sema::arrayElement(Expr *e, const char *name)
+{
+    if (!e->args) {
+        /* A(): a whole array, only as an argument */
+        error(e, D_SYNTAX);
+        return noType();
+    }
+    int n = countList(e->args);
+    Symbol *s = variable(name, e->suffix, SK_ARRAY, e, false);
+    if (!s) {
+        if (err_)
+            return noType();
+        s = variable(name, e->suffix, SK_ARRAY, e, true);
+        if (!s)
+            return noType();
+        s->dims = (unsigned char)n;
+        s->flags |= SYF_IMPLICIT;
+        warning(e, D_ARRAY_NOT_DIM);
+    } else if (!s->dims) {
+        s->dims = (unsigned char)n;      /* COMMON A(), SHARED A() */
+    } else if (s->dims != n) {
+        error(e, D_WRONG_DIMS);
+        return noType();
+    }
+    e->sym = s;
+    subscripts(e->args);
+    return s->type;
+}
+
+/* Name of a pure chain A.B.C (no subscripts, no suffix but the last). */
+static bool dottedName(const Expr *e, char *out, int size)
+{
+    if (e->kind == E_VAR) {
+        if (e->suffix)
+            return false;
+        upperName(out, size, e->name, (int)strlen(e->name));
+        return true;
+    }
+    if (e->kind != E_FIELD || e->args || e->suffix)
+        return false;
+    if (!dottedName(e->a, out, size))
+        return false;
+    int n = (int)strlen(out);
+    int m = (int)strlen(e->name);
+    if (n + 1 + m >= size)
+        return false;
+    out[n] = '.';
+    upperName(out + n + 1, size - n - 1, e->name, m);
+    return true;
+}
+
+/* The innermost name of a field chain. */
+static const Expr *rootOf(const Expr *e)
+{
+    while (e->kind == E_FIELD)
+        e = e->a;
+    return e;
+}
+
+/*
+ * a.name: an element of a record, or, when a is not a record variable, a
+ * plain name with dots (V.X = 5 is valid BASIC).
+ */
+TypeRef Sema::fieldRef(Expr *e)
+{
+    const Expr *root = rootOf(e);
+    if (root->kind == E_VAR && !root->suffix) {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, root->name, (int)strlen(root->name));
+        Symbol *r = isFnName(name) ? 0
+                                   : variable(name, 0, SK_VAR, root, false);
+        if (err_)
+            return noType();
+        if ((!r || r->type.base != TB_RECORD) &&
+            dottedName(e->a, name, sizeof name)) {
+            int n = (int)strlen(name);
+            int m = (int)strlen(e->name);
+            if (n + 1 + m >= (int)sizeof name) {
+                error(e, D_SYNTAX);
+                return noType();
+            }
+            name[n] = '.';
+            upperName(name + n + 1, (int)sizeof name - n - 1, e->name, m);
+            return dottedRef(e, name);
+        }
+    }
+
+    TypeRef base = operand(e->a);
+    if (err_)
+        return noType();
+    if (base.base != TB_RECORD) {
+        error(e, lhsField_ ? D_EQUAL_MISSING : D_SYNTAX);
+        return noType();
+    }
+    char path[NAME_SIZE];
+    upperName(path, sizeof path, e->name, (int)strlen(e->name));
+    unsigned offset = 0;
+    TypeRef t = walkPath(e, base, path, offset);
+    if (err_)
+        return noType();
+    if (e->args) {
+        error(e, D_SYNTAX);
+        return noType();
+    }
+    e->ival = (long)offset;
+    e->flags |= EF_ELEMENT;
+    e->sym = e->a->sym;
+    return t;
+}
+
+/* V.A.X where V is a record variable: path = "A.X". */
+TypeRef Sema::elementPath(Expr *e, Symbol *var, char *path, bool index)
+{
+    unsigned offset = 0;
+    TypeRef t = walkPath(e, var->type, path, offset);
+    if (err_)
+        return noType();
+    if (index) {
+        error(e, D_SYNTAX);
+        return noType();
+    }
+    e->sym = var;
+    e->ival = (long)offset;
+    e->flags |= EF_ELEMENT;
+    return t;
+}
+
+/* Follows A.X (path) from a record type; checks the suffix of e. */
+TypeRef Sema::walkPath(Expr *e, TypeRef t, char *path, unsigned &offset)
+{
+    char *seg = path;
+    while (seg) {
+        char *next = strchr(seg, '.');
+        if (next)
+            *next++ = '\0';
+        Symbol *el = t.base == TB_RECORD ? findElement(record(t.arg), seg) : 0;
+        if (!el) {
+            error(e, D_ELEM_NOT_DEF);
+            return noType();
+        }
+        offset += el->number;
+        t = el->type;
+        seg = next;
+    }
+    TypeBase st = suffixType(e->suffix);
+    if (st != TB_NONE && !suffixMatches(t.base, st)) {
+        error(e, D_SYNTAX);
+        return noType();
+    }
+    return t;
+}
+
+Symbol *Sema::findElement(Symbol *rec, const char *name) const
+{
+    for (Symbol *el = rec ? rec->elems : 0; el; el = el->next)
+        if (equalNames(el->name, name))
+            return el;
+    return 0;
+}
+
+/* A.B as one variable name (a scalar, or an array with subscripts). */
+TypeRef Sema::dottedRef(Expr *e, const char *name)
+{
+    if (e->args)
+        return arrayElement(e, name);
+    Symbol *s = variable(name, e->suffix, SK_VAR, e, true);
+    if (!s)
+        return noType();
+    e->sym = s;
+    return s->type;
+}
+
+/* FNname[(args)]: must be defined before (DEF FN), unlike FUNCTION. */
+TypeRef Sema::fnCall(Expr *e, const char *name)
+{
+    Symbol *f = globals_->find(name, SK_DEFFN);
+    if (!f) {
+        error(e, D_FN_NOT_DEF);
+        return noType();
+    }
+    e->sym = f;
+    callArgs(f, e->args, e->line, e->col);
+    return f->type;
+}
+
+TypeRef Sema::unary(Expr *e)
+{
+    TypeRef t = value(e->a);
+    if (err_)
+        return noType();
+    if (!isNumeric(t.base)) {
+        error(e, D_TYPE_MISMATCH);
+        return noType();
+    }
+    if (e->kw == KW_NOT)
+        return makeType(t.base == TB_INTEGER ? TB_INTEGER : TB_LONG);
+    return t;
+}
+
+TypeRef Sema::binaryOp(Expr *e)
+{
+    TypeRef a = value(e->a);
+    TypeRef b = value(e->b);
+    if (err_)
+        return noType();
+    bool sa = isStringType(a.base), sb = isStringType(b.base);
+    int op = e->op;
+    bool rel = e->kw == KW_NONE && op >= T_EQ && op <= T_GE;
+
+    if (sa || sb) {
+        if (sa && sb && (rel || (e->kw == KW_NONE && op == T_PLUS)))
+            return makeType(rel ? TB_INTEGER : TB_STRING);
+        error(e, D_TYPE_MISMATCH);
+        return noType();
+    }
+    if (!isNumeric(a.base) || !isNumeric(b.base)) {
+        error(e, D_TYPE_MISMATCH);
+        return noType();
+    }
+    if (rel)
+        return makeType(TB_INTEGER);
+    if (e->kw != KW_NONE || op == T_BACKSLASH)
+        return makeType(integralType(a.base, b.base));
+    if (op == T_SLASH || op == T_CARET)
+        return makeType(floatType(a.base, b.base));
+    return makeType(arithType(a.base, b.base));
+}
+
+TypeRef Sema::builtin(Expr *e)
+{
+    const BuiltinInfo *b = findBuiltin(e->kw);
+    if (!b) {
+        /* Not a function (should not happen): analyze the arguments. */
+        for (Expr *a = e->args; a && !err_; a = a->next)
+            operand(a);
+        return noType();
+    }
+    int n = countList(e->args);
+    if (n < b->minArgs || n > b->maxArgs) {
+        error(e, D_ARG_COUNT);
+        return noType();
+    }
+    const char *spec = b->args;
+    if (spec[0] == '?')
+        spec = n == 3 ? "nss" : "ss";
+
+    TypeRef first = noType();
+    int i = 0;
+    for (Expr *a = e->args; a && !err_; a = a->next, ++i) {
+        TypeRef t = noType();
+        switch (spec[i]) {
+        case 'n':
+            t = numeric(a);
+            break;
+        case 's':
+            t = stringValue(a);
+            break;
+        case 'a':
+            t = value(a);
+            break;
+        case 'A': {
+            Symbol *s = 0;
+            if (a->kind == E_VAR) {
+                char name[NAME_SIZE];
+                upperName(name, sizeof name, a->name, (int)strlen(a->name));
+                s = variable(name, a->suffix, SK_ARRAY, a, false);
+            }
+            if (!s) {
+                error(a, D_ARRAY_NOT_DEF);
+                return noType();
+            }
+            a->sym = s;
+            a->type = s->type;
+            t = s->type;
+            break;
+        }
+        default:
+            t = operand(a);
+            break;
+        }
+        if (i == 0)
+            first = t;
+    }
+    if (err_)
+        return noType();
+    switch (b->result) {
+    case 'I': return makeType(TB_INTEGER);
+    case 'L': return makeType(TB_LONG);
+    case 'S': return makeType(TB_SINGLE);
+    case 'D': return makeType(TB_DOUBLE);
+    case 'C': return makeType(TB_CURRENCY);
+    case '$': return makeType(TB_STRING);
+    case 'x': return first;
+    case 'f':
+        return makeType(floatType(first.base, TB_INTEGER));
+    default:  return noType();
+    }
+}
+
+/*
+ * Arguments of a SUB, FUNCTION or DEF FN call. A variable passed by
+ * reference must have the type of the parameter ("Parameter type
+ * mismatch"); an expression is converted (CALL S(X! + 1) to an INTEGER
+ * parameter is fine). A() passes a whole array.
+ */
+void Sema::callArgs(Symbol *proc, Expr *args, int line, int col)
+{
+    bool known = (proc->flags & SYF_PARAMS) != 0;
+    int n = countList(args);
+    if (known && n != (int)proc->count) {
+        error(line, col, D_ARG_COUNT);
+        return;
+    }
+    int i = 0;
+    for (Expr *a = args; a && !err_; a = a->next, ++i) {
+        const Param *p = known ? &proc->params[i] : 0;
+        if (a->kind == E_INDEX && !a->args) {
+            /* A(): the whole array */
+            char name[NAME_SIZE];
+            upperName(name, sizeof name, a->name, (int)strlen(a->name));
+            Symbol *s = variable(name, a->suffix, SK_ARRAY, a, false);
+            if (err_)
+                return;
+            if (!s) {
+                error(a, D_ARRAY_NOT_DEF);
+                return;
+            }
+            a->sym = s;
+            a->type = s->type;
+            if (p && (!(p->flags & DF_ARRAY) ||
+                      (p->type.base != TB_ANY && !sameType(p->type, s->type)))) {
+                error(a, D_PARAM_TYPE);
+                return;
+            }
+            continue;
+        }
+        TypeRef t = operand(a);
+        if (err_ || !p)
+            continue;
+        if (p->flags & DF_ARRAY) {
+            error(a, D_PARAM_TYPE);
+            return;
+        }
+        if (p->type.base == TB_ANY)
+            continue;
+        if (!(p->flags & DF_BYVAL) && isVariable(a) &&
+            proc->kind != SK_DEFFN) {
+            bool same = sameType(p->type, t) ||
+                        (p->type.base == TB_STRING && t.base == TB_FIXSTR);
+            if (!same) {
+                error(a, D_PARAM_TYPE);
+                return;
+            }
+            continue;
+        }
+        if (!compatible(p->type, t)) {
+            error(a, D_TYPE_MISMATCH);
+            return;
+        }
+    }
+}
+
+/*
+ * A variable that receives a value (left of =, INPUT, READ, FOR, SWAP).
+ * simpleOnly: no records (INPUT V gives "Only simple variables allowed").
+ */
+TypeRef Sema::lvalue(Expr *e, bool simpleOnly)
+{
+    if (!e)
+        return noType();
+    TypeRef t = noType();
+    if (e->kind == E_VAR) {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, e->name, (int)strlen(e->name));
+        if (findConst(name)) {
+            error(e, D_STMT_UNRECOGNIZABLE);
+            return noType();
+        }
+        Symbol *p = isFnName(name) ? globals_->find(name, SK_DEFFN)
+                                   : findProc(name);
+        if (p) {
+            /* FUNCTION F: F = value inside F sets the result */
+            if (p != proc_ && p != fn_) {
+                error(e, D_VAR_REQUIRED);
+                return noType();
+            }
+            TypeBase st = suffixType(e->suffix);
+            if (st != TB_NONE && st != p->type.base) {
+                error(e, D_DUP_DEF);
+                return noType();
+            }
+            e->sym = p;
+            t = p->type;
+        } else if (isFnName(name)) {
+            error(e, D_VAR_REQUIRED);
+            return noType();
+        } else {
+            t = operand(e);
+        }
+    } else if (e->kind == E_INDEX) {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, e->name, (int)strlen(e->name));
+        if (findProc(name) || isFnName(name) || findConst(name)) {
+            error(e, D_VAR_REQUIRED);
+            return noType();
+        }
+        t = operand(e);
+    } else if (e->kind == E_FIELD) {
+        lhsField_ = true;
+        t = operand(e);
+        lhsField_ = false;
+    } else {
+        error(e, D_VAR_REQUIRED);
+        return noType();
+    }
+    if (!err_ && simpleOnly && t.base == TB_RECORD) {
+        error(e, D_ONLY_SIMPLE);
+        return noType();
+    }
+    e->type = t;
+    return t;
+}
+
+/* to = from: same kind of value; constant integers must fit an INTEGER. */
+void Sema::checkAssign(TypeRef to, Expr *from, TypeRef ft)
+{
+    if (err_ || to.base == TB_NONE)
+        return;
+    if (!compatible(to, ft)) {
+        error(from, D_TYPE_MISMATCH);
+        return;
+    }
+    if (to.base == TB_INTEGER) {
+        Value v;
+        if (fold(from, v) && isIntegral(v.type) &&
+            (v.i < -32768L || v.i > 32767L))
+            error(from, D_MATH_OVERFLOW);
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* Statements                                                         */
+/* ---------------------------------------------------------------- */
+
+void Sema::analyze(Stmt *line)
+{
+    statements(line);
+}
+
+void Sema::statements(Stmt *s)
+{
+    for (; s; s = s->next) {
+        err_ = false;
+        statement(s);
+    }
+    err_ = false;
+}
+
+void Sema::statement(Stmt *s)
+{
+    if (record_ && s->kind != S_TYPE_ELEM && s->kind != S_END_TYPE)
+        return;
+    switch (s->kind) {
+    case S_LABEL:
+        defineLabel(s->name, s->line, s->col);
+        break;
+    case S_LET:
+        assignment(s);
+        break;
+    case S_CALL:
+        callStmt(s);
+        break;
+    case S_PRINT:
+        printStmt(s);
+        break;
+    case S_INPUT:
+        inputStmt(s);
+        break;
+    case S_READ:
+        for (Expr *e = s->list; e && !err_; e = e->next)
+            lvalue(e, true);
+        break;
+    case S_RESTORE:
+        /* DATA is module-level: RESTORE works from a procedure too. */
+        if (s->name)
+            referLabel(s->name, s->line, s->col, true);
+        break;
+    case S_GOTO:
+    case S_GOSUB:
+    case S_RETURN:
+        if (s->name)
+            referLabel(s->name, s->line, s->col, false);
+        break;
+    case S_IF:
+        condition(s->a);
+        if (!(s->flags & SF_BLOCK)) {
+            statements(s->body);
+            statements(s->elseBody);
+        }
+        break;
+    case S_ELSEIF:
+    case S_DO:
+    case S_LOOP:
+    case S_WHILE:
+        if (s->a)
+            condition(s->a);
+        break;
+    case S_FOR:
+        forStmt(s);
+        break;
+    case S_NEXT:
+        for (Expr *e = s->list; e && !err_; e = e->next)
+            lvalue(e, true);
+        break;
+    case S_SELECT:
+        selectStmt(s);
+        break;
+    case S_CASE:
+        caseStmt(s);
+        break;
+    case S_END_SELECT:
+        if (nselect_ > 0)
+            --nselect_;
+        break;
+    case S_ON_GOTO:
+        numeric(s->a);
+        for (Expr *l = s->list; l; l = l->next)
+            referLabel(l->name, l->line, l->col, false);
+        break;
+    case S_END:
+        if (s->a)
+            numeric(s->a);
+        break;
+    case S_DIM:
+        dimStmt(s);
+        break;
+    case S_CONST:
+        constStmt(s);
+        break;
+    case S_DEFTYPE:
+        defTypeStmt(s);
+        break;
+    case S_SHARED:
+        sharedStmt(s);
+        break;
+    case S_STATIC:
+        staticStmt(s);
+        break;
+    case S_COMMON:
+        commonStmt(s);
+        break;
+    case S_TYPE:
+        typeStmt(s);
+        break;
+    case S_TYPE_ELEM:
+        typeElement(s);
+        break;
+    case S_END_TYPE:
+        endType();
+        break;
+    case S_DECLARE:
+        declareStmt(s);
+        break;
+    case S_SUB:
+    case S_FUNCTION:
+        procStmt(s);
+        break;
+    case S_END_SUB:
+    case S_END_FUNCTION:
+    case S_END_DEF:
+        endProc();
+        break;
+    case S_DEF_FN:
+        defFnStmt(s);
+        break;
+    case S_META:
+        if (s->name && equalNames(s->name, "$DYNAMIC"))
+            dynamic_ = true;
+        else if (s->name && equalNames(s->name, "$STATIC"))
+            dynamic_ = false;
+        break;
+    case S_GENERIC:
+        genericStmt(s);
+        break;
+    default:
+        break;
+    }
+}
+
+void Sema::assignment(Stmt *s)
+{
+    TypeRef to = lvalue(s->a, false);
+    if (err_)
+        return;
+    TypeRef from = to.base == TB_RECORD ? operand(s->b) : value(s->b);
+    checkAssign(to, s->b, from);
+}
+
+void Sema::printStmt(Stmt *s)
+{
+    if (s->a)
+        numeric(s->a);
+    if (s->b) {
+        TypeRef t = value(s->b);
+        if (!err_ && !isStringType(t.base))
+            error(s->b, D_STRING_EXPR_REQUIRED);
+    }
+    for (Expr *e = s->list; e && !err_; e = e->next)
+        if (e->kind != E_SEP)
+            value(e);
+}
+
+void Sema::inputStmt(Stmt *s)
+{
+    if (s->a)
+        numeric(s->a);
+    if (s->b)
+        stringValue(s->b);
+    for (Expr *e = s->list; e && !err_; e = e->next) {
+        TypeRef t = lvalue(e, true);
+        if (!err_ && s->kw == KW_LINE && !isStringType(t.base))
+            error(e, D_STRING_VAR_REQUIRED);
+    }
+}
+
+/* FOR v = a TO b [STEP c]: v is a simple numeric variable. */
+void Sema::forStmt(Stmt *s)
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, s->a->name, (int)strlen(s->a->name));
+    if (findConst(name) || findProc(name) || isFnName(name)) {
+        error(s->a, D_FOR_VAR_ILLEGAL);
+        return;
+    }
+    TypeRef t = operand(s->a);
+    if (err_)
+        return;
+    if (!isNumeric(t.base)) {
+        error(s->a, D_FOR_VAR_ILLEGAL);
+        return;
+    }
+    numeric(s->b);
+    numeric(s->c);
+    if (s->d)
+        numeric(s->d);
+}
+
+void Sema::selectStmt(Stmt *s)
+{
+    TypeRef t = value(s->a);
+    if (nselect_ < MAX_SELECT)
+        selects_[nselect_] = t;
+    ++nselect_;
+}
+
+/* CASE items must be strings or numbers like the SELECT expression. */
+void Sema::caseStmt(Stmt *s)
+{
+    TypeRef st = (nselect_ > 0 && nselect_ <= MAX_SELECT)
+                     ? selects_[nselect_ - 1] : noType();
+    for (Expr *e = s->list; e && !err_; e = e->next) {
+        Expr *items[2];
+        int n = 0;
+        if (e->kind == E_RANGE) {
+            items[n++] = e->a;
+            items[n++] = e->b;
+        } else if (e->kind == E_CASE_IS) {
+            items[n++] = e->a;
+        } else {
+            items[n++] = e;
+        }
+        for (int i = 0; i < n && !err_; ++i) {
+            TypeRef t = value(items[i]);
+            if (err_ || st.base == TB_NONE)
+                continue;
+            if (isStringType(st.base) != isStringType(t.base))
+                error(items[i], D_TYPE_MISMATCH);
+        }
+    }
+}
+
+/*
+ * DIM [SHARED] / REDIM [SHARED] [PRESERVE]. An array may be dimensioned
+ * once ("Array already dimensioned"), also when it was used before
+ * without DIM; REDIM only works on dynamic arrays ($DYNAMIC, variable
+ * bounds, or created by REDIM). A scalar may be declared once.
+ */
+void Sema::dimStmt(Stmt *s)
+{
+    bool redim = s->kw == KW_REDIM;
+    if (proc_ && (s->flags & SF_SHARED)) {
+        error(s->line, s->col, D_SIMPLE_OR_ARRAY);
+        return;
+    }
+    for (Expr *d = s->list; d && !err_; d = d->next) {
+        TypeRef t;
+        bool as;
+        if (!declType(d, t, as, false))
+            return;
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, d->name, (int)strlen(d->name));
+        if (findConst(name) || isFnName(name)) {
+            error(d, D_DUP_DEF);
+            return;
+        }
+        SymTable &tab = scope();
+        if (d->args) {
+            int n = countList(d->args);
+            bool constBounds = true;
+            for (Expr *b = d->args; b && !err_; b = b->next) {
+                Expr *parts[2] = { b->kind == E_RANGE ? b->a : b,
+                                   b->kind == E_RANGE ? b->b : 0 };
+                for (int i = 0; i < 2 && !err_; ++i) {
+                    if (!parts[i])
+                        continue;
+                    numeric(parts[i]);
+                    Value v;
+                    if (!err_ && !fold(parts[i], v))
+                        constBounds = false;
+                }
+            }
+            if (err_)
+                return;
+            Symbol *old = as ? findIn(tab, name, SK_ARRAY, true, 0, false)
+                             : findIn(tab, name, SK_ARRAY, false, t.base, false);
+            if (!old && !as)
+                old = findIn(tab, name, SK_ARRAY, true, 0, false);
+            if (old && (old->flags & SYF_ALIAS))
+                old = old->target;
+            if (old) {
+                bool open = old->dims == 0 && !(old->flags & SYF_IMPLICIT);
+                if (redim && ((old->flags & SYF_DYNAMIC) || open)) {
+                    if (old->dims && old->dims != n) {
+                        error(d, D_WRONG_DIMS);
+                        return;
+                    }
+                } else if (open && !redim) {
+                    /* COMMON A() or STATIC A(), then DIM A(10) */
+                } else {
+                    error(d, D_ARRAY_ALREADY_DIM);
+                    return;
+                }
+                old->dims = (unsigned char)n;
+                if (redim || !constBounds)
+                    old->flags |= SYF_DYNAMIC;
+                d->sym = old;
+                continue;
+            }
+            Symbol *a = tab.add(name, SK_ARRAY);
+            if (!a) {
+                error(d, D_OUT_OF_MEMORY);
+                return;
+            }
+            a->type = t;
+            a->dims = (unsigned char)n;
+            if (as)
+                a->flags |= SYF_AS;
+            if (s->flags & SF_SHARED)
+                a->flags |= SYF_SHARED;
+            /* Arrays of a non-STATIC procedure are allocated at each call. */
+            if (redim || dynamic_ || !constBounds ||
+                (proc_ && !(proc_->flags & SYF_STATIC)))
+                a->flags |= SYF_DYNAMIC;
+            d->sym = a;
+        } else {
+            if (redim) {
+                error(d, D_SYNTAX);
+                return;
+            }
+            Symbol *old = findIn(tab, name, SK_VAR, true, 0, false);
+            if (!old && !as)
+                old = findIn(tab, name, SK_VAR, false, t.base, false);
+            if (old) {
+                error(d, D_DUP_DEF);
+                return;
+            }
+            Symbol *v = tab.add(name, SK_VAR);
+            if (!v) {
+                error(d, D_OUT_OF_MEMORY);
+                return;
+            }
+            v->type = t;
+            if (as)
+                v->flags |= SYF_AS;
+            if (s->flags & SF_SHARED)
+                v->flags |= SYF_SHARED;
+            d->sym = v;
+        }
+    }
+}
+
+/*
+ * CONST name = constant expression. The type is the suffix (the value is
+ * converted: CONST K% = 5.6 is 6) or the type of the value (CONST K = 40000
+ * is a LONG). Anything but literals, constants and operators is a Syntax
+ * error, as in BC.
+ */
+void Sema::constStmt(Stmt *s)
+{
+    for (Expr *c = s->list; c && !err_; c = c->next) {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, c->name, (int)strlen(c->name));
+        if (findConst(name)) {
+            error(c, D_SYNTAX);
+            return;
+        }
+        Value v;
+        if (!fold(c->a, v)) {
+            error(c->a, D_SYNTAX);
+            return;
+        }
+        TypeBase st = suffixType(c->suffix);
+        if (st != TB_NONE) {
+            if ((st == TB_STRING) != (v.type == TB_STRING)) {
+                error(c->a, D_TYPE_MISMATCH);
+                return;
+            }
+            if (st != TB_STRING && !convert(v, st)) {
+                error(c->a, D_OVERFLOW_NUM);
+                return;
+            }
+        }
+        if (findIn(scope(), name, SK_VAR, true, 0, false) ||
+            findIn(scope(), name, SK_VAR, false, v.type, false)) {
+            error(c, D_DUP_DEF);
+            return;
+        }
+        Symbol *k = scope().add(name, SK_CONST);
+        Value *val = (Value *)malloc(sizeof(Value));
+        if (!k || !val) {
+            free(val);
+            error(c, D_OUT_OF_MEMORY);
+            return;
+        }
+        *val = v;
+        if (v.type == TB_STRING) {
+            char *copy = (char *)malloc((unsigned)v.slen + 1);
+            if (copy) {
+                memcpy(copy, v.s, (unsigned)v.slen);
+                copy[v.slen] = '\0';
+            }
+            val->s = copy;
+        } else {
+            val->s = 0;
+        }
+        k->value = val;
+        k->type = makeType(v.type);
+        c->sym = k;
+    }
+}
+
+void Sema::defTypeStmt(Stmt *s)
+{
+    TypeBase t;
+    switch (s->kw) {
+    case KW_DEFINT: t = TB_INTEGER; break;
+    case KW_DEFLNG: t = TB_LONG; break;
+    case KW_DEFDBL: t = TB_DOUBLE; break;
+    case KW_DEFSTR: t = TB_STRING; break;
+    case KW_DEFCUR: t = TB_CURRENCY; break;
+    default:        t = TB_SINGLE; break;
+    }
+    for (Expr *l = s->list; l; l = l->next) {
+        int first = (int)l->ival, last = l->op;
+        for (int c = first; c <= last; ++c)
+            if (c >= 'A' && c <= 'Z')
+                defTypes_[c - 'A'] = (unsigned char)t;
+    }
+}
+
+/* SHARED in a procedure: the module variable, created if needed. */
+void Sema::sharedStmt(Stmt *s)
+{
+    if (!proc_)
+        return;
+    for (Expr *d = s->list; d && !err_; d = d->next) {
+        TypeRef t;
+        bool as;
+        if (!declType(d, t, as, false))
+            return;
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, d->name, (int)strlen(d->name));
+        SymKind kind = (d->flags & DF_ARRAY) ? SK_ARRAY : SK_VAR;
+        Symbol *g = findIn(*globals_, name, kind, true, 0, false);
+        if (!g)
+            g = findIn(*globals_, name, kind, false, t.base, false);
+        if (g && as && !sameType(g->type, t)) {
+            error(d, D_DUP_DEF);
+            return;
+        }
+        if (!g) {
+            g = globals_->add(name, kind);
+            if (!g) {
+                error(d, D_OUT_OF_MEMORY);
+                return;
+            }
+            g->type = t;
+            if (as)
+                g->flags |= SYF_AS;
+        }
+        if (findIn(*locals_, name, kind, true, 0, false) ||
+            findIn(*locals_, name, kind, false, g->type.base, false)) {
+            error(d, D_DUP_DEF);
+            return;
+        }
+        Symbol *l = locals_->add(name, kind);
+        if (!l) {
+            error(d, D_OUT_OF_MEMORY);
+            return;
+        }
+        l->type = g->type;
+        l->flags = (unsigned short)(SYF_ALIAS | (g->flags & SYF_AS));
+        l->target = g;
+        d->sym = g;
+    }
+}
+
+void Sema::staticStmt(Stmt *s)
+{
+    if (!proc_)
+        return;
+    for (Expr *d = s->list; d && !err_; d = d->next) {
+        TypeRef t;
+        bool as;
+        if (!declType(d, t, as, false))
+            return;
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, d->name, (int)strlen(d->name));
+        SymKind kind = (d->flags & DF_ARRAY) ? SK_ARRAY : SK_VAR;
+        if (findIn(*locals_, name, kind, true, 0, false) ||
+            findIn(*locals_, name, kind, false, t.base, false)) {
+            error(d, D_DUP_DEF);
+            return;
+        }
+        Symbol *l = locals_->add(name, kind);
+        if (!l) {
+            error(d, D_OUT_OF_MEMORY);
+            return;
+        }
+        l->type = t;
+        l->flags = (unsigned short)(SYF_STATIC | (as ? SYF_AS : 0));
+        d->sym = l;
+    }
+}
+
+void Sema::commonStmt(Stmt *s)
+{
+    for (Expr *d = s->list; d && !err_; d = d->next) {
+        TypeRef t;
+        bool as;
+        if (!declType(d, t, as, false))
+            return;
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, d->name, (int)strlen(d->name));
+        SymKind kind = (d->flags & DF_ARRAY) ? SK_ARRAY : SK_VAR;
+        Symbol *g = findIn(*globals_, name, kind, true, 0, false);
+        if (!g)
+            g = findIn(*globals_, name, kind, false, t.base, false);
+        if (!g) {
+            g = globals_->add(name, kind);
+            if (!g) {
+                error(d, D_OUT_OF_MEMORY);
+                return;
+            }
+            g->type = t;
+            if (as)
+                g->flags |= SYF_AS;
+        }
+        g->flags |= SYF_COMMON;
+        if (s->flags & SF_SHARED)
+            g->flags |= SYF_SHARED;
+        d->sym = g;
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* TYPE ... END TYPE                                                  */
+/* ---------------------------------------------------------------- */
+
+void Sema::typeStmt(Stmt *s)
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, s->name, (int)strlen(s->name));
+    recordSkip_ = false;
+    if (globals_->find(name, SK_RECORD)) {
+        error(s->line, s->col, D_DUP_DEF);
+        record_ = SymTable::create(name, SK_RECORD);   /* thrown away */
+        recordSkip_ = true;
+        return;
+    }
+    if (nrecords_ >= MAX_RECORDS) {
+        error(s->line, s->col, D_OUT_OF_MEMORY);
+        record_ = SymTable::create(name, SK_RECORD);
+        recordSkip_ = true;
+        return;
+    }
+    record_ = globals_->add(name, SK_RECORD);
+    if (!record_)
+        return;
+    record_->number = (unsigned short)++nrecords_;
+    record_->type = makeType(TB_RECORD, record_->number);
+    records_[nrecords_] = record_;
+}
+
+/* name AS type: STRING needs a length; a record type must exist. */
+void Sema::typeElement(Stmt *s)
+{
+    if (!record_ || recordSkip_)
+        return;
+    Expr *d = s->list;
+    if (!d)
+        return;
+    if (d->typeKw == KW_STRING && !d->b) {
+        error(d, D_ASTERISK_MISSING);
+        diag_.report(d->line, d->col, D_TYPE_SKIPPING);
+        recordSkip_ = true;
+        return;
+    }
+    TypeRef t;
+    bool as;
+    if (!declType(d, t, as, false)) {
+        if (d->typeName && !d->typeKw)
+            diag_.report(d->line, d->col, D_TYPE_SKIPPING);
+        recordSkip_ = true;
+        return;
+    }
+    if (t.base == TB_ANY || (t.base == TB_RECORD && t.arg == record_->number)) {
+        error(d, D_TYPE_NOT_DEF);
+        recordSkip_ = true;
+        return;
+    }
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, d->name, (int)strlen(d->name));
+    Symbol *last = 0;
+    for (Symbol *e = record_->elems; e; e = e->next) {
+        if (equalNames(e->name, name)) {
+            error(d, D_DUP_DEF);
+            return;
+        }
+        last = e;
+    }
+    Symbol *el = SymTable::create(name, SK_ELEMENT);
+    if (!el) {
+        error(d, D_OUT_OF_MEMORY);
+        return;
+    }
+    el->type = t;
+    el->number = (unsigned short)record_->size;
+    record_->size += typeSize(t);
+    ++record_->count;
+    if (last)
+        last->next = el;
+    else
+        record_->elems = el;
+}
+
+void Sema::endType()
+{
+    if (record_ && !record_->number)
+        SymTable::destroy(record_);         /* duplicate TYPE */
+    record_ = 0;
+    recordSkip_ = false;
+}
+
+/* ---------------------------------------------------------------- */
+/* Procedures                                                         */
+/* ---------------------------------------------------------------- */
+
+void Sema::declareStmt(Stmt *s)
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, s->name, (int)strlen(s->name));
+    SymKind kind = s->kw == KW_SUB ? SK_SUB : SK_FUNCTION;
+    TypeRef t = noType();
+    if (kind == SK_FUNCTION) {
+        TypeBase st = suffixType(s->suffix);
+        t = makeType(st != TB_NONE ? st : defType(name[0]));
+    }
+    unsigned count;
+    bool ok;
+    Param *p = params(s->list, count, ok);
+    if (!ok) {
+        free(p);
+        return;
+    }
+    Symbol *old = findProc(name);
+    if (old) {
+        if (old->kind != kind || !sameType(old->type, t)) {
+            free(p);
+            error(s->line, s->col, D_DUP_DEF);
+            return;
+        }
+        if ((s->flags & SF_PARAMS) && (old->flags & SYF_PARAMS))
+            sameParams(old, p, count, s->line, s->col);
+        if ((s->flags & SF_PARAMS) && !(old->flags & SYF_PARAMS)) {
+            old->params = p;
+            old->count = (unsigned short)count;
+            old->flags |= SYF_PARAMS;
+        } else {
+            free(p);
+        }
+        return;
+    }
+    Symbol *sym = globals_->add(name, kind);
+    if (!sym) {
+        free(p);
+        error(s->line, s->col, D_OUT_OF_MEMORY);
+        return;
+    }
+    sym->type = t;
+    sym->params = p;
+    sym->count = (unsigned short)count;
+    if (s->flags & SF_PARAMS)
+        sym->flags |= SYF_PARAMS;
+    if (s->flags & SF_CDECL)
+        sym->flags |= SYF_CDECL;
+}
+
+/*
+ * SUB / FUNCTION: the name must not be an array or variable already, nor
+ * a procedure already defined ("Function already defined", also for
+ * SUBs); a DECLARE must agree with it.
+ */
+void Sema::procStmt(Stmt *s)
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, s->name, (int)strlen(s->name));
+    SymKind kind = s->kind == S_SUB ? SK_SUB : SK_FUNCTION;
+    TypeRef t = noType();
+    if (kind == SK_FUNCTION) {
+        TypeBase st = suffixType(s->suffix);
+        t = makeType(st != TB_NONE ? st : defType(name[0]));
+    }
+
+    /*
+     * Enter the procedure whatever happens (the parser opened the block):
+     * after an error, a throw-away symbol keeps the local names local.
+     */
+    locals_->clear();
+    procId_ = ++nextProcId_;
+
+    unsigned count;
+    bool ok;
+    Param *p = params(s->list, count, ok);
+    Symbol *sym = findProc(name);
+    if (globals_->find(name, SK_ARRAY) || globals_->find(name, SK_VAR)) {
+        error(s->line, s->col, D_SUB_NAME_ILLEGAL);
+        sym = 0;
+    } else if (sym) {
+        if (sym->flags & SYF_DEFINED)
+            error(s->line, s->col, D_FN_ALREADY_DEF);
+        else if (sym->kind != kind || !sameType(sym->type, t))
+            error(s->line, s->col, D_DUP_DEF);
+        else if (ok && (sym->flags & SYF_PARAMS))
+            sameParams(sym, p, count, s->line, s->col);
+        if (err_)
+            sym = 0;
+    } else {
+        sym = globals_->add(name, kind);
+        if (sym)
+            sym->type = t;
+    }
+    if (!sym) {
+        sym = SymTable::create(name, kind);
+        if (!sym) {
+            free(p);
+            error(s->line, s->col, D_OUT_OF_MEMORY);
+            return;
+        }
+        sym->type = t;
+        dummy_ = sym;
+    }
+    free(sym->params);
+    sym->params = p;
+    sym->count = (unsigned short)count;
+    sym->flags |= SYF_DEFINED | SYF_PARAMS;
+    if (s->flags & SF_STATIC)
+        sym->flags |= SYF_STATIC;
+    proc_ = sym;
+    addParamLocals(s->list, p);
+}
+
+/* Parameters become local variables (arrays for A()). */
+void Sema::addParamLocals(Expr *list, const Param *p)
+{
+    unsigned i = 0;
+    for (Expr *d = list; d; d = d->next, ++i) {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, d->name, (int)strlen(d->name));
+        Symbol *l = locals_->add(name, (d->flags & DF_ARRAY) ? SK_ARRAY
+                                                             : SK_VAR);
+        if (!l) {
+            error(d, D_OUT_OF_MEMORY);
+            return;
+        }
+        l->flags = (unsigned short)(SYF_PARAM |
+                                    ((d->flags & DF_HAS_AS) ? SYF_AS : 0));
+        l->dims = (unsigned char)d->ival;
+        l->type = p ? p[i].type : makeType(TB_SINGLE);
+    }
+}
+
+/* DEF FNname: defined once, before its first use. */
+void Sema::defFnStmt(Stmt *s)
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, s->name, (int)strlen(s->name));
+    /* The default type comes from the letter after FN (DEFINT A: FNA%). */
+    TypeBase st = suffixType(s->suffix);
+    TypeRef t = makeType(st != TB_NONE ? st : defType(name[2]));
+
+    locals_->clear();
+    bool block = s->a == 0;
+    if (block)
+        procId_ = ++nextProcId_;
+
+    if (globals_->find(name, SK_DEFFN)) {
+        error(s->line, s->col, D_FN_ALREADY_DEF);
+        return;
+    }
+    unsigned count;
+    bool ok;
+    Param *p = params(s->list, count, ok);
+    if (!ok) {
+        free(p);
+        return;
+    }
+    Symbol *f = globals_->add(name, SK_DEFFN);
+    if (!f) {
+        free(p);
+        error(s->line, s->col, D_OUT_OF_MEMORY);
+        return;
+    }
+    f->type = t;
+    f->params = p;
+    f->count = (unsigned short)count;
+    f->flags |= SYF_DEFINED | SYF_PARAMS;
+    fn_ = f;
+    addParamLocals(s->list, p);
+    if (!block) {
+        TypeRef vt = value(s->a);
+        if (!err_ && !compatible(t, vt))
+            error(s->a, D_TYPE_MISMATCH);
+        fn_ = 0;
+        locals_->clear();
+    }
+}
+
+void Sema::endProc()
+{
+    if (dummy_) {
+        SymTable::destroy(dummy_);
+        dummy_ = 0;
+    }
+    locals_->clear();
+    proc_ = 0;
+    fn_ = 0;
+    procId_ = 0;
+}
+
+/* CALL name [(args)] or name args: an undeclared SUB is external. */
+void Sema::callStmt(Stmt *s)
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, s->name, (int)strlen(s->name));
+    Symbol *p = globals_->find(name, SK_SUB);
+    if (!p) {
+        if (globals_->find(name, SK_FUNCTION)) {
+            error(s->line, s->col, D_SYNTAX);
+            return;
+        }
+        p = globals_->add(name, SK_SUB);
+        if (!p) {
+            error(s->line, s->col, D_OUT_OF_MEMORY);
+            return;
+        }
+    }
+    callArgs(p, s->list, s->line, s->col);
+}
+
+void Sema::genericStmt(Stmt *s)
+{
+    if (s->kw == KW_OPTION)
+        return;
+    if (s->kw == KW_ERASE) {
+        for (Expr *a = s->list; a && !err_; a = a->next) {
+            Symbol *arr = 0;
+            if (a->kind == E_VAR) {
+                char name[NAME_SIZE];
+                upperName(name, sizeof name, a->name, (int)strlen(a->name));
+                arr = variable(name, a->suffix, SK_ARRAY, a, false);
+            }
+            if (!err_ && !arr)
+                error(a, D_ARRAY_NOT_DEF);
+            a->sym = arr;
+        }
+        return;
+    }
+    if (s->kw == KW_SWAP) {
+        Expr *a = s->list;
+        Expr *b = a ? a->next : 0;
+        TypeRef ta = lvalue(a, false);
+        TypeRef tb = lvalue(b, false);
+        if (!err_ && !sameType(ta, tb))
+            error(b, D_TYPE_MISMATCH);
+        return;
+    }
+    for (Expr *a = s->list; a && !err_; a = a->next)
+        if (a->kind != E_NONE)
+            value(a);
+}
+
+/* ---------------------------------------------------------------- */
+/* Labels                                                             */
+/* ---------------------------------------------------------------- */
+
+/*
+ * One namespace for the whole module (line 10 in a SUB and in the module
+ * is a Duplicate label), but a jump must stay in its procedure
+ * ("Subprogram error"). Line numbers compare by value (GOTO 010 goes to
+ * 10).
+ */
+static void labelKey(const char *name, char *out, int size)
+{
+    bool digits = *name != '\0';
+    for (const char *p = name; *p; ++p)
+        if (*p < '0' || *p > '9')
+            digits = false;
+    if (digits) {
+        while (name[0] == '0' && name[1] != '\0')
+            ++name;
+    }
+    upperName(out, size, name, (int)strlen(name));
+}
+
+void Sema::defineLabel(const char *label, int line, int col)
+{
+    char key[NAME_SIZE];
+    labelKey(label, key, sizeof key);
+    unsigned h = hashName(key) % LABEL_BUCKETS;
+    for (Label *l = labels_[h]; l; l = l->next) {
+        if (equalNames(l->name, key)) {
+            error(line, col, D_DUP_LABEL);
+            return;
+        }
+    }
+    unsigned len = (unsigned)strlen(key);
+    Label *l = (Label *)malloc(sizeof(Label) + len);
+    if (!l) {
+        error(line, col, D_OUT_OF_MEMORY);
+        return;
+    }
+    memcpy(l->name, key, len + 1);
+    l->proc = procId_;
+    l->next = labels_[h];
+    labels_[h] = l;
+
+    /* Resolve the pending references to it. */
+    bool wrong = false;
+    LabelRef **pp = &refs_[h];
+    while (*pp) {
+        LabelRef *r = *pp;
+        if (equalNames(r->name, key)) {
+            if (r->proc == procId_ || r->proc == ANY_PROC) {
+                *pp = r->next;
+                free(r);
+                continue;
+            }
+            wrong = true;
+        }
+        pp = &r->next;
+    }
+    if (wrong)
+        error(line, col, D_SUBPROGRAM_ERROR);
+}
+
+void Sema::referLabel(const char *label, int line, int col, bool anyProc)
+{
+    char key[NAME_SIZE];
+    labelKey(label, key, sizeof key);
+    unsigned h = hashName(key) % LABEL_BUCKETS;
+    for (Label *l = labels_[h]; l; l = l->next) {
+        if (equalNames(l->name, key)) {
+            if (l->proc != procId_ && !anyProc)
+                error(line, col, D_SUBPROGRAM_ERROR);
+            return;
+        }
+    }
+    unsigned len = (unsigned)strlen(key);
+    LabelRef *r = (LabelRef *)malloc(sizeof(LabelRef) + len);
+    if (!r) {
+        error(line, col, D_OUT_OF_MEMORY);
+        return;
+    }
+    memcpy(r->name, key, len + 1);
+    r->proc = anyProc ? ANY_PROC : procId_;
+    r->line = line;
+    r->col = col;
+    r->next = refs_[h];
+    refs_[h] = r;
+}
+
+/* Labels never defined, in source order. */
+void Sema::finish()
+{
+    for (;;) {
+        LabelRef **best = 0;
+        for (int b = 0; b < LABEL_BUCKETS; ++b) {
+            for (LabelRef **pp = &refs_[b]; *pp; pp = &(*pp)->next) {
+                LabelRef *r = *pp;
+                if (!best || r->line < (*best)->line ||
+                    (r->line == (*best)->line && r->col < (*best)->col))
+                    best = pp;
+            }
+        }
+        if (!best)
+            break;
+        LabelRef *r = *best;
+        *best = r->next;
+        diag_.report(r->line, r->col, D_LABEL_NOT_DEF, r->name);
+        free(r);
+    }
+}
+
+} // namespace b16

@@ -28,7 +28,8 @@ HOST_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=linux -i=$(WATCOM)/lh
 COMMON_SRC := src/common/cmdline.cpp src/common/path.cpp src/common/platform.cpp
 # Compiler sources except main.cpp (also linked into the unit tests).
 BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
-                src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/source.cpp
+                src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/sema.cpp \
+                src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp
 UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC)

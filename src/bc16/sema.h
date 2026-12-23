@@ -1,0 +1,173 @@
+/*
+ * BASIC-16 - semantic analysis.
+ *
+ * Like the parser, the analysis is one-pass and works one line at a time:
+ * analyze() takes the statements of a line (from Parser::parseLine) right
+ * after they are parsed, gives every expression its type (Expr::type) and
+ * its symbol (Expr::sym), and reports the errors of BC 7.1 (Type mismatch,
+ * Duplicate definition, Array not dimensioned...). The symbol table and the
+ * labels are kept from line to line; local names are freed at the end of
+ * each procedure.
+ *
+ * As in BC, a name means what the lines before it made of it: DEFxxx
+ * applies from where it is written on (also across procedures), and a
+ * FUNCTION that is neither declared nor defined yet is an array.
+ */
+#ifndef B16_SEMA_H
+#define B16_SEMA_H
+
+#include "ast.h"
+#include "diag.h"
+#include "symtab.h"
+
+namespace b16 {
+
+class Sema {
+public:
+    explicit Sema(Diag &diag);
+    ~Sema();
+
+    /* Analyzes the statements of one line. */
+    void analyze(Stmt *line);
+    /* End of the module: reports the labels that were never defined. */
+    void finish();
+
+    /* Module-level symbol (tests). */
+    Symbol *global(const char *name, SymKind kind) const;
+    /* Default type of names starting with letter (DEFxxx). */
+    TypeBase defType(char letter) const;
+    /* Record (TYPE) of a TB_RECORD type. */
+    Symbol *record(unsigned number) const;
+
+    /*
+     * Value of a constant expression: literals, CONST names and operators
+     * (BC accepts nothing else in CONST). Returns false, without message,
+     * if e is not constant.
+     */
+    bool constant(Expr *e, Value &v);
+
+private:
+    enum {
+        NAME_SIZE = 84,         /* dotted names: A.B.C */
+        MAX_RECORDS = 255,
+        MAX_SELECT = 32,
+        LABEL_BUCKETS = 64,
+        ANY_PROC = 0xFFFF       /* RESTORE: label of any procedure */
+    };
+
+    struct Label {
+        Label *next;
+        unsigned short proc;
+        char name[1];
+    };
+
+    struct LabelRef {
+        LabelRef *next;
+        unsigned short proc;
+        int line;
+        int col;
+        char name[1];
+    };
+
+    Sema(const Sema &);
+    Sema &operator=(const Sema &);
+
+    /* Diagnostics: one severe error per statement, as BC. */
+    void error(int line, int col, DiagCode code);
+    void error(const Expr *e, DiagCode code);
+    void warning(const Expr *e, DiagCode code);
+
+    /* Statements */
+    void statements(Stmt *s);
+    void statement(Stmt *s);
+    void assignment(Stmt *s);
+    void printStmt(Stmt *s);
+    void inputStmt(Stmt *s);
+    void forStmt(Stmt *s);
+    void selectStmt(Stmt *s);
+    void caseStmt(Stmt *s);
+    void dimStmt(Stmt *s);
+    void constStmt(Stmt *s);
+    void defTypeStmt(Stmt *s);
+    void sharedStmt(Stmt *s);
+    void staticStmt(Stmt *s);
+    void commonStmt(Stmt *s);
+    void typeStmt(Stmt *s);
+    void typeElement(Stmt *s);
+    void endType();
+    void declareStmt(Stmt *s);
+    void procStmt(Stmt *s);
+    void defFnStmt(Stmt *s);
+    void callStmt(Stmt *s);
+    void genericStmt(Stmt *s);
+    void endProc();
+
+    /* Expressions */
+    TypeRef operand(Expr *e);
+    TypeRef value(Expr *e);
+    TypeRef numeric(Expr *e);
+    TypeRef stringValue(Expr *e);
+    void condition(Expr *e);
+    TypeRef variableRef(Expr *e, bool index);
+    TypeRef fieldRef(Expr *e);
+    TypeRef dottedRef(Expr *e, const char *name);
+    TypeRef elementPath(Expr *e, Symbol *var, char *path, bool index);
+    Symbol *findElement(Symbol *rec, const char *name) const;
+    TypeRef walkPath(Expr *e, TypeRef t, char *path, unsigned &offset);
+    void addParamLocals(Expr *list, const Param *p);
+    TypeRef arrayElement(Expr *e, const char *name);
+    TypeRef unary(Expr *e);
+    TypeRef binaryOp(Expr *e);
+    TypeRef builtin(Expr *e);
+    TypeRef fnCall(Expr *e, const char *name);
+    TypeRef lvalue(Expr *e, bool simpleOnly);
+    void callArgs(Symbol *proc, Expr *args, int line, int col);
+    void subscripts(Expr *args);
+    bool literal(Expr *e, Value &v);
+    bool fold(Expr *e, Value &v);
+    void checkAssign(TypeRef to, Expr *from, TypeRef ft);
+
+    /* Symbols */
+    Symbol *findIn(const SymTable &t, const char *name, SymKind kind,
+                   bool asOnly, int type, bool sharedOnly) const;
+    Symbol *lookup(const char *name, SymKind kind, bool asOnly, int type) const;
+    Symbol *variable(const char *name, char suffix, SymKind kind,
+                     const Expr *at, bool create);
+    Symbol *findConst(const char *name) const;
+    Symbol *findProc(const char *name) const;
+    SymTable &scope() { return proc_ ? *locals_ : *globals_; }
+    bool declType(Expr *d, TypeRef &t, bool &as, bool param);
+    Param *params(Expr *list, unsigned &count, bool &ok);
+    bool sameParams(Symbol *proc, const Param *p, unsigned count,
+                    int line, int col);
+    unsigned typeSize(TypeRef t) const;
+
+    /* Labels */
+    void defineLabel(const char *name, int line, int col);
+    void referLabel(const char *name, int line, int col, bool anyProc);
+
+    Diag &diag_;
+    SymTable *globals_;
+    SymTable *locals_;
+    Symbol *proc_;              /* SUB or FUNCTION being analyzed */
+    Symbol *fn_;                /* DEF FN being analyzed */
+    Symbol *dummy_;             /* procedure in error, not in a table */
+    unsigned short procId_;     /* for labels: 0 = module level */
+    unsigned short nextProcId_;
+    unsigned char defTypes_[26];
+    bool dynamic_;              /* $DYNAMIC */
+    bool err_;                  /* severe error in this statement */
+    bool lhsField_;             /* analyzing the left side of = */
+    Symbol *record_;            /* TYPE being declared */
+    bool recordSkip_;
+    unsigned nrecords_;
+    Symbol *records_[MAX_RECORDS + 1];
+    TypeRef selects_[MAX_SELECT];
+    int nselect_;
+    Label *labels_[LABEL_BUCKETS];
+    LabelRef *refs_[LABEL_BUCKETS];
+};
+
+} // namespace b16
+
+#endif

@@ -16,8 +16,11 @@
 
 #include "keywords.h"
 #include "lexer.h"
+#include "types.h"
 
 namespace b16 {
+
+struct Symbol;
 
 /*
  * Bump allocator over a fixed buffer, reset for each line. The buffer comes
@@ -69,6 +72,13 @@ enum ExprKind {
     E_LETTERS     /* DEFxxx range: ival = first letter, op = last */
 };
 
+/*
+ * Set by semantic analysis on an E_VAR whose dotted name is a path into a
+ * record variable (V.A.X): sym = the variable, ival = byte offset of the
+ * element, type = its type.
+ */
+enum { EF_ELEMENT = 0x40 };
+
 /* E_DECL flags */
 enum {
     DF_ARRAY = 1,     /* name() in parameter lists */
@@ -101,6 +111,9 @@ struct Expr {
     Expr *b;
     Expr *args;
     Expr *next;           /* next item of a list */
+    /* Set by semantic analysis */
+    TypeRef type;
+    struct Symbol *sym;   /* variable, array, constant, procedure */
 };
 
 /* ---------------------------------------------------------------- */

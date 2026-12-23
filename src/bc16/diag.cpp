@@ -58,13 +58,36 @@ static const DiagInfo infos[D_COUNT] = {
     { DL_SEVERE, "Statement not supported yet by BASIC-16" },
     { DL_SEVERE, "$INCLUDE-file access error" },
     { DL_SEVERE, "Too many nested $INCLUDE files" },
+    { DL_SEVERE, "Type mismatch" },
+    { DL_WARNING, "Array not dimensioned" },
+    { DL_SEVERE, "Array already dimensioned" },
+    { DL_SEVERE, "Array not defined" },
+    { DL_SEVERE, "Wrong number of dimensions" },
+    { DL_SEVERE, "Duplicate definition" },
+    { DL_SEVERE, "Duplicate label" },
+    { DL_SEVERE, "Label not defined" },
+    { DL_SEVERE, "Argument-count mismatch" },
+    { DL_SEVERE, "Parameter type mismatch" },
+    { DL_SEVERE, "Function not defined" },
+    { DL_SEVERE, "Function already defined" },
+    { DL_SEVERE, "TYPE not defined" },
+    { DL_SEVERE, "Element not defined" },
+    { DL_SEVERE, "Typed variable not allowed in expression" },
+    { DL_SEVERE, "Math overflow" },
+    { DL_SEVERE, "Division by zero" },
+    { DL_SEVERE, "Integer between 1 and 32767 required" },
+    { DL_SEVERE, "Asterisk missing" },
+    { DL_SEVERE, "Simple or array variable expected" },
+    { DL_SEVERE, "Only simple variables allowed" },
+    { DL_SEVERE, "String variable required" },
+    { DL_SEVERE, "String expression required" },
 };
 
 Diag::Diag() : file_(0), echo_(true), severe_(0), warnings_(0), kept_(0)
 {
 }
 
-void Diag::report(int line, int col, DiagCode code)
+void Diag::report(int line, int col, DiagCode code, const char *detail)
 {
     if (level(code) == DL_SEVERE)
         ++severe_;
@@ -77,8 +100,9 @@ void Diag::report(int line, int col, DiagCode code)
         ++kept_;
     }
     if (echo_)
-        printf("%s(%d,%d) : %s : %s\n", file_ ? file_ : "", line, col,
-               level(code) == DL_SEVERE ? "error" : "warning", text(code));
+        printf("%s(%d,%d) : %s : %s%s%s\n", file_ ? file_ : "", line, col,
+               level(code) == DL_SEVERE ? "error" : "warning", text(code),
+               detail ? ": " : "", detail ? detail : "");
 }
 
 const char *Diag::text(DiagCode code)

@@ -12,6 +12,7 @@
 #include "../common/platform.h"
 #include "../common/version.h"
 #include "parser.h"
+#include "sema.h"
 
 using namespace b16;
 
@@ -143,16 +144,20 @@ int main(int argc, char **argv)
     /* On the heap: the 16-bit stack is small (see the Makefile). */
     Lexer *lexer = new Lexer(src, diag);
     Parser *parser = new Parser(*lexer, diag);
+    Sema *sema = new Sema(diag);
     FileIncludes includes;
     parser->setIncludeHandler(&includes);
     static char text[1024];
     Stmt *line;
     while (parser->parseLine(&line)) {
+        sema->analyze(line);
         if (dump && line) {
             dumpStmts(line, text, sizeof text);
             printf("%d: %s\n", line->line, text);
         }
     }
+    sema->finish();
+    delete sema;
     delete parser;
     delete lexer;
     fclose(f);

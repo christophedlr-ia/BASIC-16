@@ -60,6 +60,30 @@ enum DiagCode {
     D_NOT_SUPPORTED,
     D_INCLUDE_ACCESS,
     D_INCLUDE_NESTING,
+    /* Semantic analysis */
+    D_TYPE_MISMATCH,
+    D_ARRAY_NOT_DIM,
+    D_ARRAY_ALREADY_DIM,
+    D_ARRAY_NOT_DEF,
+    D_WRONG_DIMS,
+    D_DUP_DEF,
+    D_DUP_LABEL,
+    D_LABEL_NOT_DEF,
+    D_ARG_COUNT,
+    D_PARAM_TYPE,
+    D_FN_NOT_DEF,
+    D_FN_ALREADY_DEF,
+    D_TYPE_NOT_DEF,
+    D_ELEM_NOT_DEF,
+    D_TYPED_VAR,
+    D_MATH_OVERFLOW,
+    D_DIV_ZERO,
+    D_INT_RANGE,
+    D_ASTERISK_MISSING,
+    D_SIMPLE_OR_ARRAY,
+    D_ONLY_SIMPLE,
+    D_STRING_VAR_REQUIRED,
+    D_STRING_EXPR_REQUIRED,
     D_COUNT
 };
 
@@ -83,7 +107,8 @@ public:
     /* When false, messages are only counted and recorded (unit tests). */
     void setEcho(bool echo) { echo_ = echo; }
 
-    void report(int line, int col, DiagCode code);
+    /* detail, if given, is printed after the text: "Label not defined: 10". */
+    void report(int line, int col, DiagCode code, const char *detail = 0);
 
     int severeCount() const { return severe_; }
     int warningCount() const { return warnings_; }
