@@ -1,0 +1,11 @@
+BASIC-16 Compiler Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+Usage: BC16 [switches] source [,[object] [,[listing]]] [;]
+
+  source   BASIC source file (default extension .BAS)
+  object   object file to write (default: source name, .OBJ)
+  listing  listing file (not supported yet)
+
+Switches:
+  /?       show this help

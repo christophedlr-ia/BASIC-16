@@ -1,0 +1,6 @@
+BASIC-16 Compiler Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+Source: PROG.BAS
+Object: PROG.OBJ
+BC16 : fatal error : compilation is not implemented yet

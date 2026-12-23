@@ -1,0 +1,12 @@
+BASIC-16 Linker Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+Usage: LINK16 [switches] objs [,[exe] [,[map] [,[libs]]]] [;]
+
+  objs  object files, separated by spaces or '+' (default .OBJ)
+  exe   executable to write (default: first object name, .EXE)
+  map   map file (not supported yet)
+  libs  libraries to search (default extension .LIB)
+
+Switches:
+  /?    show this help

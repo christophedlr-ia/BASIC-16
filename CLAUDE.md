@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Early stage: no source code, build system or tests exist yet. When they are added, update the **Commands** section below (build, test, single test, DOSBox run).
+Phase 0 (skeleton) is done: build system, command-line parsing shared by both tools, unit tests and DOSBox tests. BC16 and LINK16 parse their arguments but do not compile/link yet (they exit with code 2).
 
 ## Goal
 
@@ -33,4 +33,19 @@ The GitHub wiki (`https://github.com/christophedlr-ia/BASIC-16.wiki.git`, writte
 
 ## Commands
 
-None yet.
+GNU make drives Open Watcom (the Makefile sets `WATCOM`, `PATH`, `INCLUDE`):
+
+- `make` — build both targets: `build/dos/{BC16,LINK16,UNITTEST}.EXE` (16-bit, large model) and `build/host/{bc16,link16,unittest}` (Linux, 32-bit ELF)
+- `make test` — host unit tests; `build/host/unittest <name>` runs one test (name given to `TEST(name)`)
+- `make dostest` — runs `UNITTEST.EXE` and every `tests/dos/cases/*.cmd` in headless DOSBox; `tests/dos/run.sh build/dos <case>` runs one case; `B16_KEEP=1` keeps the work dir in `/tmp/b16dos.*`
+- `make check` — both
+
+## Code layout and conventions
+
+- `src/common/` — code shared by both tools (`platform.*` isolates DOS/Unix differences; `cmdline.*` parses the Microsoft `BC`/`LINK` syntax: comma fields, `+`/space items, `/` or `-` switches, `;`)
+- `src/bc16/`, `src/link16/` — tool drivers
+- `tests/unit/` — tiny self-registering framework (`test.h`); new `t_*.cpp` files are picked up by the Makefile automatically
+- `tests/dos/cases/NAME.cmd|.out|.rc` — one DOS command line, its expected stdout, its expected exit code (0–9)
+- Source and case file names must stay **8.3-compatible** (they are used under DOS).
+- Code is compiled with `-w4 -we` (warnings are errors). No heap-hungry STL; prefer fixed-size buffers. Avoid names that clash with POSIX headers on the host build (e.g. `NAME_MAX`).
+- DOSBox quirks handled in `run.sh`: it does not return exit codes (captured via `IF ERRORLEVEL` + `GOTO`, since a redirection on an `IF` line truncates the file even when false), it upper-cases file names and command lines, and `0>` is parsed as a handle redirection.
