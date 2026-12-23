@@ -1,10 +1,4 @@
 BASIC-16 Linker Version 0.0.1
 Copyright (c) 2026 BASIC-16 contributors (MIT License)
 
-Object: A.OBJ
-Object: B.OBJ
-Object: C.OBJ
-Executable: A.EXE
-Library: QBX.LIB
-Library: MY.LIB
-LINK16 : fatal error : linking is not implemented yet
+LINK16 : fatal error L1093: A.obj : object not found

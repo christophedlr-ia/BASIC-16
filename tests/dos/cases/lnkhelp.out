@@ -5,8 +5,16 @@ Usage: LINK16 [switches] objs [,[exe] [,[map] [,[libs]]]] [;]
 
   objs  object files, separated by spaces or '+' (default .OBJ)
   exe   executable to write (default: first object name, .EXE)
-  map   map file (not supported yet)
-  libs  libraries to search (default extension .LIB)
+  map   map file (default: none; NUL for none)
+  libs  libraries to search (default extension .LIB; also the
+        LIB environment variable and the objects' default
+        libraries)
 
-Switches:
-  /?    show this help
+Switches (may be abbreviated as in MS LINK):
+  /MAP          write a map file (exe name, .MAP)
+  /NOD          ignore the default libraries named in objects
+  /NOI          names are case-sensitive
+  /DOSSEG       DOS segment order (also set by an object)
+  /STACK:n      stack size in bytes
+  /NOLOGO       no banner
+  /?            show this help

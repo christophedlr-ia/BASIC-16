@@ -46,6 +46,14 @@ else
     fail "wlink"; cat "$work/wlink.log"
 fi
 
+# LINK16 (host build) on the same objects.
+if [ -x "$host/link16" ] &&
+   (cd "$work" && "$host/link16" -NOLOGO "HELLO+B16PUT,HELLOL.EXE,NUL,;" > link16.log 2>&1); then
+    pass "link16"
+else
+    fail "link16"; cat "$work/link16.log" 2>/dev/null || true
+fi
+
 # OmfReader on Open Watcom output (a real compiler's object).
 printf 'int f(int x) { return x * 2; }\nint g;\n' > "$work/wc.c"
 if (cd "$work" && wcc -zq -ml -fo=WC.OBJ wc.c) &&
@@ -58,6 +66,7 @@ fi
 {
     printf '@ECHO OFF\r\n'
     printf 'HELLOW > OUTW.TXT\r\n'
+    printf 'HELLOL > OUTL.TXT\r\n'
     if [ -d "$qbx/BINB" ]; then
         printf 'SET PATH=D:\\BINB\r\n'
         printf 'LINK /NOLOGO HELLO+B16PUT,HELLOQ.EXE,NUL,; > LINK.LOG\r\n'
@@ -82,6 +91,7 @@ check_out() {
     fi
 }
 check_out "run (wlink)" OUTW.TXT
+check_out "run (LINK16)" OUTL.TXT
 if [ -d "$qbx/BINB" ]; then
     check_out "run (QBX LINK)" OUTQ.TXT
     if [ -f "$work/BCT.OBJ" ] && "$host/omftool" dump "$work/BCT.OBJ" > "$work/bct.rd"; then

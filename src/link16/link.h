@@ -1,0 +1,233 @@
+/*
+ * LINK16 - BASIC-16 linker: OMF objects and libraries to an MZ .EXE.
+ *
+ * Two passes, so that the program is never held in memory (the linker
+ * runs under DOS):
+ *
+ *   1. the objects, then the library modules that define what is still
+ *      undefined, are read: segments (combined by name and class),
+ *      groups, public and external symbols, the extent of initialized
+ *      data and the number of fixups that may need a relocation;
+ *   2. the segments are laid out (DOSSEG order when asked) and each module
+ *      is read again: its data, with its fixups applied, is written to its
+ *      place in the .EXE, and the relocations to the header.
+ *
+ * See the wiki page "Linker".
+ */
+#ifndef B16_LINK_H
+#define B16_LINK_H
+
+#include <stdio.h>
+
+#include "../common/omf.h"
+
+namespace b16 {
+
+enum { LINK_NAME_MAX = 128 };
+
+/* Library dictionary hashes of a name (MS LIB / wlib): starting block and
+   its step (modulo nblocks), starting bucket and its step (modulo 37) */
+struct LibHash {
+    unsigned block, blockStep, bucket, bucketStep;
+};
+void libHash(const char *name, unsigned len, unsigned nblocks, LibHash &h);
+
+/* Size of the LIDATA block at p[i] (advances i); false if malformed */
+bool lidataBlockSize(const unsigned char *p, unsigned len, bool is32,
+                     unsigned &i, unsigned long &size, int depth);
+
+struct Group;
+
+struct Segment {
+    Segment *next;              /* in order of first appearance */
+    const char *name;
+    const char *cls;
+    unsigned char align;        /* OMF_ALIGN_... (the strictest one) */
+    unsigned char combine;      /* OMF_COMB_... */
+    Group *group;
+    unsigned long size;
+    unsigned long addr;         /* in the image */
+    unsigned long initEnd;      /* end of the initialized bytes */
+    unsigned classOrder;        /* order of first appearance of its class */
+    Segment *ordered;           /* next in the final order */
+};
+
+struct Group {
+    Group *next;
+    const char *name;
+    unsigned long frame;        /* paragraph of its lowest segment */
+    bool placed;
+};
+
+/* A module's part of a segment */
+struct Contrib {
+    Segment *seg;
+    unsigned long off;
+};
+
+enum SymKind {
+    SYM_UNDEF,
+    SYM_PUBLIC,                 /* seg + off, group or 0 */
+    SYM_ABS                     /* frame:off */
+};
+
+struct Symbol {
+    Symbol *next;               /* hash chain */
+    Symbol *nextUndef;          /* list of references, in order */
+    const char *name;
+    unsigned module;            /* 0, or the module of a local symbol */
+    unsigned char kind;
+    unsigned char strong;       /* referenced by a (non-weak) EXTDEF */
+    Segment *seg;
+    Group *group;
+    unsigned long off;
+    unsigned frame;             /* SYM_ABS */
+    Symbol *weakDefault;        /* COMENT A8h: used when left undefined */
+    unsigned refModule;         /* first module that referred to it */
+    unsigned long triedLibs;    /* libraries (bit = index) without it */
+};
+
+struct Module {
+    Module *next;
+    const char *path;           /* object or library file */
+    const char *shown;          /* in messages: "A.obj", "X.LIB" */
+    long pos;                   /* of the module in it */
+    const char *name;           /* THEADR */
+    unsigned id;                /* 1, 2... */
+    unsigned firstContrib;
+    unsigned ncontrib;
+};
+
+/* An OMF library: page size and dictionary (MS LIB / wlib format) */
+struct Library {
+    Library *next;
+    const char *path;
+    unsigned pageSize;
+    unsigned long dictPos;
+    unsigned dictBlocks;
+    unsigned index;             /* 0, 1... */
+};
+
+class Linker {
+public:
+    Linker();
+    ~Linker();
+
+    /* options */
+    bool ignoreCase;            /* default, as MS LINK; /NOI clears it */
+    bool noDefaultLibs;         /* /NOD */
+    bool dosseg;                /* /DOSSEG (also a COMENT 9Eh) */
+    long stackSize;             /* /STACK:n, -1 if not given */
+
+    bool addObject(const char *path);
+    bool addLibrary(const char *path, bool fromObject);
+    /* pass 1 for the objects given, then the libraries */
+    bool load();
+    bool layout();
+    bool writeExe(const char *path);
+    bool writeMap(const char *path);
+
+    int errors() const { return errors_; }
+
+private:
+    Linker(const Linker &);
+    Linker &operator=(const Linker &);
+
+    /* memory */
+    void *alloc(unsigned n);
+    const char *intern(const char *s);
+
+    /* symbols */
+    unsigned hash(const char *s) const;
+    bool sameName(const char *a, const char *b) const;
+    Symbol *lookup(const char *name, unsigned module, bool create);
+    void reference(Symbol *s, unsigned module);
+
+    Segment *findSegment(const char *name, const char *cls, int combine);
+    Group *findGroup(const char *name);
+
+    /* modules */
+    Module *newModule(const char *path, long pos);
+    bool readModule(Module *m, bool pass2);
+    bool libraryLookup(Library *lib, const char *name, long &pos);
+    bool searchLibraries();
+    bool findFile(const char *name, const char *ext, char *out);
+
+    /* pass 2 */
+    bool flushData();
+    bool applyFixup(const OmfFixup &f, unsigned at);
+    bool target(const OmfFixup &f, unsigned long &linear,
+                unsigned long &frame, bool &absolute);
+    unsigned long segFrame(const Segment *s) const { return s->addr >> 4; }
+    bool symAddr(const Symbol *s, unsigned long &linear,
+                 unsigned long &frame, bool &absolute);
+    bool writeAt(unsigned long imageOff, const unsigned char *p, unsigned n);
+    /* one LIDATA block of p[0..len) at p[i]: written at 'at'; both
+       advance */
+    bool lidata(const unsigned char *p, unsigned len, bool is32,
+                unsigned &i, unsigned long &at, int depth);
+
+    void error(const Module *m, const char *fmt, const char *arg = 0);
+
+    int errors_;
+    /* pool */
+    char *pool_;
+    unsigned poolLeft_;
+
+    Symbol **table_;
+    Symbol *undefFirst_, *undefLast_;
+    Segment *segs_, *segsLast_;
+    unsigned nsegs_;
+    unsigned nclasses_;
+    const char *classes_[64];
+    Group *groups_;
+    Module *modules_, *modulesLast_;
+    unsigned nmodules_;
+    Library *libs_, *libsLast_;
+    Contrib *contribs_;
+    unsigned ncontribs_, capContribs_;
+    unsigned long maxRelocs_;
+    unsigned long *relocs_;     /* pass 2: seg << 16 | off */
+
+    /* per-module state (pass 1 and 2) */
+    Module *cur_;
+    enum { MAX_LNAMES = 512, MAX_LOCAL = 1024, NAMEBUF = 8192 };
+    char *nameBuf_;
+    unsigned nameUsed_;
+    const char **lnames_;
+    unsigned nlnames_;
+    unsigned nsegdefs_;
+    Group **lgroups_;
+    unsigned nlgroups_;
+    Symbol **lexterns_;
+    unsigned char *lweak_;
+    unsigned nlexterns_;
+
+    /* start address (MODEND of the main module) */
+    bool hasStart_;
+    Contrib startContrib_;
+    Symbol *startSym_;
+    unsigned long startDisp_;
+    Group *startGroup_;
+
+    /* layout results */
+    Segment *order_;
+    Segment *stackSeg_;
+    unsigned long imageEnd_;    /* end of initialized data */
+    unsigned long total_;       /* end of all segments */
+    unsigned long csip_, sssp_;
+
+    /* pass 2 */
+    FILE *out_;
+    unsigned long headerSize_;
+    unsigned long nrelocs_;
+    unsigned char *data_;       /* the last LEDATA */
+    unsigned dataLen_;
+    Contrib dataContrib_;
+    unsigned long dataOff_;
+    bool dataPending_;
+};
+
+} // namespace b16
+
+#endif

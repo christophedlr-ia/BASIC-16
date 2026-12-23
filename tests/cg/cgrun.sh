@@ -3,26 +3,29 @@
 # QBX LINK and runtime library (ref/QBX/LIB) in DOSBox, runs the programs
 # and prints their output.
 #
-#   tests/cg/cgrun.sh [-k] [-r] FILE.BAS...
+#   tests/cg/cgrun.sh [-k] [-r] [-l] FILE.BAS...
 #
 # For each file: "=== NAME" then the program's output (or the BC16 / LINK
 # messages). FILE.in, if present, is the program's standard input, and
 # FILE.opt holds BC16 switches (e.g. -X). A program that opens a file
 # FOR ISAM runs with the PROISAMD TSR loaded. -k keeps the work directory
 # and prints its path. -r links with the BASIC-16 runtime
-# (build/rt/B16RT.LIB, or $B16RT) instead of QBX's.
+# (build/rt/B16RT.LIB, or $B16RT) instead of QBX's. -l links with LINK16
+# (build/dos/LINK16.EXE) instead of the QBX LINK.
 set -eu
 
 keep=0
 ownrt=0
+linker=LINK
 while :; do
     case "${1:-}" in
     -k) keep=1; shift ;;
     -r) ownrt=1; shift ;;
+    -l) linker=LINK16; shift ;;
     *) break ;;
     esac
 done
-[ $# -ge 1 ] || { echo "usage: $0 [-k] [-r] FILE.BAS..." >&2; exit 2; }
+[ $# -ge 1 ] || { echo "usage: $0 [-k] [-r] [-l] FILE.BAS..." >&2; exit 2; }
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 qbx=$root/ref/QBX
@@ -32,6 +35,7 @@ bc16=${BC16:-$root/build/host/bc16}
 work=$(mktemp -d "${TMPDIR:-/tmp}/b16cg.XXXXXX")
 [ $keep = 1 ] || trap 'rm -rf "$work"' EXIT
 
+[ $linker = LINK16 ] && cp "$root/build/dos/LINK16.EXE" "$work/"
 if [ $ownrt = 1 ]; then
     cp "${B16RT:-$root/build/rt/B16RT.LIB}" "$work/B16RT.LIB"
 fi
@@ -58,9 +62,9 @@ for src in "$@"; do
     fi
     {
         if [ $ownrt = 1 ]; then
-            printf 'LINK /NOLOGO /NOD %s,,NUL,B16RT; > %s.LNK\r\n' "$name" "$name"
+            printf '%s /NOLOGO /NOD %s,,NUL,B16RT; > %s.LNK\r\n' "$linker" "$name" "$name"
         else
-            printf 'LINK /NOLOGO %s,,NUL,; > %s.LNK\r\n' "$name" "$name"
+            printf '%s /NOLOGO %s,,NUL,; > %s.LNK\r\n' "$linker" "$name" "$name"
         fi
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
         isam=0

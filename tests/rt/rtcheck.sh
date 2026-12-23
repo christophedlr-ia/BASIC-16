@@ -7,12 +7,16 @@
 # used as by tests/cg/cgcheck.sh (a BC module is compiled by the real BC
 # and linked with the BASIC-16 runtime too).
 #
-#   tests/rt/rtcheck.sh [HOSTDIR [RTLIB]]
+# With B16_LINK16=1 the programs are linked by LINK16.EXE (DOSDIR) instead
+# of the QBX LINK, and the host LINK16 must write identical executables.
+#
+#   tests/rt/rtcheck.sh [HOSTDIR [RTLIB [DOSDIR]]]
 set -eu
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 host=$(cd "${1:-$root/build/host}" && pwd)
 rtlib=${2:-$root/build/rt/B16RT.LIB}
+dos=$(cd "${3:-$root/build/dos}" && pwd)
 qbx=$root/ref/QBX
 [ -d "$qbx/BINB" ] || { echo "QBX not found in $qbx" >&2; exit 2; }
 [ -f "$rtlib" ] || { echo "runtime not found: $rtlib" >&2; exit 2; }
@@ -21,6 +25,16 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/b16rtc.XXXXXX")
 [ "${B16_KEEP:-0}" = 1 ] && echo "work directory: $work" || \
     trap 'rm -rf "$work"' EXIT
 cp "$rtlib" "$work/B16RT.LIB"
+
+# B16_LINK16=1: link with LINK16.EXE (DOS build) instead of the QBX LINK;
+# the host build of LINK16 must then write the same executables.
+linker=LINK
+link16=${B16_LINK16:-0}
+if [ "$link16" = 1 ]; then
+    linker='E:\LINK16'
+    mkdir -p "$work/HOST"
+fi
+objsof() { eval "echo \$objs_$1"; }
 
 fail=0
 names=
@@ -52,6 +66,7 @@ for name in $(sed 's/#.*//' "$root/tests/rt/LIST"); do
         qbc="BC /O $name.QBP,QBMAIN.OBJ; > $name.BCQ"
         objs="QBMAIN+$name"
     fi
+    eval "objs_$name=\$objs"
     if ! (cd "$work" && "$host/bc16" $opts "$name.BAS" > "$name.BC" 2>&1); then
         echo "FAIL $name: BC16 errors"
         tr -d '\r' < "$work/$name.BC"
@@ -60,7 +75,7 @@ for name in $(sed 's/#.*//' "$root/tests/rt/LIST"); do
     fi
     {
         [ -n "$qbc" ] && printf '%s\r\n' "$qbc"
-        printf 'LINK /NOLOGO /NOD %s,%s,NUL,B16RT; > %s.LNK\r\n' "$objs" "$name" "$name"
+        printf '%s /NOLOGO /NOD %s,%s,NUL,B16RT; > %s.LNK\r\n' "$linker" "$objs" "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
         printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
         printf ':N%s\r\n' "$name"
@@ -70,7 +85,7 @@ printf 'EXIT\r\n' >> "$work/RUN.BAT"
 
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 600 \
     dosbox -conf "$root/tests/dos/dosbox.conf" \
-    -c "mount c \"$work\"" -c "mount d \"$qbx\"" \
+    -c "mount c \"$work\"" -c "mount d \"$qbx\"" -c "mount e \"$dos\"" \
     -c "c:" -c "RUN.BAT" > "$work/dosbox.log" 2>&1 || true
 
 pass=0
@@ -84,6 +99,12 @@ for name in $names; do
     elif ! tr -d '\r' < "$work/$name.OUT" | cmp -s - "$root/tests/cg/$name.out"; then
         echo "FAIL $name: output differs from BC 7.1"
         tr -d '\r' < "$work/$name.OUT" | diff "$root/tests/cg/$name.out" - || true
+        fail=1
+    elif [ "$link16" = 1 ] &&
+         ! (cd "$work" && "$host/link16" -NOLOGO -NOD "$(objsof $name),HOST/$name.EXE,NUL,B16RT;" > HOST/$name.LNK 2>&1 &&
+            cmp -s "$name.EXE" "HOST/$name.EXE"); then
+        echo "FAIL $name: the host LINK16 wrote a different executable"
+        cat "$work/HOST/$name.LNK"
         fail=1
     else
         pass=$((pass + 1))

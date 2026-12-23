@@ -9,8 +9,10 @@
 #   make samples    parse the QBX sample sources (needs ref/QBX)
 #   make omfcheck   check OMF output with real linkers in DOSBox
 #   make cgcheck    compile, link (QBX runtime) and run tests/cg programs
-#   make rtcheck    the same with the BASIC-16 runtime (tests/rt/LIST)
-#   make check      test + dostest + omfcheck + cgcheck + rtcheck
+#   make rtcheck    the same with the BASIC-16 runtime (tests/rt/LIST),
+#                   linked by LINK16
+#   make linkcheck  cgcheck linked by LINK16 instead of the QBX LINK
+#   make check      test + dostest + omfcheck + cgcheck + rtcheck + linkcheck
 #   make clean
 
 WATCOM ?= /opt/owatcom
@@ -38,16 +40,18 @@ BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp \
                 src/bc16/codegen.cpp src/bc16/x86.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
-LINK16_SRC := src/link16/main.cpp
+LINK16_SRC := src/link16/main.cpp src/link16/link.cpp src/link16/link2.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp
-UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC)
+UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC) \
+              src/link16/link.cpp src/link16/link2.cpp
 
 objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 
 DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
-.PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck check clean
+.PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck linkcheck \
+        check clean
 
 all: dos host rt
 
@@ -124,16 +128,19 @@ samples: $(HOSTDIR)/bc16
 	tests/qbx/samples.sh $(HOSTDIR)/bc16
 
 # OMF objects against dmpobj, wlink, QBX LINK (if ref/QBX) and DOSBox.
-omfcheck: $(HOSTDIR)/omftool
+omfcheck: $(HOSTDIR)/omftool $(HOSTDIR)/link16
 	tests/omf/omfcheck.sh $(HOSTDIR)
 
 cgcheck: $(HOSTDIR)/bc16 $(DOSDIR)/BC16.EXE
 	tests/cg/cgcheck.sh $(HOSTDIR) $(DOSDIR)
 
-rtcheck: $(HOSTDIR)/bc16 $(RTDIR)/B16RT.LIB
-	tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB
+rtcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/LINK16.EXE $(RTDIR)/B16RT.LIB
+	B16_LINK16=1 tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
-check: test dostest omfcheck cgcheck rtcheck
+linkcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE
+	B16_LINK16=1 tests/cg/cgcheck.sh $(HOSTDIR) $(DOSDIR)
+
+check: test dostest omfcheck cgcheck rtcheck linkcheck
 
 clean:
 	rm -rf build
