@@ -7,6 +7,7 @@
 #include "codegen.h"
 
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 
 #include "../common/version.h"
@@ -33,9 +34,11 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
       procStatic_(false), frame_(0), frameSite_(0), procExit_(0),
       procAfter_(0), paramBytes_(0), nfree_(0), nerase_(0), fn_(0),
       fnExit_(0), fnAfter_(0), arrays_(0), optionBase_(0), dsSize_(0),
-      commonSize_(0), blocks2_(0), lnVars_(0), lnDgroup_(0)
+      commonSize_(0), blocks2_(0), lnVars_(0), lnDgroup_(0), fdepth_(0),
+      fpDirty_(false), fidrqq_(false), nhoist_(0)
 {
     memset(&result_, 0, sizeof result_);
+    memset(&callResult_, 0, sizeof callResult_);
     code_ = new CodeBuf(*w_, SEG_CODE, GRP_DGROUP);
     for (int i = 0; i < LABEL_BUCKETS; ++i)
         labels_[i] = 0;
@@ -254,6 +257,15 @@ unsigned CodeGen::ext(const char *name)
 }
 
 /* A string constant in BC_CN: its descriptor, then its text. */
+void CodeGen::callRt(const char *name)
+{
+    if (fpDirty_) {
+        code_->fwait();
+        fpDirty_ = false;
+    }
+    code_->callFar(ext(name));
+}
+
 unsigned CodeGen::strConst(const char *text, unsigned len)
 {
     unsigned off = cnSize_;
@@ -357,7 +369,8 @@ unsigned CodeGen::paramSize(const Param &p) const
 /* BP offset of parameter i of p: the last one is at [bp+6]. */
 unsigned CodeGen::paramOffset(const Symbol *p, unsigned i) const
 {
-    unsigned off = 6;
+    /* a SINGLE... FUNCTION: the address of its result is at [bp+6] */
+    unsigned off = p->kind == SK_FUNCTION && onFpu(kindOf(p->type)) ? 8 : 6;
     for (unsigned k = p->count; k-- > i + 1;)
         off += paramSize(p->params[k]);
     return off;
@@ -500,6 +513,12 @@ void CodeGen::statement(Stmt *s)
 {
     if (!active())
         return;
+    if (fdepth_ != 0) {
+        /* a value left on the FPU stack by the previous statement */
+        internal(s->line, s->col);
+        return;
+    }
+    nhoist_ = 0;
     switch (s->kind) {
     case S_LABEL:
         code_->bind(basicLabel(s->name));
@@ -667,6 +686,27 @@ void CodeGen::store(const Expr *target, int k, const Mem &m, Expr *v)
     (void)target;
     long n;
     Mem hi = memPlus(m, 2);
+    Value c;
+    if (onFpu(k)) {
+        if (numConst(v, c)) {
+            /* a constant: its bytes */
+            unsigned short w[4];
+            constWords(c, k, w);
+            for (unsigned i = 0; i < kindSize(k) / 2; ++i)
+                code_->movMemImm(memPlus(m, 2 * (int)i), w[i]);
+            return;
+        }
+        value(v, k);
+        fpStore(m, k);
+        return;
+    }
+    if ((k == K_INT || k == K_LONG) && !intConst(v, n) &&
+        isFloat(kindOf(v->type))) {
+        /* rounded by FISTP */
+        value(v, kindOf(v->type));
+        fpStore(m, k);
+        return;
+    }
     switch (k) {
     case K_INT:
         if (intConst(v, n)) {
@@ -749,7 +789,7 @@ void CodeGen::printItem(Expr *e, int sep)
     } else {
         Value v;
         int k = kindOf(e->type);
-        if (k == K_BAD && sema_.constant(e, v) &&
+        if (onFpu(k) && sema_.constant(e, v) &&
             (v.type == TB_SINGLE || v.type == TB_DOUBLE ||
              v.type == TB_CURRENCY)) {
             /* A constant: its bits are pushed, high word first. */
@@ -787,6 +827,9 @@ void CodeGen::printItem(Expr *e, int sep)
         } else if (k == K_STR) {
             value(e, K_STR);
             code_->push(R_AX);
+        } else if (onFpu(k)) {
+            pushValue(e, k);
+            kind = k == K_SNG ? "R4" : k == K_DBL ? "R8" : "CY";
         } else {
             unsupported(e, typeName(e->type.base));
             return;
@@ -892,7 +935,7 @@ void CodeGen::endIf(Stmt *s)
 void CodeGen::forStmt(Stmt *s)
 {
     int k = kindOf(s->a->type);
-    if (k != K_INT && k != K_LONG) {
+    if (k != K_INT && k != K_LONG && !onFpu(k)) {
         unsupported(s->a, typeName(s->a->type.base));
         return;
     }
@@ -904,6 +947,42 @@ void CodeGen::forStmt(Stmt *s)
         return;
     b->vk = (unsigned char)k;
     b->var = var;
+    if (onFpu(k)) {
+        /* Limit and step: constants in BC_CN or hidden variables; the
+           start value stays in ST0 (K_CY: on the CPU stack) until the
+           test, which stores it. */
+        Value v;
+        if (numConst(s->c, v)) {
+            b->limMem = constMem(v, k);
+        } else {
+            b->limMem = tempMem(kindSize(k), false);
+            store(0, k, b->limMem, s->c);
+        }
+        if (!s->d || numConst(s->d, v)) {
+            if (!s->d) {
+                memset(&v, 0, sizeof v);
+                v.type = TB_INTEGER;
+                v.i = 1;
+            }
+            b->stepImm = true;
+            b->step = (v.type == TB_INTEGER || v.type == TB_LONG ||
+                       v.type == TB_CURRENCY) ? (v.i < 0 ? -1 : 1)
+                                              : (v.d < 0 ? -1 : 1);
+            b->stepMem = constMem(v, k);
+        } else {
+            b->stepMem = tempMem(kindSize(k), false);
+            store(0, k, b->stepMem, s->d);
+        }
+        value(s->b, k);
+        b->test = code_->newLabel();
+        b->top = code_->newLabel();
+        b->exit = code_->newLabel();
+        code_->jmp(b->test);
+        if (isFloat(k))
+            --fdepth_;              /* stored at the test */
+        code_->bind(b->top);
+        return;
+    }
     unsigned size = k == K_INT ? 2 : 4;
     if (intConst(s->c, b->lim)) {
         b->limImm = true;
@@ -952,6 +1031,10 @@ void CodeGen::nextStmt(Stmt *s)
 
 void CodeGen::closeFor(const Block &b)
 {
+    if (onFpu(b.vk)) {
+        closeForFp(b);
+        return;
+    }
     Mem vhi = memPlus(b.var, 2);
     Opnd step;
     step.kind = b.stepImm ? Opnd::IMM : Opnd::MEM;
@@ -1014,6 +1097,69 @@ void CodeGen::closeFor(const Block &b)
             callRt("B$CPI4");
         }
         code_->jcc(sign > 0 ? CC_LE : CC_GE, b.top);
+        if (negative) {
+            code_->jmp(b.exit);
+            code_->bind(negative);
+        }
+    }
+    code_->bind(b.exit);
+}
+
+/* NEXT of a SINGLE, DOUBLE or CURRENCY loop: as closeFor */
+void CodeGen::closeForFp(const Block &b)
+{
+    int k = b.vk;
+    fpLoad(b.var, k);
+    if (k == K_CY) {
+        fpLoad(b.stepMem, k);
+        callRt("__aFcyadd");
+    } else {
+        fpu();
+        code_->fpuMem(k == K_SNG ? 0 : 4, 0, b.stepMem);   /* fadd */
+    }
+    code_->bind(b.test);
+    fpStore(b.var, k);
+    Value zero;
+    memset(&zero, 0, sizeof zero);
+    zero.type = TB_INTEGER;
+    for (int pass = 0; pass < 2; ++pass) {
+        int sign;
+        unsigned negative = 0;
+        if (b.stepImm) {
+            if (pass == 1)
+                break;
+            sign = (int)b.step;
+        } else if (pass == 0) {
+            /* sign of the step, at run time */
+            negative = code_->newLabel();
+            if (k == K_CY) {
+                fpLoad(b.stepMem, k);
+                fpConst(zero, k);
+                callRt("B$CPCY");
+                code_->jcc(CC_L, negative);
+            } else {
+                fpConst(zero, k);
+                fpLoad(b.stepMem, k);
+                callRt("B$FCMP");
+                fdepth_ -= 2;
+                code_->jcc(CC_B, negative);
+            }
+            sign = 1;
+        } else {
+            sign = -1;
+        }
+        if (k == K_CY) {
+            fpLoad(b.var, k);
+            fpLoad(b.limMem, k);
+            callRt("B$CPCY");
+            code_->jcc(sign > 0 ? CC_LE : CC_GE, b.top);
+        } else {
+            fpLoad(b.limMem, k);
+            fpLoad(b.var, k);
+            callRt("B$FCMP");
+            fdepth_ -= 2;
+            code_->jcc(sign > 0 ? CC_BE : CC_AE, b.top);
+        }
         if (negative) {
             code_->jmp(b.exit);
             code_->bind(negative);
@@ -1087,7 +1233,7 @@ void CodeGen::selectStmt(Stmt *s)
     if (!b)
         return;
     b->vk = (unsigned char)k;
-    b->var = tempMem(k == K_INT ? 2 : 4, k == K_STR);
+    b->var = tempMem(kindSize(k), k == K_STR);
     b->exit = code_->newLabel();
     store(s->a, k, b->var, s->a);
 }
@@ -1131,24 +1277,44 @@ void CodeGen::caseTest(const Block &b, Expr *item, unsigned body)
     if (item->kind == E_RANGE) {
         unsigned skip = code_->newLabel();
         compareSel(b, item->a, k);
-        code_->jcc(relCond(T_LT, k == K_STR), skip);
+        code_->jcc(relCond(T_LT, unsignedCmp(k)), skip);
         compareSel(b, item->b, k);
-        code_->jcc(relCond(T_LE, k == K_STR), body);
+        code_->jcc(relCond(T_LE, unsignedCmp(k)), body);
         code_->bind(skip);
     } else if (item->kind == E_CASE_IS) {
         compareSel(b, item->a, k);
-        code_->jcc(relCond(item->op, k == K_STR), body);
+        code_->jcc(relCond(item->op, unsignedCmp(k)), body);
     } else {
         compareSel(b, item, k);
         code_->jcc(CC_E, body);
     }
 }
 
-/* Flags of (selected value) compared with x; kind: how they compare. */
+/*
+ * Flags of (selected value) compared with x; kind: how they compare. x is
+ * converted to the type of the selected value, as BC 7.1 does: with
+ * SELECT CASE I%, CASE 2.4 and CASE L& (65538) both match I% = 2.
+ */
 void CodeGen::compareSel(const Block &b, Expr *x, int &kind)
 {
     Mem hi = memPlus(b.var, 2);
     int kx = kindOf(x->type);
+    kind = b.vk;
+    if (isFloat(b.vk)) {
+        if (fdepth_ == 0)
+            hoistCalls(x);
+        value(x, b.vk);
+        fpLoad(b.var, b.vk);
+        callRt("B$FCMP");
+        fdepth_ -= 2;
+        return;
+    }
+    if (b.vk == K_CY) {
+        fpLoad(b.var, K_CY);
+        value(x, K_CY);
+        callRt("B$CPCY");
+        return;
+    }
     if (b.vk == K_STR) {
         kind = K_STR;
         code_->loadAddr(R_AX, b.var);
@@ -1158,16 +1324,11 @@ void CodeGen::compareSel(const Block &b, Expr *x, int &kind)
         callRt("B$SCMP");
         return;
     }
-    long n;
-    bool isConst = intConst(x, n);
-    if (kx == K_BAD && !isConst) {
+    if (kx == K_BAD) {
         unsupported(x, typeName(x->type.base));
         kind = K_INT;
         return;
     }
-    kind = b.vk == K_LONG || kx == K_LONG ? K_LONG : K_INT;
-    if (kind == K_LONG && isConst)
-        kind = b.vk;            /* a constant compares in the type of v */
     if (kind == K_INT) {
         Opnd o;
         if (simple(x, K_INT, o)) {
@@ -1182,15 +1343,8 @@ void CodeGen::compareSel(const Block &b, Expr *x, int &kind)
         alu(A_CMP, o, false);
         return;
     }
-    if (b.vk == K_LONG) {
-        code_->pushMem(hi);
-        code_->pushMem(b.var);
-    } else {
-        code_->movRegMem(R_AX, b.var);
-        code_->cwd();
-        code_->push(R_DX);
-        code_->push(R_AX);
-    }
+    code_->pushMem(hi);
+    code_->pushMem(b.var);
     value(x, K_LONG);
     code_->push(R_DX);
     code_->push(R_AX);
@@ -1326,6 +1480,15 @@ void CodeGen::generic(Stmt *s)
     case KW_ERASE:
         eraseStmt(s);
         break;
+    case KW_RANDOMIZE:
+        if (s->list && s->list->kind != E_NONE) {
+            /* B$RNZP(seed as a DOUBLE) */
+            pushValue(s->list, K_DBL);
+            callRt("B$RNZP");
+        } else {
+            callRt("B$RNZ0");               /* asks for the seed */
+        }
+        break;
     default:
         unsupported(s->line, s->col, keywordText(s->kw));
         break;
@@ -1358,32 +1521,31 @@ void CodeGen::swapStmt(Stmt *s)
         callRt("B$SWSD");
         return;
     }
+    int words = (int)kindSize(k) / 2;
     if (!stable(a) || !stable(b)) {
-        /* elements: t = a: a = b: b = t, through the stack */
-        value(a, k);
-        if (k == K_LONG)
-            code_->push(R_DX);
-        code_->push(R_AX);
-        value(b, k);
-        if (k == K_LONG)
-            code_->push(R_DX);
-        code_->push(R_AX);
+        /* elements: t = a: a = b: b = t, through the stack (the bytes,
+           high word first) */
         for (int i = 0; i < 2 && active(); ++i) {
             Mem m;
             if (!lval(i == 0 ? a : b, m))
                 return;
-            code_->pop(R_AX);
-            code_->movMemReg(m, R_AX);
-            if (k == K_LONG) {
-                code_->pop(R_DX);
-                code_->movMemReg(memPlus(m, 2), R_DX);
+            for (int w = words - 1; w >= 0; --w)
+                code_->pushMem(memPlus(m, 2 * w));
+        }
+        for (int i = 0; i < 2 && active(); ++i) {
+            Mem m;
+            if (!lval(i == 0 ? a : b, m))
+                return;
+            for (int w = 0; w < words; ++w) {
+                code_->pop(R_AX);
+                code_->movMemReg(memPlus(m, 2 * w), R_AX);
             }
         }
         return;
     }
     if (!lval(a, ma) || !lval(b, mb))
         return;
-    for (int half = 0; half < (k == K_LONG ? 2 : 1); ++half) {
+    for (int half = 0; half < words; ++half) {
         code_->movRegMem(R_AX, ma);
         code_->xchgRegMem(R_AX, mb);
         code_->movMemReg(ma, R_AX);
@@ -1405,6 +1567,12 @@ int CodeGen::kindOf(TypeRef t) const
         return K_LONG;
     case TB_STRING:
         return K_STR;
+    case TB_SINGLE:
+        return K_SNG;
+    case TB_DOUBLE:
+        return K_DBL;
+    case TB_CURRENCY:
+        return K_CY;
     default:
         return K_BAD;
     }
@@ -1462,11 +1630,16 @@ void CodeGen::value(Expr *e, int want)
     if (!active())
         return;
     long n;
-    if (want != K_STR && intConst(e, n)) {
+    Value v;
+    if (onFpu(want)) {
+        if (numConst(e, v)) {
+            fpConst(v, want);
+            return;
+        }
+    } else if (want != K_STR && intConst(e, n)) {
         loadImm(n, want);
         return;
     }
-    Value v;
     if (want == K_STR && sema_.constant(e, v) && v.type == TB_STRING) {
         code_->movRegOffset(R_AX, SEG_CN, strConst(v.s, (unsigned)v.slen));
         return;
@@ -1480,20 +1653,485 @@ void CodeGen::value(Expr *e, int want)
         internal(e->line, e->col);
         return;
     }
+    if ((onFpu(k) || onFpu(want)) && fdepth_ == 0)
+        hoistCalls(e);
+    if (isFloat(want) && (k == K_INT || k == K_LONG)) {
+        /* an integer variable is loaded with FILD */
+        Expr *x = e;
+        while (x->kind == E_PAREN)
+            x = x->a;
+        Mem m;
+        if (x->kind == E_VAR && !x->hoist && x->sym &&
+            x->sym->kind == SK_VAR) {
+            if (varMem(x, m))
+                fpLoad(m, k);
+            return;
+        }
+    }
     gen(e, k);
-    if (k == K_INT && want == K_LONG)
-        code_->cwd();
+    if (k != want && !(isFloat(k) && isFloat(want)))
+        convert(k, want);
 }
+
+/* Converts the value just computed from kind `from` to kind `to`. */
+void CodeGen::convert(int from, int to)
+{
+    switch (to) {
+    case K_INT:
+    case K_LONG:
+        if (from == K_INT) {
+            if (to == K_LONG)
+                code_->cwd();
+        } else if (from == K_LONG) {
+            /* to K_INT: the low word */
+        } else if (isFloat(from)) {
+            callRt(to == K_INT ? "B$FIS2" : "B$FIST");
+            --fdepth_;
+        } else {
+            callRt(to == K_INT ? "B$I2CY" : "B$I4CY");
+        }
+        break;
+    case K_SNG:
+    case K_DBL:
+        if (from == K_INT || from == K_LONG) {
+            callRt(from == K_INT ? "B$FIL2" : "B$FILD");
+            fpPush();
+        } else if (from == K_CY) {
+            callRt("B$FPCY");
+            fpPush();
+        }
+        break;
+    case K_CY:
+        if (from == K_INT || from == K_LONG) {
+            callRt(from == K_INT ? "B$CYI2" : "B$CYI4");
+        } else if (isFloat(from)) {
+            callRt("B$CYFP");
+            --fdepth_;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* Floating point and currency                                        */
+/* ---------------------------------------------------------------- */
+
+/* The first FPU instruction declares FIDRQQ, as BC does: it pulls the
+   floating-point emulator (or its 8087 support) out of the runtime. */
+void CodeGen::fpu()
+{
+    if (!fidrqq_) {
+        ext("FIDRQQ");
+        fidrqq_ = true;
+    }
+    fpDirty_ = true;
+}
+
+void CodeGen::fpPush()
+{
+    if (++fdepth_ > FPU_DEPTH) {
+        unsupported(0, 0, "floating-point expressions this complex");
+        fdepth_ = 0;
+    }
+}
+
+/* BX = address of m (es:bx for an element of a far array) */
+void CodeGen::cyAddr(const Mem &m)
+{
+    if (m.base == Mem::ESBX) {
+        if (m.disp) {
+            Mem b = m;
+            b.base = Mem::BX;
+            b.seg = 0;
+            code_->leaRegMem(R_BX, b);
+        }
+        return;
+    }
+    code_->loadAddr(R_BX, m);
+}
+
+/* Loads m, of kind k (integers with FILD), on the FPU stack (K_CY: on
+   the CPU stack). */
+void CodeGen::fpLoad(const Mem &m, int k)
+{
+    switch (k) {
+    case K_INT:  fpu(); code_->fpuMem(7, 0, m); break;      /* fild m16 */
+    case K_LONG: fpu(); code_->fpuMem(3, 0, m); break;      /* fild m32 */
+    case K_SNG:  fpu(); code_->fpuMem(1, 0, m); break;      /* fld m32 */
+    case K_DBL:  fpu(); code_->fpuMem(5, 0, m); break;      /* fld m64 */
+    case K_CY:
+        cyAddr(m);
+        callRt(m.base == Mem::ESBX ? "__aFcylde" : "__aFcyld");
+        return;
+    default:
+        internal(0, 0);
+        return;
+    }
+    fpPush();
+}
+
+/* Stores (and pops) the value on the FPU stack into m, of kind k (an
+   integer with FISTP, rounded); K_CY: the value on the CPU stack. */
+void CodeGen::fpStore(const Mem &m, int k)
+{
+    switch (k) {
+    case K_INT:  code_->fpuMem(7, 3, m); break;             /* fistp m16 */
+    case K_LONG: code_->fpuMem(3, 3, m); break;             /* fistp m32 */
+    case K_SNG:  code_->fpuMem(1, 3, m); break;             /* fstp m32 */
+    case K_DBL:  code_->fpuMem(5, 3, m); break;             /* fstp m64 */
+    case K_CY:
+        cyAddr(m);
+        callRt(m.base == Mem::ESBX ? "__aFcyste" : "__aFcyst");
+        return;
+    default:
+        internal(0, 0);
+        return;
+    }
+    --fdepth_;
+    code_->fwait();             /* the memory is written before it is read */
+    fpDirty_ = false;
+}
+
+/* A numeric constant */
+bool CodeGen::numConst(Expr *e, Value &v)
+{
+    if (!e || !sema_.constant(e, v))
+        return false;
+    return v.type == TB_INTEGER || v.type == TB_LONG ||
+           v.type == TB_SINGLE || v.type == TB_DOUBLE ||
+           v.type == TB_CURRENCY;
+}
+
+/* The bytes of constant v in kind k (K_SNG: 2 words, else 4) */
+void CodeGen::constWords(const Value &v, int k, unsigned short *w)
+{
+    double d = v.type == TB_CURRENCY ? (double)v.i / 10000.0
+             : (v.type == TB_INTEGER || v.type == TB_LONG) ? (double)v.i
+             : v.d;
+    if (k == K_SNG) {
+        float f = (float)d;
+        memcpy(w, &f, 4);
+    } else if (k == K_DBL) {
+        memcpy(w, &d, 8);
+    } else {
+        long long c;
+        if (v.type == TB_CURRENCY)
+            c = v.i;
+        else if (v.type == TB_INTEGER || v.type == TB_LONG)
+            c = v.i * 10000;
+        else {
+            /* rounded half to even, as the conversion of the runtime */
+            double x = d * 10000.0;
+            double f = floor(x);
+            double r = x - f;
+            if (r > 0.5 || (r == 0.5 && fmod(f, 2.0) != 0.0))
+                f += 1.0;
+            c = (long long)f;
+        }
+        for (int i = 0; i < 4; ++i)
+            w[i] = (unsigned short)((c >> (16 * i)) & 0xFFFF);
+    }
+}
+
+/* Constant v of kind k in BC_CN */
+Mem CodeGen::constMem(const Value &v, int k)
+{
+    unsigned short w[4];
+    constWords(v, k, w);
+    unsigned size = k == K_SNG ? 4 : 8;
+    unsigned char b[8];
+    for (unsigned i = 0; i < size / 2; ++i) {
+        b[2 * i] = (unsigned char)(w[i] & 0xFF);
+        b[2 * i + 1] = (unsigned char)(w[i] >> 8);
+    }
+    unsigned off = cnSize_;
+    w_->data(SEG_CN, off, b, size);
+    if ((unsigned long)off + size > 0xFFF0UL) {
+        diag_.report(0, 0, D_CG_TOO_LARGE);
+        ok_ = false;
+    }
+    cnSize_ = off + size;
+    Mem m;
+    m.base = Mem::DATA;
+    m.seg = SEG_CN;
+    m.disp = (int)off;
+    m.off = 0;
+    return m;
+}
+
+void CodeGen::fpConst(const Value &v, int k)
+{
+    fpLoad(constMem(v, k), k);
+}
+
+/*
+ * A memory operand for a floating-point operation: a constant (put in
+ * BC_CN in kind k) or a scalar variable (INTEGER and LONG ones through
+ * FIADD...). esc: the ESC opcode of the operation for that operand.
+ */
+bool CodeGen::fpOperand(Expr *x, int k, Mem &m, int &esc)
+{
+    while (x->kind == E_PAREN)
+        x = x->a;
+    Value v;
+    if (numConst(x, v)) {
+        m = constMem(v, k);
+        esc = k == K_SNG ? 0 : 4;
+        return true;
+    }
+    int kx = kindOf(x->type);
+    if (x->kind == E_VAR && !x->hoist && x->sym && x->sym->kind == SK_VAR &&
+        (kx == K_INT || kx == K_LONG || isFloat(kx))) {
+        if (!varMem(x, m))
+            return false;
+        esc = kx == K_SNG ? 0 : kx == K_DBL ? 4 : kx == K_INT ? 6 : 2;
+        return true;
+    }
+    return false;
+}
+
+static bool fpSimple(const Expr *x)
+{
+    while (x->kind == E_PAREN)
+        x = x->a;
+    if (x->kind == E_INT || x->kind == E_FLOAT)
+        return true;
+    if (x->kind != E_VAR || x->hoist || !x->sym)
+        return false;
+    if (x->sym->kind == SK_CONST)
+        return x->type.base != TB_STRING;
+    /* as fpOperand(): an INTEGER, LONG, SINGLE or DOUBLE variable */
+    return x->sym->kind == SK_VAR &&
+           (x->type.base == TB_INTEGER || x->type.base == TB_LONG ||
+            x->type.base == TB_SINGLE || x->type.base == TB_DOUBLE);
+}
+
+/*
+ * SINGLE / DOUBLE + - * / ^. As BC: the left operand in ST0, then the
+ * right one from memory if it is a constant or a variable, else computed
+ * and popped (FADDP...). When only the left operand is simple, the right
+ * one is computed first and the left one applied from memory (FSUBR,
+ * FDIVR for - and /): long expressions then fit in the FPU stack.
+ */
+void CodeGen::fpBinary(Expr *e, int k)
+{
+    int op = e->op;
+    if (op == T_CARET) {
+        /* B$POW4 / B$POW8: ST0 = base, ST1 = exponent */
+        value(e->b, k);
+        value(e->a, k);
+        callRt(k == K_SNG ? "B$POW4" : "B$POW8");
+        --fdepth_;
+        return;
+    }
+    int reg = op == T_PLUS ? 0 : op == T_STAR ? 1 : op == T_MINUS ? 4 : 6;
+    Mem m;
+    int esc;
+    if (fpSimple(e->a) && !fpSimple(e->b)) {
+        value(e->b, k);
+        if (!fpOperand(e->a, k, m, esc))
+            return;
+        fpu();
+        code_->fpuMem(esc, reg >= 4 ? reg + 1 : reg, m);   /* reversed */
+        return;
+    }
+    value(e->a, k);
+    if (fpOperand(e->b, k, m, esc)) {
+        fpu();
+        code_->fpuMem(esc, reg, m);
+        return;
+    }
+    if (!active())
+        return;
+    value(e->b, k);
+    /* faddp / fmulp / fsubp / fdivp st(1), st: st(1) = st(1) op st */
+    fpu();
+    code_->fpuReg(6, reg == 0 ? 0xC1 : reg == 1 ? 0xC9 : reg == 4 ? 0xE9
+                                                                 : 0xF9);
+    --fdepth_;
+}
+
+/* CURRENCY + - * on the CPU stack */
+void CodeGen::cyBinary(Expr *e)
+{
+    value(e->a, K_CY);
+    value(e->b, K_CY);
+    callRt(e->op == T_PLUS ? "__aFcyadd" : e->op == T_MINUS ? "__aFcysub"
+                                                           : "__aFcymul");
+}
+
+/* m = [bx] after sub sp, size; mov bx, sp */
+void CodeGen::stackTop(unsigned size, Mem &m)
+{
+    code_->aluRegImm(A_SUB, R_SP, (int)size);
+    code_->movRegReg(R_BX, R_SP);
+    m.base = Mem::BX;
+    m.seg = 0;
+    m.disp = 0;
+    m.off = 0;
+}
+
+/* Pushes the value of e as kind k (an argument by value): high word
+   first. */
+void CodeGen::pushValue(Expr *e, int k)
+{
+    Value v;
+    if (k == K_CY) {
+        value(e, K_CY);
+        return;
+    }
+    if (!isFloat(k)) {
+        value(e, k);
+        if (k == K_LONG)
+            code_->push(R_DX);
+        code_->push(R_AX);
+        return;
+    }
+    int words = k == K_SNG ? 2 : 4;
+    if (numConst(e, v)) {
+        unsigned short w[4];
+        constWords(v, k, w);
+        for (int i = words - 1; i >= 0; --i) {
+            code_->movRegImm(R_AX, w[i]);
+            code_->push(R_AX);
+        }
+        return;
+    }
+    Expr *x = e;
+    while (x->kind == E_PAREN)
+        x = x->a;
+    if (x->kind == E_VAR && !x->hoist && x->sym && x->sym->kind == SK_VAR &&
+        kindOf(x->type) == k) {
+        Mem m;
+        if (!varMem(x, m))
+            return;
+        for (int i = words - 1; i >= 0; --i)
+            code_->pushMem(memPlus(m, 2 * i));
+        return;
+    }
+    value(e, k);
+    Mem m;
+    stackTop((unsigned)words * 2, m);
+    fpStore(m, k);
+}
+
+/* dst = src, size bytes (no FPU: an exact copy) */
+void CodeGen::copyWords(const Mem &dst, const Mem &src, unsigned size)
+{
+    for (unsigned i = 0; i < size; i += 2) {
+        code_->movRegMem(R_CX, memPlus(src, (int)i));
+        code_->movMemReg(memPlus(dst, (int)i), R_CX);
+    }
+}
+
+/*
+ * Calls of FUNCTIONs and DEF FNs inside e are made first, their results
+ * kept in temporaries (as BC does): a procedure may use the whole FPU
+ * stack. The arguments of a call are evaluated by the call itself.
+ */
+void CodeGen::hoistCalls(Expr *e)
+{
+    if (!e || e->hoist || !active())
+        return;
+    bool isCall = (e->kind == E_VAR || e->kind == E_INDEX) && e->sym &&
+                  (e->sym->kind == SK_FUNCTION || e->sym->kind == SK_DEFFN);
+    if (!isCall) {
+        switch (e->kind) {
+        case E_BINARY:
+            hoistCalls(e->a);
+            hoistCalls(e->b);
+            break;
+        case E_UNARY:
+        case E_PAREN:
+        case E_FIELD:
+            hoistCalls(e->a);
+            break;
+        case E_BUILTIN:
+        case E_INDEX:
+            for (Expr *x = e->args; x; x = x->next)
+                hoistCalls(x);
+            break;
+        default:
+            break;
+        }
+        return;
+    }
+    if (nhoist_ >= MAX_HOIST) {
+        unsupported(e, "this many function calls in one statement");
+        return;
+    }
+    int k = kindOf(e->type);
+    if (k == K_BAD) {
+        unsupported(e, typeName(e->type.base));
+        return;
+    }
+    Mem t;
+    if (e->sym->kind == SK_FUNCTION) {
+        call(e->sym, e->args, e->line, e->col);
+        if (onFpu(k)) {
+            t = callResult_;
+        } else {
+            t = tempMem(kindSize(k), false);
+            code_->movMemReg(t, R_AX);
+            if (k == K_LONG)
+                code_->movMemReg(memPlus(t, 2), R_DX);
+        }
+    } else {
+        fnCall(e->sym, e->args, e->line, e->col);
+        t = tempMem(kindSize(k), false);
+        if (isFloat(k)) {
+            fpPush();                       /* the result is in ST0 */
+            fpStore(t, k);
+        } else if (k == K_CY) {
+            FnInfo *info = fnInfo(e->sym);
+            if (info)
+                copyWords(t, info->result, 8);
+        } else {
+            code_->movMemReg(t, R_AX);
+            if (k == K_LONG)
+                code_->movMemReg(memPlus(t, 2), R_DX);
+        }
+    }
+    if (!active())
+        return;
+    hoist_[nhoist_++] = t;
+    e->hoist = (unsigned char)nhoist_;
+}
+
 
 void CodeGen::gen(Expr *e, int k)
 {
     Mem m;
+    if (e->hoist) {
+        /* a call made before the expression */
+        m = hoist_[e->hoist - 1];
+        if (onFpu(k)) {
+            fpLoad(m, k);
+        } else {
+            code_->movRegMem(R_AX, m);
+            if (k == K_LONG)
+                code_->movRegMem(R_DX, memPlus(m, 2));
+        }
+        return;
+    }
     if ((e->kind == E_VAR || e->kind == E_INDEX) && e->sym &&
         (e->sym->kind == SK_FUNCTION || e->sym->kind == SK_DEFFN)) {
-        if (e->sym->kind == SK_FUNCTION)
+        if (e->sym->kind == SK_FUNCTION) {
             call(e->sym, e->args, e->line, e->col);
-        else
+            if (onFpu(k))
+                fpLoad(callResult_, k);
+        } else {
             fnCall(e->sym, e->args, e->line, e->col);
+            if (isFloat(k)) {
+                fpPush();                   /* the result is in ST0 */
+            } else if (k == K_CY) {
+                FnInfo *info = fnInfo(e->sym);
+                if (info)
+                    fpLoad(info->result, K_CY);
+            }
+        }
         return;
     }
     switch (e->kind) {
@@ -1502,6 +2140,10 @@ void CodeGen::gen(Expr *e, int k)
     case E_FIELD:
         if (!lval(e, m))
             return;
+        if (onFpu(k)) {
+            fpLoad(m, k);
+            return;
+        }
         if (k == K_STR) {
             code_->loadAddr(R_AX, m);
             return;
@@ -1515,6 +2157,17 @@ void CodeGen::gen(Expr *e, int k)
         return;
     case E_UNARY:
         value(e->a, k);
+        if (onFpu(k)) {
+            if (e->op == T_MINUS) {
+                if (k == K_CY) {
+                    callRt("__aFcychs");
+                } else {
+                    fpu();
+                    code_->fpuReg(1, 0xE0);     /* fchs */
+                }
+            }
+            return;
+        }
         if (e->kw == KW_NOT) {
             code_->group3Reg(G3_NOT, R_AX);
             if (k == K_LONG)
@@ -1602,23 +2255,46 @@ int CodeGen::compare(Expr *e)
         callRt("B$SCMP");
         return K_STR;
     }
-    int k = kindOf(makeType(arithType(a->type.base, b->type.base)));
+    int k = kindOf(makeType(addType(a->type.base, b->type.base)));
     long n;
-    if (k == K_BAD) {
-        /* An integer compared with a floating-point constant: in the
-           type of the integer if the constant is integral. */
+    if (onFpu(k)) {
+        /* An integer compared with an integral constant: in the type of
+           the integer (the same result). */
         int ka = kindOf(a->type), kb = kindOf(b->type);
         Value v;
-        if (ka != K_BAD && sema_.constant(b, v) && intConst(b, n) &&
-            (double)n == v.d)
+        if ((ka == K_INT || ka == K_LONG) && numConst(b, v) &&
+            intConst(b, n) && (double)n == v.d)
             k = ka;
-        else if (kb != K_BAD && sema_.constant(a, v) && intConst(a, n) &&
-                 (double)n == v.d)
+        else if ((kb == K_INT || kb == K_LONG) && numConst(a, v) &&
+                 intConst(a, n) && (double)n == v.d)
             k = kb;
-        else {
-            unsupported(e, typeName(arithType(a->type.base, b->type.base)));
-            return K_INT;
+    }
+    if (k == K_BAD) {
+        unsupported(e, typeName(addType(a->type.base, b->type.base)));
+        return K_INT;
+    }
+    if (isFloat(k)) {
+        /* B$FCMP compares ST0 (a) with ST1 (b), pops both and sets the
+           flags as an unsigned comparison */
+        if (fdepth_ == 0) {
+            hoistCalls(a);
+            hoistCalls(b);
         }
+        value(b, k);
+        value(a, k);
+        callRt("B$FCMP");
+        fdepth_ -= 2;
+        return k;
+    }
+    if (k == K_CY) {
+        if (fdepth_ == 0) {
+            hoistCalls(a);
+            hoistCalls(b);
+        }
+        value(a, K_CY);
+        value(b, K_CY);
+        callRt("B$CPCY");
+        return k;
     }
     if (k == K_INT) {
         value(a, K_INT);
@@ -1649,7 +2325,7 @@ void CodeGen::binary(Expr *e, int k)
     bool rel = e->kw == KW_NONE && e->op >= T_EQ && e->op <= T_GE;
     if (rel) {
         int ck = compare(e);
-        setBool(relCond(e->op, ck == K_STR));
+        setBool(relCond(e->op, unsignedCmp(ck)));
         return;
     }
     if (k == K_STR) {
@@ -1660,8 +2336,12 @@ void CodeGen::binary(Expr *e, int k)
         callRt("B$SCAT");
         return;
     }
-    if (e->kw == KW_NONE && (e->op == T_SLASH || e->op == T_CARET)) {
-        unsupported(e, typeName(e->type.base));
+    if (isFloat(k)) {
+        fpBinary(e, k);
+        return;
+    }
+    if (k == K_CY) {
+        cyBinary(e);
         return;
     }
     if (k == K_INT)
@@ -1806,17 +2486,38 @@ void CodeGen::cond(Expr *e, bool jumpIf, unsigned label)
     if (e->kind == E_BINARY && e->kw == KW_NONE && e->op >= T_EQ &&
         e->op <= T_GE) {
         int ck = compare(e);
-        int cc = relCond(e->op, ck == K_STR);
+        int cc = relCond(e->op, unsignedCmp(ck));
         code_->jcc(jumpIf ? cc : cc ^ 1, label);
         return;
     }
     long n;
-    if (intConst(e, n)) {
+    Value v;
+    if (numConst(e, v) && intConst(e, n) && (double)n == v.d) {
         if ((n != 0) == jumpIf)
             code_->jmp(label);
         return;
     }
     int k = kindOf(e->type);
+    if (onFpu(k)) {
+        /* compared with 0 */
+        Value zero;
+        memset(&zero, 0, sizeof zero);
+        zero.type = TB_INTEGER;
+        if (k == K_CY) {
+            value(e, K_CY);
+            fpConst(zero, K_CY);
+            callRt("B$CPCY");
+        } else {
+            if (fdepth_ == 0)
+                hoistCalls(e);
+            fpConst(zero, k);
+            value(e, k);
+            callRt("B$FCMP");
+            fdepth_ -= 2;
+        }
+        code_->jcc(jumpIf ? CC_NE : CC_E, label);
+        return;
+    }
     if (k != K_INT && k != K_LONG) {
         unsupported(e, typeName(e->type.base));
         return;
@@ -1835,6 +2536,10 @@ void CodeGen::builtin(Expr *e, int k)
     Expr *a2 = a1 ? a1->next : 0;
     Expr *a3 = a2 ? a2->next : 0;
     const char *rt = 0;
+    bool done = false;
+    fpBuiltin(e, k, done);
+    if (done)
+        return;
     switch (e->kw) {
     case KW_LBOUND:
     case KW_UBOUND:
@@ -1902,10 +2607,12 @@ void CodeGen::builtin(Expr *e, int k)
                : e->kw == KW_LTRIM_S ? "B$LTRM" : "B$RTRM");
         return;
     case KW_STR_S: {
-        long n;
         int ka = kindOf(a1->type);
-        if (ka == K_BAD && intConst(a1, n))
-            ka = n >= -32768L && n <= 32767L ? K_INT : K_LONG;
+        if (onFpu(ka)) {
+            pushValue(a1, ka);
+            callRt(ka == K_SNG ? "B$STR4" : ka == K_DBL ? "B$STR8" : "B$STCY");
+            return;
+        }
         if (ka == K_INT) {
             value(a1, K_INT);
             code_->push(R_AX);
@@ -1984,6 +2691,13 @@ void CodeGen::builtin(Expr *e, int k)
         return;
     case KW_SGN: {
         int ka = kindOf(a1->type);
+        if (onFpu(ka)) {
+            /* the sign in the type of the argument, then an integer */
+            value(a1, ka);
+            callRt(ka == K_SNG ? "B$SGN4" : ka == K_DBL ? "B$SGN8" : "B$SGCY");
+            convert(ka, K_INT);
+            return;
+        }
         if (ka != K_INT && ka != K_LONG) {
             unsupported(a1, typeName(a1->type.base));
             return;
@@ -2014,15 +2728,13 @@ void CodeGen::builtin(Expr *e, int k)
         return;
     }
     case KW_CINT:
-    case KW_CLNG: {
-        int ka = kindOf(a1->type);
-        if (ka != K_INT && ka != K_LONG) {
-            unsupported(a1, typeName(a1->type.base));
-            return;
-        }
+    case KW_CLNG:
         value(a1, k);
         return;
-    }
+    case KW_INT:
+    case KW_FIX:
+        value(a1, k);               /* an integer argument */
+        return;
     default:
         unsupported(e, keywordText(e->kw));
         return;
@@ -2031,6 +2743,90 @@ void CodeGen::builtin(Expr *e, int k)
     value(a1, K_INT);
     code_->push(R_AX);
     callRt(rt);
+}
+
+/* The built-in functions of floating-point or currency values */
+void CodeGen::fpBuiltin(Expr *e, int k, bool &done)
+{
+    Expr *a1 = e->args;
+    done = true;
+    switch (e->kw) {
+    case KW_ABS:
+        if (!onFpu(k))
+            break;
+        value(a1, k);
+        if (k == K_CY) {
+            callRt("__aFcyabs");
+        } else {
+            fpu();
+            code_->fpuReg(1, 0xE1);                 /* fabs */
+        }
+        return;
+    case KW_INT:
+    case KW_FIX:
+        if (!onFpu(k))
+            break;
+        value(a1, k);
+        callRt(e->kw == KW_INT ? (k == K_SNG ? "B$INT4" : k == K_DBL
+                                  ? "B$INT8" : "B$INTC")
+                               : (k == K_SNG ? "B$FIX4" : k == K_DBL
+                                  ? "B$FIX8" : "B$FIXC"));
+        return;
+    case KW_SQR:
+        value(a1, k);
+        fpu();
+        code_->fpuReg(1, 0xFA);                     /* fsqrt */
+        return;
+    case KW_SIN:
+    case KW_COS:
+    case KW_TAN:
+    case KW_ATN:
+    case KW_EXP:
+    case KW_LOG: {
+        char name[8] = "B$xxx4";
+        const char *f = e->kw == KW_SIN ? "SIN" : e->kw == KW_COS ? "COS"
+                      : e->kw == KW_TAN ? "TAN" : e->kw == KW_ATN ? "ATN"
+                      : e->kw == KW_EXP ? "EXP" : "LOG";
+        memcpy(name + 2, f, 3);
+        name[5] = k == K_SNG ? '4' : '8';
+        value(a1, k);
+        callRt(name);
+        return;
+    }
+    case KW_CSNG:
+    case KW_CDBL:
+    case KW_CCUR:
+        value(a1, k);       /* CSNG does not round: CDBL(CSNG(x#)) = x# */
+        return;
+    case KW_RND:
+    case KW_TIMER:
+    case KW_VAL: {
+        /* the address of the result in AX */
+        if (e->kw == KW_VAL) {
+            value(a1, K_STR);
+            code_->push(R_AX);
+            callRt("B$FVAL");
+        } else if (e->kw == KW_TIMER) {
+            callRt("B$TIMR");
+        } else if (a1) {
+            pushValue(a1, K_SNG);
+            callRt("B$RND1");
+        } else {
+            callRt("B$RND0");
+        }
+        code_->movRegReg(R_SI, R_AX);
+        Mem m;
+        m.base = Mem::SI;
+        m.seg = 0;
+        m.disp = 0;
+        m.off = 0;
+        fpLoad(m, e->kw == KW_VAL ? K_DBL : K_SNG);
+        return;
+    }
+    default:
+        break;
+    }
+    done = false;
 }
 
 /* ---------------------------------------------------------------- */
@@ -2117,6 +2913,8 @@ void CodeGen::procStmt(Stmt *s)
             return;
         }
     }
+    if (onFpu(rk))
+        paramBytes_ += 2;               /* the address of the result */
     proc_ = p;
     procStatic_ = (p->flags & SYF_STATIC) != 0;
     frame_ = 0;
@@ -2132,9 +2930,15 @@ void CodeGen::procStmt(Stmt *s)
     code_->movRegImm(R_CX, 0);
     frameSite_ = code_->pc() - 2;
     callRt(procStatic_ ? "B$ENSA" : "B$ENRA");
-    if (s->kind == S_FUNCTION) {
+    if (s->kind == S_FUNCTION && onFpu(rk)) {
+        /* the result: where the hidden last argument points */
+        result_.base = Mem::PARAM;
+        result_.seg = 0;
+        result_.disp = 6;
+        result_.off = 0;
+    } else if (s->kind == S_FUNCTION) {
         /* the result: the first local, not freed at the exit */
-        unsigned size = rk == K_INT ? 2 : 4;
+        unsigned size = kindSize(rk);
         if (procStatic_)
             result_ = dataMem(temp(size));
         else
@@ -2183,6 +2987,16 @@ void CodeGen::endProc(Stmt *s)
 /* The result of a function from its variable (a string: a temporary) */
 void CodeGen::loadResult(int k, const Mem &m)
 {
+    if (onFpu(k)) {
+        /* AX = the address of the result, as BC does */
+        Mem p;
+        p.base = Mem::BP;
+        p.seg = 0;
+        p.disp = m.disp;
+        p.off = 0;
+        code_->movRegMem(R_AX, p);
+        return;
+    }
     if (k == K_STR) {
         code_->loadAddr(R_AX, m);
         code_->push(R_AX);
@@ -2229,7 +3043,7 @@ void CodeGen::defFn(Stmt *s)
     }
     info->fn = f;
     info->params = temp(size ? size : 2);
-    info->result = dataMem(temp(rk == K_INT ? 2 : 4));
+    info->result = dataMem(temp(kindSize(rk)));
     info->label = code_->newLabel();
     info->next = fns_;
     fns_ = info;
@@ -2245,8 +3059,12 @@ void CodeGen::defFn(Stmt *s)
         if (rk == K_STR) {
             store(0, K_STR, info->result, s->a);
             loadResult(K_STR, info->result);
+        } else if (rk == K_CY) {
+            store(0, K_CY, info->result, s->a);     /* read by the caller */
         } else {
             value(s->a, rk);
+            if (isFloat(rk))
+                --fdepth_;                          /* returned in ST0 */
         }
         callRt("B$EXFA");
         code_->bind(fnAfter_);
@@ -2261,7 +3079,13 @@ void CodeGen::endDef(Stmt *s)
         return;
     }
     code_->bind(fnExit_);
-    loadResult(kindOf(fn_->fn->type), fn_->result);
+    int rk = kindOf(fn_->fn->type);
+    if (isFloat(rk)) {
+        fpLoad(fn_->result, rk);                    /* returned in ST0 */
+        --fdepth_;
+    } else if (rk != K_CY) {
+        loadResult(rk, fn_->result);
+    }
     callRt("B$EXFA");
     code_->bind(fnAfter_);
     endArrays();
@@ -2345,17 +3169,12 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
         TypeRef t = q && q->type.base != TB_ANY ? q->type : a->type;
         int k = kindOf(t);
         if (q && (q->flags & DF_BYVAL)) {
-            if (k != K_INT && k != K_LONG) {
+            if (k != K_INT && k != K_LONG && !onFpu(k)) {
                 unsupported(a, typeName(t.base));
                 return;
             }
-            value(a, k);
-            if (k == K_LONG) {
-                code_->push(R_DX);
-                bytes += 2;
-            }
-            code_->push(R_AX);
-            bytes += 2;
+            pushValue(a, k);
+            bytes += kindSize(k);
             continue;
         }
         Mem m;
@@ -2388,7 +3207,7 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
             c.off = off;
             c.k = ka;
             c.rel = tempMem(2, false);
-            c.tmp = tempMem(ka == K_INT ? 2 : 4, false);
+            c.tmp = tempMem(kindSize(ka), false);
             bool dyn;
             if (!elemRel(index, arr, m, dyn))
                 return;
@@ -2401,12 +3220,7 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
                 code_->push(R_AX);
                 callRt("B$SASS");
             } else {
-                code_->movRegMem(R_AX, m);
-                if (ka == K_LONG)
-                    code_->movRegMem(R_DX, memPlus(m, 2));
-                code_->movMemReg(c.tmp, R_AX);
-                if (ka == K_LONG)
-                    code_->movMemReg(memPlus(c.tmp, 2), R_DX);
+                copyWords(c.tmp, m, kindSize(ka));
             }
             m = c.tmp;
         } else {
@@ -2418,7 +3232,7 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
                 unsupported(a, "this many string arguments");
                 return;
             }
-            m = tempMem(k == K_INT ? 2 : 4, false);
+            m = tempMem(kindSize(k), false);
             store(0, k, m, a);
             if (k == K_STR)
                 strTemps[nstr++] = m;
@@ -2431,13 +3245,24 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
         code_->push(R_AX);
         bytes += 2;
     }
+    int rk = p->kind == SK_FUNCTION ? kindOf(p->type) : -1;
+    if (rk >= 0 && onFpu(rk)) {
+        /* the address of the result: a hidden last argument */
+        if (isCdecl) {
+            unsupported(line, col, "CDECL functions of this type");
+            return;
+        }
+        callResult_ = tempMem(kindSize(rk), false);
+        code_->loadAddr(R_AX, callResult_);
+        code_->push(R_AX);
+        bytes += 2;
+    }
     char name[64];
     publicName(p, name, sizeof name);
-    code_->callFar(ext(name));
+    callRt(name);
     if (isCdecl && bytes)
         code_->aluRegImm(A_ADD, R_SP, (int)bytes);
     if (nstr || ncopies) {
-        int rk = p->kind == SK_FUNCTION ? kindOf(p->type) : -1;
         if (rk == K_LONG)
             code_->push(R_DX);
         if (rk >= 0)
@@ -2458,13 +3283,8 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
                 code_->push(R_AX);
                 callRt("B$STDL");
             } else {
-                code_->movRegMem(R_CX, c.tmp);
-                code_->movMemReg(m, R_CX);
-                if (c.k == K_LONG) {
-                    /* es:[bx] stays valid: no call in between */
-                    code_->movRegMem(R_CX, memPlus(c.tmp, 2));
-                    code_->movMemReg(memPlus(m, 2), R_CX);
-                }
+                /* es:[bx] stays valid: no call in between */
+                copyWords(m, c.tmp, kindSize(c.k));
             }
         }
         for (int i = 0; i < nstr; ++i) {
@@ -2888,6 +3708,26 @@ void CodeGen::storeVolatile(Expr *target, int k, Expr *v)
 {
     Mem m;
     long n;
+    Value c;
+    if (onFpu(k) && numConst(v, c)) {
+        unsigned short w[4];
+        constWords(c, k, w);
+        if (!lval(target, m))
+            return;
+        for (unsigned i = 0; i < kindSize(k) / 2; ++i)
+            code_->movMemImm(memPlus(m, 2 * (int)i), w[i]);
+        return;
+    }
+    int kv = kindOf(v->type);
+    if (onFpu(k) || ((k == K_INT || k == K_LONG) && isFloat(kv) &&
+                     !intConst(v, n))) {
+        /* the value first (ST0 or the CPU stack), then the element */
+        value(v, onFpu(k) ? k : kv);
+        if (!lval(target, m))
+            return;
+        fpStore(m, k);
+        return;
+    }
     if (k != K_STR && intConst(v, n)) {
         if (!lval(target, m))
             return;

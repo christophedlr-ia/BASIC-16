@@ -271,12 +271,12 @@ TEST(cg_module_layout)
 
 TEST(cg_unsupported)
 {
-    CHECK_INT(compile("X = 1.5 * Y\n"), 1);
+    CHECK_INT(compile("SCREEN 1\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     CHECK_INT(compile("DIM A(10) AS STRING * 5\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     /* Only the first one is reported: generation stops there. */
-    CHECK_INT(compile("OPEN \"F\" FOR INPUT AS 1\nX = 1.5 * Y\n"), 1);
+    CHECK_INT(compile("OPEN \"F\" FOR INPUT AS 1\nSCREEN 1\n"), 1);
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);
@@ -357,4 +357,30 @@ TEST(cg_arrays_data)
     /* BC_DS: code offset of the DATA's NOP, its text, 0; the end mark */
     CHECK_INT(image(10), 15);
     CHECK(bytesAt(0, "8000 2031 2C20 2274 776F 22 00 FFFF01"));
+}
+
+TEST(cg_float)
+{
+    CHECK_INT(compile("A! = B! * 2 + C!\nIF A! < B! THEN K% = 1\n"
+                      "Y@ = Z@ + 1\nD# = 2 * (A! - B!)\n"), 0);
+    image(1);
+    /* 8087 instructions as emulator interrupts (INT 34h-3Dh), as BC:
+       fld dword [B]; fmul dword [2.0 in BC_CN]; fadd dword [C];
+       fstp dword [A]; fwait */
+    CHECK(bytesAt(0x30, "CD350600 00CD340E 0000CD34 06 0000 CD351E0000 CD3D"));
+    CHECK(hasExtern("FIDRQQ"));             /* pulls in the emulator */
+    /* A! < B!: fld [B]; fld [A]; fwait; call far B$FCMP; jc (unsigned) */
+    CHECK(bytesAt(0x46, "CD350600 00 CD350600 00 CD3D 9A00000000 72"));
+    CHECK(hasExtern("B$FCMP"));
+    /* CURRENCY on the CPU stack: mov bx,offset Z; call far __aFcyld ... */
+    CHECK(bytesAt(0x62, "BB0000 9A00000000 BB0000 9A00000000 9A00000000"
+                        "BB0000 9A00000000"));
+    CHECK(hasExtern("__aFcyadd"));
+    CHECK(hasExtern("__aFcyst"));
+    /* 2 * (A! - B!): the complex operand first, then fmul dword [2.0];
+       fstp qword [D] */
+    CHECK(bytesAt(0x7F, "CD350600 00 CD342600 00 CD340E0000 CD391E0000 CD3D"));
+    /* BC_CN: 2.0 as a SINGLE, the CURRENCY 1 (10000), 2.0 again */
+    CHECK_INT(image(9), 16);
+    CHECK(bytesAt(0, "00000040 10270000 00000000 00000040"));
 }

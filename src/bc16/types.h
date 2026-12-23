@@ -68,6 +68,13 @@ const char *typeName(int base);
  *             INTEGER if both are INTEGER, else LONG
  */
 TypeBase arithType(int a, int b);
+/* Type of a + b, a - b and of the operands of a comparison: as arithType,
+   except that CURRENCY wins over SINGLE and DOUBLE too (BC 7.1 converts
+   the floating operand to CURRENCY: 1@ / 3 + 1 / 3 prints .6666). */
+TypeBase addType(int a, int b);
+/* d rounded to SINGLE precision. Through memory: the x87 code of the
+   compiler may otherwise keep (float)d in a register, unrounded. */
+double toSingle(double d);
 TypeBase floatType(int a, int b);
 TypeBase integralType(int a, int b);
 

@@ -123,6 +123,18 @@ public:
     void retNear() { byte(0xC3); }
     void retFar(unsigned n);
 
+    /* 8087 instructions, written as the floating-point emulator
+       interrupts of the Microsoft runtime, as BC does: INT 34h-3Bh stand
+       for ESC 0-7 (opcodes D8h-DFh) and are followed by the ModR/M byte;
+       INT 3Ch is an ESC with an ES: override (the opcode byte follows);
+       INT 3Dh is FWAIT. The runtime handles them (and patches them into
+       real 8087 instructions when a coprocessor is present).
+       fpuMem: ESC esc (0-7), reg field r, memory operand m (es:[bx]
+       included); fpuReg: ESC esc with a register ModR/M byte. */
+    void fpuMem(int esc, int r, const Mem &m);
+    void fpuReg(int esc, unsigned modrmByte);
+    void fwait();
+
     /* Rewrites a word already emitted at offset at (e.g. a frame size) */
     void patchWord(unsigned at, unsigned value);
 

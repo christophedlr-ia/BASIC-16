@@ -180,6 +180,41 @@ void CodeBuf::modrm(int reg, const Mem &m)
     }
 }
 
+void CodeBuf::fpuMem(int esc, int r, const Mem &mem)
+{
+    if (mem.base == Mem::ESBX) {
+        Mem m = mem;
+        m.base = Mem::BX;
+        m.seg = 0;
+        ensure(7);
+        byte(0xCD);
+        byte(0x3C);
+        byte(0xD8 + (unsigned)esc);
+        modrm(r, m);
+        return;
+    }
+    Mem m = resolve(mem);
+    ensure(6);
+    byte(0xCD);
+    byte(0x34 + (unsigned)esc);
+    modrm(r, m);
+}
+
+void CodeBuf::fpuReg(int esc, unsigned modrmByte)
+{
+    ensure(3);
+    byte(0xCD);
+    byte(0x34 + (unsigned)esc);
+    byte(modrmByte);
+}
+
+void CodeBuf::fwait()
+{
+    ensure(2);
+    byte(0xCD);
+    byte(0x3D);
+}
+
 void CodeBuf::movRegImm(int r, unsigned imm)
 {
     ensure(3);

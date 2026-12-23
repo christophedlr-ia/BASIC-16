@@ -596,7 +596,7 @@ bool Sema::literal(Expr *e, Value &v)
             return false;
         }
         v.type = TB_SINGLE;
-        v.d = (double)(float)d;
+        v.d = toSingle(d);
         return true;
     }
     if (d > DBL_MAX || d < -DBL_MAX) {
@@ -630,7 +630,7 @@ static bool convert(Value &v, TypeBase t)
         double d = toDouble(v);
         if (d > FLT_MAX || d < -FLT_MAX)
             return false;
-        v.d = (double)(float)d;
+        v.d = toSingle(d);
     } else {
         v.d = toDouble(v);
     }
@@ -759,6 +759,14 @@ bool Sema::fold(Expr *e, Value &v)
 
     int op = e->op;
     if (op >= T_EQ && op <= T_GE) {
+        if (addType(v.type, b.type) == TB_CURRENCY) {
+            /* compared as CURRENCY: 1@ / 3 = 1! / 3 is true */
+            convert(v, TB_CURRENCY);
+            convert(b, TB_CURRENCY);
+            v.d = (double)v.i;
+            b.d = (double)b.i;
+            v.type = b.type = TB_DOUBLE;
+        }
         double x = toDouble(v), y = toDouble(b);
         bool r = (op == T_EQ && x == y) || (op == T_NE && x != y) ||
                  (op == T_LT && x < y) || (op == T_LE && x <= y) ||
@@ -786,8 +794,10 @@ bool Sema::fold(Expr *e, Value &v)
     TypeBase t;
     if (op == T_SLASH || op == T_CARET)
         t = floatType(v.type, b.type);
-    else
+    else if (op == T_STAR)
         t = arithType(v.type, b.type);
+    else
+        t = addType(v.type, b.type);
 
     if (isIntegral(t)) {
         long long r = op == T_PLUS ? v.i + b.i
@@ -818,7 +828,14 @@ bool Sema::fold(Expr *e, Value &v)
         }
         r = x / y;
         break;
-    default:      r = pow(x, y); break;
+    default:
+        /* Out of the domain of ^ (a negative number to a non-integral
+           power, 0 to a negative one): left to the run time, where BC
+           reports "Illegal function call" / "Division by zero". */
+        if ((x < 0 && y != floor(y)) || (x == 0 && y < 0))
+            return false;
+        r = pow(x, y);
+        break;
     }
     double lim = t == TB_SINGLE ? FLT_MAX : DBL_MAX;
     if (r > lim || r < -lim) {
@@ -826,7 +843,7 @@ bool Sema::fold(Expr *e, Value &v)
         return false;
     }
     v.type = t;
-    v.d = t == TB_SINGLE ? (double)(float)r : r;
+    v.d = t == TB_SINGLE ? toSingle(r) : r;
     return true;
 }
 
@@ -1211,7 +1228,9 @@ TypeRef Sema::binaryOp(Expr *e)
         return makeType(integralType(a.base, b.base));
     if (op == T_SLASH || op == T_CARET)
         return makeType(floatType(a.base, b.base));
-    return makeType(arithType(a.base, b.base));
+    if (op == T_STAR)
+        return makeType(arithType(a.base, b.base));
+    return makeType(addType(a.base, b.base));
 }
 
 TypeRef Sema::builtin(Expr *e)
@@ -1814,6 +1833,22 @@ void Sema::dimStmt(Stmt *s)
  * is a LONG). Anything but literals, constants and operators is a Syntax
  * error, as in BC.
  */
+/* A relational operator anywhere in e (refused by BC in a CONST, even
+   in parentheses: CONST V = (1 = 1) is a "Syntax error") */
+static bool hasRelational(const Expr *e)
+{
+    if (!e)
+        return false;
+    if (e->kind == E_BINARY && e->kw == KW_NONE && e->op >= T_EQ &&
+        e->op <= T_GE)
+        return true;
+    if (e->kind == E_BINARY)
+        return hasRelational(e->a) || hasRelational(e->b);
+    if (e->kind == E_UNARY || e->kind == E_PAREN)
+        return hasRelational(e->a);
+    return false;
+}
+
 void Sema::constStmt(Stmt *s)
 {
     for (Expr *c = s->list; c && !err_; c = c->next) {
@@ -1824,7 +1859,7 @@ void Sema::constStmt(Stmt *s)
             return;
         }
         Value v;
-        if (!fold(c->a, v)) {
+        if (hasRelational(c->a) || !fold(c->a, v)) {
             error(c->a, D_SYNTAX);
             return;
         }

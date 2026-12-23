@@ -114,6 +114,9 @@ struct Expr {
     /* Set by semantic analysis */
     TypeRef type;
     struct Symbol *sym;   /* variable, array, constant, procedure */
+    /* Set by code generation: a call evaluated before its expression
+       (number of its temporary + 1) */
+    unsigned char hoist;
 };
 
 /* ---------------------------------------------------------------- */

@@ -87,12 +87,18 @@ TEST(sema_operator_types)
     CHECK_STR(typeOf("1& + 1"), "LONG");
     CHECK_STR(typeOf("1@ * 1!"), "DOUBLE");
     CHECK_STR(typeOf("1@ * 1"), "CURRENCY");
+    /* + - and comparisons: CURRENCY wins over SINGLE and DOUBLE too
+       (1@ / 3 + 1! / 3 prints .6666; 1@ / 3 = 1! / 3 is true) */
+    CHECK_STR(typeOf("1@ + 1!"), "CURRENCY");
+    CHECK_STR(typeOf("1# - 1@"), "CURRENCY");
+    CHECK_STR(typeOf("1@ * 1#"), "DOUBLE");
     CHECK_STR(typeOf("1.1 + 0#"), "DOUBLE");
     /* 10 / 3 = 3.333333, 10& / 3 = 3.33333333333333 */
     CHECK_STR(typeOf("10 / 3"), "SINGLE");
     CHECK_STR(typeOf("10& / 3"), "DOUBLE");
     CHECK_STR(typeOf("1@ / 3"), "DOUBLE");
     CHECK_STR(typeOf("2 ^ .5"), "SINGLE");
+    CHECK_STR(typeOf("1@ ^ 2"), "DOUBLE");
     CHECK_STR(typeOf("2& ^ .5"), "DOUBLE");
     /* 70000.5 \ 2 = 35000: floats go through LONG */
     CHECK_STR(typeOf("7 \\ 2"), "INTEGER");
@@ -241,6 +247,19 @@ TEST(sema_constants)
     CHECK((float)constSym("D")->value->d == 3.0f);
     CHECK_INT((long)constSym("M")->value->i, -1);
     CHECK_INT((long)constSym("H")->value->i, 15);
+
+    /* SINGLE constants are rounded: PRINT CDBL(.1!) = .100000001490116,
+       and 1 / 3 folds as a SINGLE */
+    analyze("CONST T = .1!, U = 1 / 3, V = 1@ * 2");
+    CHECK(constSym("T")->value->d != 0.1);
+    CHECK(constSym("T")->value->d == toSingle(0.1));
+    CHECK(constSym("U")->value->d == toSingle(1.0 / 3.0));
+    CHECK_INT(constSym("V")->type.base, TB_CURRENCY);
+    /* no relational operator in a CONST, even in parentheses */
+    CHECK_STR(analyze("CONST V = 1 = 1"), "Syntax error");
+    CHECK_STR(analyze("CONST V = (1.5 < 2)"), "Syntax error");
+    /* (-8) ^ (1 / 3) is not folded: "Illegal function call" at run time */
+    CHECK_STR(analyze("CONST W = (-8) ^ (1 / 3)"), "Syntax error");
 
     /* A CONST in a SUB is local: PRINT K in the module prints 0 */
     analyze("SUB S\nCONST K = 5\nEND SUB\nPRINT K");

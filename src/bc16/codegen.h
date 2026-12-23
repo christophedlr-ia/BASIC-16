@@ -47,8 +47,18 @@
  * DATA statements are copied to BC_DS (code offset of a NOP, text, 0),
  * READ / INPUT go through B$RDxx with a far pointer to the variable.
  *
- * Not supported yet (reported as such): floating point and currency
- * arithmetic, files, fixed-length strings.
+ * Floating point is BC's too: 8087 instructions written as the emulator
+ * interrupts INT 34h-3Dh (see CodeBuf::fpuMem), the value of a SINGLE or
+ * DOUBLE expression in ST0. A CURRENCY value (a 64-bit integer, 10000
+ * times the number) is computed on the CPU stack by the __aFcy routines
+ * (__aFcyld pushes [bx], __aFcyst pops into [bx], __aFcyadd...);
+ * B$CYFP / B$FPCY convert between ST0 and the CPU stack. Calls of
+ * FUNCTIONs and DEF FNs are made before the expression that uses them
+ * (results in temporaries), so the FPU stack is empty during a call. A
+ * SINGLE, DOUBLE or CURRENCY FUNCTION gets the address of its result as
+ * a hidden last argument, and returns it in AX.
+ *
+ * Not supported yet (reported as such): files, fixed-length strings.
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -92,8 +102,10 @@ private:
         BIG_DESC = 14 + 4 * MAX_DIMS
     };
 
-    /* Kinds of values the generator handles */
-    enum { K_INT, K_LONG, K_STR, K_BAD };
+    /* Kinds of values the generator handles: in AX, DX:AX, AX (address
+       of a descriptor), ST0 (K_SNG, K_DBL), the CPU stack (K_CY) */
+    enum { K_INT, K_LONG, K_STR, K_SNG, K_DBL, K_CY, K_BAD };
+    enum { MAX_HOIST = 64, FPU_DEPTH = 7 };
 
     /* An operand of a two-operand instruction */
     struct Opnd {
@@ -108,7 +120,7 @@ private:
 
     struct Block {
         unsigned char kind;
-        unsigned char vk;       /* FOR, SELECT: K_INT, K_LONG, K_STR */
+        unsigned char vk;       /* FOR, SELECT: kind of the value */
         bool limImm;            /* FOR: the limit is a constant */
         bool stepImm;
         bool caseSeen;          /* SELECT: a CASE was generated */
@@ -198,7 +210,8 @@ private:
     /* Module layout */
     void moduleHeader(const char *name);
     unsigned ext(const char *name);
-    void callRt(const char *name) { code_->callFar(ext(name)); }
+    /* A far call to the runtime (after an FWAIT if the FPU was used) */
+    void callRt(const char *name);
     unsigned strConst(const char *text, unsigned len);
     unsigned emptyStr();
     Mem dataMem(unsigned addr) const;
@@ -306,6 +319,35 @@ private:
     bool intConst(Expr *e, long &n);
     void loadImm(long n, int k);
 
+    /* Floating point and currency */
+    void fpu();
+    void fpPush();
+    void fpLoad(const Mem &m, int k);
+    void fpStore(const Mem &m, int k);
+    void cyAddr(const Mem &m);
+    bool numConst(Expr *e, Value &v);
+    Mem constMem(const Value &v, int k);
+    void constWords(const Value &v, int k, unsigned short *w);
+    void fpConst(const Value &v, int k);
+    void convert(int from, int to);
+    bool fpOperand(Expr *x, int k, Mem &m, int &esc);
+    void fpBinary(Expr *e, int k);
+    void cyBinary(Expr *e);
+    void fpBuiltin(Expr *e, int k, bool &done);
+    void pushValue(Expr *e, int k);
+    void stackTop(unsigned size, Mem &m);
+    void copyWords(const Mem &dst, const Mem &src, unsigned size);
+    void hoistCalls(Expr *e);
+    void closeForFp(const Block &b);
+    static bool onFpu(int k) { return k == K_SNG || k == K_DBL || k == K_CY; }
+    static bool isFloat(int k) { return k == K_SNG || k == K_DBL; }
+    static unsigned kindSize(int k)
+    {
+        return k == K_INT ? 2 : (k == K_DBL || k == K_CY) ? 8 : 4;
+    }
+    /* Compared with unsigned conditions (B$SCMP, B$FCMP) */
+    static bool unsignedCmp(int k) { return k == K_STR || isFloat(k); }
+
     Diag &diag_;
     Sema &sema_;
     OmfWriter *w_;
@@ -344,6 +386,12 @@ private:
     CommonBlock *blocks2_;
     unsigned lnVars_;           /* LNAMES: BC_VARS, DGROUP */
     unsigned lnDgroup_;
+    int fdepth_;                /* values on the FPU stack */
+    bool fpDirty_;              /* an FPU instruction since the last FWAIT */
+    bool fidrqq_;               /* FIDRQQ declared (pulls in the emulator) */
+    Mem callResult_;            /* result of the last SINGLE... FUNCTION */
+    int nhoist_;
+    Mem hoist_[MAX_HOIST];
 };
 
 } // namespace b16

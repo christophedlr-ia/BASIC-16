@@ -44,6 +44,19 @@ TypeBase arithType(int a, int b)
     return TB_LONG;
 }
 
+double toSingle(double d)
+{
+    volatile float f = (float)d;
+    return (double)f;
+}
+
+TypeBase addType(int a, int b)
+{
+    if (a == TB_CURRENCY || b == TB_CURRENCY)
+        return TB_CURRENCY;
+    return arithType(a, b);
+}
+
 TypeBase floatType(int a, int b)
 {
     bool sa = a == TB_INTEGER || a == TB_SINGLE;
