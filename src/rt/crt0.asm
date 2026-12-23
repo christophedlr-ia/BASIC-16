@@ -33,12 +33,14 @@ $DAC     DW 4 DUP (0)
 b$seg    DW 0
 b$EVTFLG DW 0
 B$mpsbps DW 0
-PUBLIC rt_psp, rt_first, rt_errcs, rt_errip
+PUBLIC rt_psp, rt_first, rt_errcs, rt_errip, rt_errsp, rt_frame, rt_csp
 rt_psp   DW 0           ; PSP segment
 rt_first DW 0           ; code segment of the main module
 rt_errcs DW 0           ; address of a fault (INT 0), else 0
 rt_errip DW 0
+rt_errsp DW 0           ; SP of the faulting code
 rt_frame DW 0           ; BP of the current procedure frame
+rt_csp   DW 0           ; rt_caller: SP of the BASIC code at its call
 rt_ret   DW 0, 0        ; return address of a frame routine
 old_int0 DW 0, 0
 _DATA ENDS
@@ -58,7 +60,7 @@ ASSUME CS:B16_TEXT, DS:DGROUP, SS:DGROUP
 EXTRN _edata:BYTE, _end:BYTE        ; start of class BSS, of class STACK
 EXTRN rt_init:FAR, rt_exit:FAR, rt_error:FAR
 EXTRN str_swap:FAR, str_cmp:FAR, arr_dim:FAR, scr_args:FAR
-EXTRN fp_init:FAR, fp_term:FAR
+EXTRN fp_init:FAR, fp_term:FAR, rt_end_check:FAR
 
 start:
     mov  ax, DGROUP
@@ -168,6 +170,8 @@ int0:
     mov  rt_errip, ax
     mov  ax, [bp+4]
     mov  rt_errcs, ax
+    lea  ax, [bp+8]
+    mov  rt_errsp, ax
     sti
     mov  ax, 11                     ; Division by zero
     push ax
@@ -186,47 +190,95 @@ rt_restore PROC FAR
     ret
 rt_restore ENDP
 
-; DX:AX = rt_caller(): CS:IP of the BASIC code that called the runtime,
-; found by following the BP chain of the runtime's routines (their far
-; frames are marked by an odd saved BP, see -of+) up to the first one
-; that returns outside the runtime.
+; AX = rt_caller(), DX = its IP: the CS:IP of the BASIC code that called
+; the runtime (or of a fault), and rt_csp = the SP of that code. The stack
+; is searched upward for the first far return address into a module's
+; code that follows a far call (9Ah) into the runtime's segment: this
+; finds it from C and assembly routines alike.
 PUBLIC rt_caller, rt_caller_ip
 rt_caller PROC FAR
     cmp  rt_errcs, 0
-    je   cl_walk
+    je   cl_scan
+    mov  ax, rt_errsp
+    mov  rt_csp, ax
     mov  ax, rt_errcs
     mov  dx, rt_errip
     ret
-cl_walk:
-    mov  bx, bp
-    mov  cx, 64
+cl_scan:
+    push si
+    push di
+    push es
+    mov  si, sp
+    add  si, 10
 cl_next:
-    mov  ax, ss:[bx]
-    test al, 1
-    jz   cl_near
-    mov  dx, ss:[bx+4]
-    cmp  dx, SEG B16_TEXT
-    je   cl_near
-    mov  ax, dx
-    mov  dx, ss:[bx+2]
-    ret
-cl_near:
-    and  ax, 0FFFEh
-    jz   cl_lost
-    mov  bx, ax
-    loop cl_next
+    cmp  si, OFFSET DGROUP:stack_top - 4
+    ja   cl_lost
+    mov  ax, [si+2]
+    call is_module
+    jne  cl_skip
+    mov  dx, [si]
+    cmp  dx, 5
+    jb   cl_skip
+    mov  es, ax
+    mov  di, dx
+    cmp  BYTE PTR es:[di-5], 9Ah
+    jne  cl_skip
+    mov  bx, cs
+    cmp  es:[di-2], bx
+    jne  cl_skip
+    lea  bx, [si+4]
+    mov  rt_csp, bx
+    jmp  cl_done
+cl_skip:
+    add  si, 2
+    jmp  cl_next
 cl_lost:
     mov  ax, rt_first
     xor  dx, dx
+    mov  rt_csp, 0
+cl_done:
+    pop  es
+    pop  di
+    pop  si
     ret
 rt_caller ENDP
+; ZF set if AX is the code segment of a module (in the BC_SA list)
+is_module:
+    push bx
+    mov  bx, OFFSET DGROUP:sa_begin
+im_next:
+    cmp  bx, OFFSET DGROUP:sa_end
+    jae  im_no
+    cmp  ax, [bx+2]
+    je   im_yes
+    add  bx, 4
+    jmp  im_next
+im_no:
+    or   bx, bx                     ; not zero: ZF clear
+im_yes:
+    pop  bx
+    ret
 rt_caller_ip PROC FAR
-    push bp
     call rt_caller
-    pop  bp
     mov  ax, dx
     ret
 rt_caller_ip ENDP
+
+; rt_jump(bp [AX], sp [BX], ip [CX], cs [DX]): goes on with the BASIC code
+; at CS:IP in the frame BP (error handlers, RESUME)
+PUBLIC rt_jump
+rt_jump PROC FAR
+    mov  rt_frame, ax
+    mov  rt_errcs, 0
+    DB   0DBh, 0E3h                 ; fninit: drop the coprocessor's stack
+    cli
+    mov  sp, bx
+    sti
+    mov  bp, ax
+    push dx
+    push cx
+    ret
+rt_jump ENDP
 
 ; ---------------------------------------------------------------------
 ; Procedure frames. Below BP: [bp-2] the previous frame, [bp-4] SI,
@@ -310,6 +362,7 @@ B$EXFA ENDP
 
 PUBLIC B$CENP, B$CEND, B$CENC
 B$CENP PROC FAR
+    call rt_end_check               ; "No RESUME" in an error handler
 B$CEND LABEL FAR
     xor  ax, ax
     push ax
@@ -371,10 +424,60 @@ B$OGSA PROC FAR
     call on_table
     jc   ogta_out
     push dx                         ; the near return address of GOSUB
+    mov  bx, rt_frame
+    inc  WORD PTR [bx-0Ah]          ; GOSUBs of the frame
     push es
     push ax
     ret
 B$OGSA ENDP
+
+; ---------------------------------------------------------------------
+; GOSUB / RETURN with /E, /X, /V, /W: the frame counts its GOSUBs at
+; [bp-0Ah], so that an error handler and RESUME know the stack
+
+PUBLIC B$GOSA, B$RETA, B$RELA
+; GOSUB: AX = the label
+B$GOSA PROC FAR
+    pop  cx
+    pop  dx
+    push cx                         ; RETURN comes back here
+    mov  bx, rt_frame
+    inc  WORD PTR [bx-0Ah]
+    push dx
+    push ax
+    ret
+B$GOSA ENDP
+; RETURN
+B$RETA PROC FAR
+    mov  bx, rt_frame
+    cmp  WORD PTR [bx-0Ah], 0
+    je   no_gosub
+    dec  WORD PTR [bx-0Ah]
+    pop  ax
+    pop  dx
+    pop  ax                         ; GOSUB's return address
+    push dx
+    push ax
+    ret
+no_gosub:
+    mov  ax, 3                      ; RETURN without GOSUB
+    push ax
+    call rt_error
+B$RETA ENDP
+; RETURN label: drops the GOSUB's return address (the code then jumps)
+B$RELA PROC FAR
+    mov  bx, rt_frame
+    cmp  WORD PTR [bx-0Ah], 0
+    je   no_gosub
+    dec  WORD PTR [bx-0Ah]
+    pop  ax
+    pop  dx
+    pop  cx
+    push dx
+    push ax
+    ret
+B$RELA ENDP
+
 
 ; ---------------------------------------------------------------------
 ; SWAP a$, b$: DI = a, SI = b

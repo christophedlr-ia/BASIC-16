@@ -1,0 +1,67 @@
+a-32768 
+wb-2147483648 
+c-32768 
+err 6 
+d 899999995002880 
+e-922337203685477.5808 
+wf 0 
+wgerr 5 
+wh 1.#INF 
+wierr 5 
+wjerr 5 
+wkerr 5 
+wl 1.#INF 
+wm-1.#IND 
+wn-1.#IND 
+woerr 6 
+wperr 6 
+q 1.#INF 
+rerr 5 
+serr 5 
+wterr 5 
+wuerr 5 
+wv 1.#INF 
+w 1.#INF 
+wx 1.#INF 
+wy 1.#INF  1.#QNAN 
+wzerr 5 
+A-2147483648 
+wB 1D+300 -1D+300 
+wC-922337203685477.5808 
+wDerr 5 
+aerr 5 
+berr 5 
+vcerr 5 
+vd 0 
+ve-1.#IND 
+vf 1 
+vgerr 6 
+vh 0 
+vierr 6 
+vj 0 
+vk 0 
+vl 0 
+vm 0 
+vnerr 5 
+o 0 
+p 1D+300 
+vq-32768 -2147483648 
+vrerr 5 
+vs-1.#IND 
+vt 0 -1.#IND 
+vu 1.5707963267949 
+v 1.#INF 
+vw 1.#INF  1.#INF 
+ua 0 
+uberr 6 
+uc 1 
+derr 6 
+ueerr 6 
+uf 0 
+g 1.#INF 
+ 1.#INF -1.#INF -1.#IND  1.#QNAN 
+ 1.#INF-1.#INF-1.#IND 1.#QNAN|
+ 1.#INF -1.#INF -1.#IND  1.#QNAN 
+-32768 
+-32768 
+-2147483648 

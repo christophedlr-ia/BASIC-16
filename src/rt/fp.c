@@ -121,6 +121,25 @@ int fmt_float(char *buf, int kind, const void *v)
     char d[16];
     int e, nd, ie, n = 0, i;
     int neg = (((const uchar *)v)[kind - 1] & 0x80) != 0;
+    const ushort *w = (const ushort *)v;
+    const char *sp = 0;
+    /* infinities and NaNs, as QBX prints them: 1.#INF, -1.#IND (the
+       coprocessor's NaN), 1.#QNAN */
+    if (kind == 4 ? (w[1] & 0x7F80) == 0x7F80 : (w[3] & 0x7FF0) == 0x7FF0) {
+        int inf, ind;
+        if (kind == 4) {
+            inf = !(w[1] & 0x7F) && !w[0];
+            ind = (w[1] & 0x7F) == 0x40 && !w[0];
+        } else {
+            inf = !(w[3] & 0xF) && !w[2] && !w[1] && !w[0];
+            ind = (w[3] & 0xF) == 8 && !w[2] && !w[1] && !w[0];
+        }
+        sp = inf ? "1.#INF" : neg && ind ? "1.#IND" : "1.#QNAN";
+        buf[n++] = neg ? '-' : ' ';
+        while (*sp)
+            buf[n++] = *sp++;
+        return n;
+    }
     e = fp_digits(v, kind, prec, d);
     if (e == FP_ZERO) {
         buf[0] = ' ';
@@ -522,8 +541,12 @@ void __far cy_mul(ushort *a, ushort *b)
     }
     if (p[4] | p[5] | p[6] | p[7] ||
         ((p[3] & 0x8000) &&
-         !(neg && p[3] == 0x8000 && !p[2] && !p[1] && !p[0])))
-        rt_error(E_OVERFLOW);
+         !(neg && p[3] == 0x8000 && !p[2] && !p[1] && !p[0]))) {
+        /* too large: 8000...0 without an error, as QBX */
+        a[0] = a[1] = a[2] = 0;
+        a[3] = 0x8000;
+        return;
+    }
     if (neg)
         q_neg(p);
     for (i = 0; i < 4; ++i)

@@ -913,7 +913,7 @@ void CodeGen::store(const Expr *target, int k, const Mem &m, Expr *v)
     switch (k) {
     case K_INT:
         if (intConst(v, n)) {
-            code_->movMemImm(m, lo16(n));
+            code_->movMemImm(m, lo16(fistp16(n, k)));
             return;
         }
         value(v, K_INT);
@@ -1978,6 +1978,13 @@ bool CodeGen::intConst(Expr *e, long &n)
     }
 }
 
+/* A rounded floating-point constant made an INTEGER: out of range, BC's
+   FISTP gives 8000h (sema rejects integer constants out of range) */
+long CodeGen::fistp16(long n, int k)
+{
+    return k == K_INT && (n < -32768L || n > 32767L) ? -32768L : n;
+}
+
 void CodeGen::loadImm(long n, int k)
 {
     code_->movRegImm(R_AX, lo16(n));
@@ -2001,7 +2008,7 @@ void CodeGen::value(Expr *e, int want)
             return;
         }
     } else if (want != K_STR && intConst(e, n)) {
-        loadImm(n, want);
+        loadImm(fistp16(n, want), want);
         return;
     }
     if (want == K_STR && sema_.constant(e, v) && v.type == TB_STRING) {
@@ -3311,10 +3318,9 @@ void CodeGen::builtin(Expr *e, int k)
     case KW_SGN: {
         int ka = kindOf(a1->type);
         if (onFpu(ka)) {
-            /* the sign in the type of the argument, then an integer */
+            /* the sign, in the type of the argument (as BC) */
             value(a1, ka);
             callRt(ka == K_SNG ? "B$SGN4" : ka == K_DBL ? "B$SGN8" : "B$SGCY");
-            convert(ka, K_INT);
             return;
         }
         if (ka != K_INT && ka != K_LONG) {
@@ -3343,6 +3349,7 @@ void CodeGen::builtin(Expr *e, int k)
             code_->group3Reg(G3_NEG, R_AX);
             code_->land(z1);
             code_->land(z2);
+            code_->cwd();                   /* a LONG */
         }
         return;
     }
@@ -4506,6 +4513,7 @@ void CodeGen::storeVolatile(Expr *target, int k, Expr *v)
     if (k != K_STR && intConst(v, n)) {
         if (!lval(target, m))
             return;
+        n = fistp16(n, k);
         code_->movMemImm(m, lo16(n));
         if (k == K_LONG)
             code_->movMemImm(memPlus(m, 2), hi16(n));

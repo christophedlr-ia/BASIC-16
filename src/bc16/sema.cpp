@@ -108,7 +108,7 @@ static const BuiltinInfo builtins[] = {
     { KW_SCREEN, 'I', 2, 3, "nnn" },
     { KW_SEEK, 'L', 1, 1, "n" },
     { KW_SETMEM, 'L', 1, 1, "n" },
-    { KW_SGN, 'I', 1, 1, "n" },
+    { KW_SGN, 'x', 1, 1, "n" },     /* BC: the type of the argument */
     { KW_SIN, 'f', 1, 1, "n" },
     { KW_SPACE_S, '$', 1, 1, "n" },
     { KW_SPC, '$', 1, 1, "n" },

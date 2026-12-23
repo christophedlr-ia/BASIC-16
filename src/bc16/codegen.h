@@ -388,6 +388,7 @@ private:
     void alu(int op, const Opnd &o, bool high);
     int kindOf(TypeRef t) const;
     bool intConst(Expr *e, long &n);
+    static long fistp16(long n, int k);
     void loadImm(long n, int k);
 
     /* Floating point and currency */

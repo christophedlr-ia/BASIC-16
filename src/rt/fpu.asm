@@ -29,6 +29,7 @@ FJCRQQ = 0
 FISRQQ = 0
 FJSRQQ = 0
 f_10000  DD 10000.0
+f_2p31   DD 4F000000h               ; 2^31
 f_half   DD 0.5
 ; powers of ten 10^(2^i), i = 0..8, as 80-bit reals (nearest)
 p10 LABEL TBYTE
@@ -238,16 +239,29 @@ oldround:
     fldcw f_cw
     ret
 
-; ST0 = ST0 rounded to a SINGLE; Overflow if it does not fit
+; ST0 = ST0 rounded to a SINGLE (too large: infinite, as in QBX with a
+; coprocessor, which does not check the results of the functions)
 round4:
-    fnclex
     fstp dword ptr f_q
-    fstsw f_sw
-    fwait
-    test f_sw, 8                    ; OE
-    jnz  ovf
     fld  dword ptr f_q
     retf
+
+; CF set if ST0 is a NaN or an infinity; AH = the FXAM condition bits
+; (04h: C2 set, an infinity; 02h: C1, negative)
+xam:
+    fxam
+    fstsw f_sw
+    fwait
+    mov  ax, f_sw
+    test ah, 40h                    ; C3: zero, empty, denormal
+    jnz  xam_fin
+    test ah, 1                      ; C0: NaN or infinity
+    jz   xam_fin
+    stc
+    ret
+xam_fin:
+    clc
+    ret
 ovf:
     mov  ax, 6                      ; Overflow
     push ax
@@ -505,22 +519,14 @@ B$FILD ENDP
 ; B$FIS2: AX = ST0 rounded (popped); B$FIST: DX:AX
 PUBLIC B$FIS2, B$FIST
 B$FIS2 PROC FAR
-    fnclex
-    fistp word ptr f_tmp
-    fstsw f_sw
+    fistp word ptr f_tmp            ; too large: 8000h, no error
     fwait
-    test f_sw, 1
-    jnz  ovf
     mov  ax, f_tmp
     ret
 B$FIS2 ENDP
 B$FIST PROC FAR
-    fnclex
     fistp dword ptr f_q
-    fstsw f_sw
     fwait
-    test f_sw, 1
-    jnz  ovf
     mov  ax, word ptr f_q
     mov  dx, word ptr f_q+2
     ret
@@ -550,6 +556,11 @@ PUBLIC B$SGN4, B$SGN8
 B$SGN4 PROC FAR
 B$SGN4 ENDP
 B$SGN8 PROC FAR
+    call xam
+    jnc  sg_test
+    test ah, 4
+    jz   sg_nan                     ; SGN of a NaN is that NaN
+sg_test:
     ftst
     fstsw f_sw
     fstp st(0)
@@ -565,46 +576,73 @@ sg_neg:
     ret
 sg_zero:
     fldz
+sg_nan:
     ret
 B$SGN8 ENDP
 
 PUBLIC B$SIN4, B$SIN8, B$COS4, B$COS8, B$TAN4, B$TAN8, B$ATN4, B$ATN8
+; the argument of SIN, COS and TAN: Illegal function call unless it is
+; finite and below 2^31 in absolute value
+trig_arg:
+    call xam
+    jc   trig_bad
+    fld  st(0)
+    fabs
+    fcomp f_2p31
+    fstsw f_sw
+    fwait
+    mov  ax, f_sw
+    sahf
+    jae  trig_bad
+    ret
+trig_bad:
+    jmp  illfn
 B$SIN4 PROC FAR
+    call trig_arg
     fsin
     jmp  round4
 B$SIN4 ENDP
 B$SIN8 PROC FAR
+    call trig_arg
     fsin
     ret
 B$SIN8 ENDP
 B$COS4 PROC FAR
+    call trig_arg
     fcos
     jmp  round4
 B$COS4 ENDP
 B$COS8 PROC FAR
+    call trig_arg
     fcos
     ret
 B$COS8 ENDP
 B$TAN4 PROC FAR
+    call trig_arg
     fptan
     fstp st(0)
     jmp  round4
 B$TAN4 ENDP
 B$TAN8 PROC FAR
+    call trig_arg
     fptan
     fstp st(0)
     ret
 B$TAN8 ENDP
 B$ATN4 PROC FAR
-    fld1
-    fpatan
+    call atn
     jmp  round4
 B$ATN4 ENDP
 B$ATN8 PROC FAR
+    call atn
+    ret
+B$ATN8 ENDP
+atn:
+    call xam
+    jc   trig_bad
     fld1
     fpatan
     ret
-B$ATN8 ENDP
 
 ; EXP: e^x = 2^(x log2 e)
 PUBLIC B$EXP4, B$EXP8
@@ -614,11 +652,26 @@ B$EXP4 PROC FAR
 B$EXP4 ENDP
 B$EXP8 PROC FAR
     call exp2e
-    jmp  chk8
+    ret
 B$EXP8 ENDP
 exp2e:
     fldl2e
     fmulp st(1), st
+; ST0 = 2^ST0 as QBX computes it: NaN gives 0, +infinity Overflow,
+; -infinity 0, a too large result infinity
+exp2_chk:
+    call xam
+    jnc  pow2
+    test ah, 4
+    jz   e2_zero                    ; NaN
+    test ah, 2
+    jz   e2_ovf                     ; +infinity
+e2_zero:
+    fstp st(0)
+    fldz
+    ret
+e2_ovf:
+    jmp  ovf
 ; ST0 = 2^ST0
 pow2:
     fld  st(0)
@@ -631,15 +684,6 @@ pow2:
     fscale
     fstp st(1)
     ret
-; ST0 must fit in a DOUBLE
-chk8:
-    fnclex
-    fst  qword ptr f_q
-    fstsw f_sw
-    fwait
-    test f_sw, 8
-    jnz  ovf
-    retf
 
 ; LOG: x > 0
 PUBLIC B$LOG4, B$LOG8
@@ -652,6 +696,8 @@ B$LOG8 PROC FAR
     ret
 B$LOG8 ENDP
 ln:
+    call xam
+    jc   ln_bad
     ftst
     fstsw f_sw
     fwait
@@ -673,14 +719,21 @@ B$POW4 PROC FAR
 B$POW4 ENDP
 B$POW8 PROC FAR
     call power
-    jmp  chk8
+    ret
 B$POW8 ENDP
+; ST0 sign test: flags of ST0 compared with 0 (unordered: ZF, PF, CF)
+tst0:
+    ftst
+    fstsw f_sw
+    fwait
+    mov  ax, f_sw
+    sahf
+    ret
+; ST0 = x (base), ST1 = y (exponent): ST0 = x ^ y, as QBX computes it
 power:
     push bp
     mov  bp, sp
     sub  sp, 4
-    ; an integer exponent of at most 2^31: repeated squaring (exact for
-    ; small values, and negative bases work)
     fld  st(1)                      ; y x y
     fld  st(0)
     frndint                         ; r y x y
@@ -689,6 +742,7 @@ power:
     fwait
     mov  ax, f_sw
     sahf
+    jp   pw_real                    ; y is a NaN
     jne  pw_real
     fld  st(1)
     fnclex
@@ -696,15 +750,45 @@ power:
     fstsw f_sw
     fwait
     test f_sw, 1
-    jnz  pw_real
-    ; ST0 = x, ST1 = y; r = 1
+    jnz  pw_big
+    ; an integer exponent n of at most 2^31: repeated squaring (exact for
+    ; small values, negative bases work, too large: infinity)
     fstp st(1)                      ; ST0 = x
+    call xam                        ; (changes AX)
+    pushf
     mov  ax, [bp-4]
     mov  dx, [bp-2]
+    mov  bx, ax
+    or   bx, dx
+    jz   pw_one0                    ; x ^ 0 = 1
+    popf
+    jnc  pw_finite
+    ; x infinite or NaN: Overflow, but infinity ^ -n = 0
+    or   dx, dx
+    jns  pw_ovf
+    fxam                            ; an infinity (C2), not a NaN
+    fstsw f_sw
+    fwait
+    test byte ptr f_sw+1, 4
+    jz   pw_ovf
+    fstp st(0)
+    fldz
+    jmp  pw_done
+pw_one0:
+    popf
+pw_one:
+    fstp st(0)
+    fld1
+    jmp  pw_done
+pw_finite:
     xor  cx, cx                     ; 1: negative exponent
     or   dx, dx
     jns  pw_abs
     inc  cx
+    push ax
+    call tst0
+    pop  ax
+    je   pw_bad                     ; 0 ^ -n
     neg  ax
     adc  dx, 0
     neg  dx
@@ -726,48 +810,66 @@ pw_sq:
 pw_int_end:
     fstp st(1)
     jcxz pw_done
-    ; x^-n = 1 / x^n: 0^-n is "Division by zero"
-    ftst
-    fstsw f_sw
-    fwait
-    mov  ax, f_sw
-    sahf
-    je   pw_div0
     fld1
     fdivrp st(1), st
     jmp  pw_done
-pw_div0:
-    mov  ax, 11
-    push ax
-    call rt_error
-pw_real:
-    ; ST0 = x, ST1 = y, y not an integer: x must be >= 0
-    ftst
+pw_big:
+    ; y integral, beyond 2^31 or infinite: |x| ^ y, Overflow if infinite
+    fxch                            ; y x
+    call xam
+    fxch                            ; x y
+    jc   pw_real                    ; y infinite
+    call xam
+    jc   pw_ovf                     ; x infinite or NaN
+    xor  cx, cx                     ; 1: x < 0 and y odd
+    call tst0
+    je   pw_zero
+    jae  pw_big_abs
+    fld  st(1)
+    fmul f_half
+    fld  st(0)
+    frndint
+    fcompp
     fstsw f_sw
     fwait
     mov  ax, f_sw
     sahf
-    jb   pw_bad
+    je   pw_big_even
+    inc  cx
+pw_big_even:
+    fabs
+pw_big_abs:
+    fyl2x                           ; y log2 |x|
+    call exp2_chk
+    call xam
+    jc   pw_ovf
+    jcxz pw_done
+    fchs
+    jmp  pw_done
+pw_real:
+    ; ST0 = x, ST1 = y: e^(y ln x) (x > 0)
+    call xam
+    jc   pw_bad
+    call tst0
     je   pw_zero
+    jb   pw_bad
     fyl2x                           ; y log2 x
-    call pow2
+    call exp2_chk
     jmp  pw_done
 pw_zero:
-    ; 0 ^ y: 0 for y > 0, else Division by zero
+    ; 0 ^ y: 0 for y > 0, else Illegal function call
     fxch
-    ftst
-    fstsw f_sw
+    call tst0
     fstp st(0)
-    fwait
-    mov  ax, f_sw
-    sahf
-    jbe  pw_div0
+    jbe  pw_bad
 pw_done:
     mov  sp, bp
     pop  bp
     ret
 pw_bad:
     jmp  illfn
+pw_ovf:
+    jmp  ovf
 
 ; ---------------------------------------------------------------------
 ; CURRENCY on the CPU stack
@@ -942,10 +1044,8 @@ B$CYFP PROC FAR
     mov  di, sp
     add  di, 2
     fmul f_10000
-    call to_cy
+    call to_cy                      ; too large: 8000...0, no error
     pop  di
-    or   ax, ax
-    jnz  cy_ovf
     push dx
     push cx
     ret
@@ -991,12 +1091,8 @@ B$I2CY PROC FAR
     fild qword ptr [bp+6]
     fdiv f_10000
     pop  bp
-    fnclex
     fistp word ptr f_tmp
-    fstsw f_sw
     fwait
-    test f_sw, 1
-    jnz  cy_ovf
     mov  ax, f_tmp
     ret  8
 B$I2CY ENDP
@@ -1006,12 +1102,8 @@ B$I4CY PROC FAR
     fild qword ptr [bp+6]
     fdiv f_10000
     pop  bp
-    fnclex
     fistp dword ptr f_q
-    fstsw f_sw
     fwait
-    test f_sw, 1
-    jnz  cy_ovf
     mov  ax, word ptr f_q
     mov  dx, word ptr f_q+2
     ret  8

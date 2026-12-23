@@ -1,0 +1,25 @@
+S 1 
+S after
+T after 0 
+after T 0  0 
+fnrmain 11  0 
+ report 11 
+ 0 
+U err 5 
+U x 0 
+fmain 13  80 
+ report 13 
+ 6 
+S 3 
+main 61  50 
+ report 61 
+at 30
+i 1 
+main 50  40 
+ report 50 
+i 2 
+i 3 
+S 2 
+S after
+T after 0 
+end
