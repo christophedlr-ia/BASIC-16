@@ -42,6 +42,8 @@ public:
     void analyze(Stmt *line);
     /* /E (ON ERROR) and /X (also RESUME, RESUME NEXT, RESUME 0) */
     void setErrorOptions(bool e, bool x) { optE_ = e || x; optX_ = x; }
+    /* /V or /W (ON event GOSUB) */
+    void setEventOptions(bool v) { optV_ = v; }
     /* Statements analyzed from now on are passed to sink (0: none). */
     void setSink(StmtSink *sink) { sink_ = sink; }
     /* End of the module: reports the labels that were never defined. */
@@ -119,6 +121,8 @@ private:
     void defFnStmt(Stmt *s);
     void callStmt(Stmt *s);
     void genericStmt(Stmt *s);
+    void graphStmt(Stmt *s);
+    void graphArray(Expr *e);
     void endProc();
 
     /* Expressions */
@@ -179,6 +183,7 @@ private:
     unsigned short procId_;     /* for labels: 0 = module level */
     bool optE_;
     bool optX_;
+    bool optV_;
     unsigned short nextProcId_;
     unsigned char defTypes_[26];
     bool dynamic_;              /* $DYNAMIC */

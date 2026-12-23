@@ -99,6 +99,12 @@ private:
     Stmt *getPutStmt();
     Stmt *lockStmt();
     Stmt *midStmt();
+    Stmt *graphStmt();
+    Stmt *eventStmt();
+    bool eventSpec(Stmt *s, bool gosub);
+    Expr *coord();
+    Expr *optArgs(int max);
+    bool twoPoints(Stmt *s);
     Stmt *fieldStmt();
     Expr *fileNumber();
     Stmt *ifStmt();

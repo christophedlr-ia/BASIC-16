@@ -97,6 +97,8 @@ static void usage()
            "Switches:\n"
            "  /?       show this help\n"
            "  /E       error handling with ON ERROR and RESUME label\n"
+           "  /V       event trapping, checked after each statement\n"
+           "  /W       event trapping, checked at each line number or label\n"
            "  /X       error handling with RESUME, RESUME NEXT, RESUME 0 too\n"
            "  /ZA      print the syntax tree of each line (debugging)\n"
            "  /ZS      check syntax and semantics only (no object file)\n");
@@ -145,6 +147,8 @@ int main(int argc, char **argv)
     bool checkOnly = cmd.findSwitch("ZS") != 0;
     bool optX = cmd.findSwitch("X") != 0;
     bool optE = optX || cmd.findSwitch("E") != 0;
+    bool optV = cmd.findSwitch("V") != 0;
+    bool optW = cmd.findSwitch("W") != 0;
     Diag diag;
     diag.setFile(source);
     FileSource src(f);
@@ -153,6 +157,7 @@ int main(int argc, char **argv)
     Parser *parser = new Parser(*lexer, diag);
     Sema *sema = new Sema(diag);
     sema->setErrorOptions(optE, optX);
+    sema->setEventOptions(optV || optW);
     FileIncludes includes;
     parser->setIncludeHandler(&includes);
 
@@ -171,6 +176,8 @@ int main(int argc, char **argv)
         cg = new CodeGen(diag, *sema, *out);
         cg->setErrorMode(optX ? CodeGen::ERR_X :
                          optE ? CodeGen::ERR_E : CodeGen::ERR_NONE);
+        cg->setEventMode(optV ? CodeGen::EV_V :
+                         optW ? CodeGen::EV_W : CodeGen::EV_NONE);
         cg->begin(source);
         sema->setSink(cg);
     }

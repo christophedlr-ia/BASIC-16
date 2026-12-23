@@ -64,7 +64,7 @@
  * whole records), and as an argument it is passed as a temporary string
  * copied back after the call.
  *
- * Not supported yet (reported as such): graphics, sound, events, ISAM.
+ * Not supported yet (reported as such): ISAM, ON SIGNAL.
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -85,6 +85,10 @@ public:
        ERR_X for /X (RESUME too) */
     enum { ERR_NONE, ERR_E, ERR_X };
     void setErrorMode(int mode) { errMode_ = mode; }
+    /* Event trapping switches, before begin(): EV_W for /W (a check at
+       each label), EV_V for /V (after each statement) */
+    enum { EV_NONE, EV_W, EV_V };
+    void setEventMode(int mode) { evMode_ = mode; }
 
     /* Module start: source is the source file name (the module name is
        its base name). */
@@ -276,6 +280,29 @@ private:
     void lockStmt(Stmt *s);
     void midStmt(Stmt *s);
     void loadBSeg();
+    void eventStmt(Stmt *s);
+    /* /V: a check is due (after a statement) / emit the one due */
+    void evMark()
+    {
+        if (evMode_ == EV_V)
+            evPending_ = true;
+    }
+    /* as BC: in EVENT OFF the check stays due (for after EVENT ON) */
+    void evFlush()
+    {
+        if (evPending_ && !evOff_) {
+            code_->call(evCheck_);
+            evPending_ = false;
+        }
+    }
+    bool rtGosub() const
+    {
+        return errMode_ != ERR_NONE || evMode_ != EV_NONE;
+    }
+    void graph(Stmt *s);
+    void point(Expr *p, int which, const char *routine = 0);
+    void pushAttr(Expr *e);
+    void graphArray(Expr *e);
     void lsetStmt(Stmt *s);
     bool fileStmt(Stmt *s);
     void pushInt(Expr *e);
@@ -440,6 +467,11 @@ private:
         StmtEntry e[ENTRY_BLOCK];
     };
     int errMode_;
+    int evMode_;
+    unsigned evCheck_;        /* the event check routine (near call) */
+    unsigned codeStart_;      /* offset of the first statement's code */
+    bool evPending_;          /* /V: a check is due before the next one */
+    bool evOff_;              /* EVENT OFF in effect */
     unsigned curLine_;          /* last line number seen */
     EntryBlock *entries_;
     EntryBlock *lastEntries_;

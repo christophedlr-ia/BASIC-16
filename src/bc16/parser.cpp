@@ -51,13 +51,12 @@ static const Keyword genericKws[] = {
 static const Keyword laterKws[] = {
     KW_BEGINTRANS, KW_CALLS, KW_CHECKPOINT, KW_CIRCLE, KW_COM,
     KW_COMMITTRANS, KW_CREATEINDEX, KW_DELETE, KW_DELETEINDEX,
-    KW_DELETETABLE, KW_EVENT, KW_INSERT, KW_KEY,
+    KW_DELETETABLE, KW_INSERT,
     KW_MOVEFIRST, KW_MOVELAST, KW_MOVENEXT,
-    KW_MOVEPREVIOUS, KW_PAINT, KW_PALETTE, KW_PEN,
-    KW_PLAY, KW_PRESET, KW_PSET, KW_RETRIEVE, KW_ROLLBACK,
+    KW_MOVEPREVIOUS, KW_RETRIEVE, KW_ROLLBACK,
     KW_SAVEPOINT, KW_SEEKEQ, KW_SEEKGE, KW_SEEKGT, KW_SETINDEX,
-    KW_SIGNAL, KW_STRIG, KW_TIMER, KW_UEVENT,
-    KW_UPDATE, KW_VIEW, KW_WINDOW,
+    KW_SIGNAL,
+    KW_UPDATE,
     KW_NONE
 };
 
@@ -578,6 +577,32 @@ Stmt *Parser::keywordStatement()
         return lockStmt();
     case KW_MID_S:
         return midStmt();
+    case KW_PLAY: {
+        /* PLAY ON / OFF / STOP: event trapping */
+        const Token &n = lx_.peek();
+        if (n.kind == T_KEYWORD && (n.keyword == KW_ON ||
+                                    n.keyword == KW_OFF ||
+                                    n.keyword == KW_STOP))
+            return eventStmt();
+        return genericStmt();
+    }
+    case KW_KEY: {
+        /* KEY n, s$ (a function key), else an event statement */
+        const Token &n = lx_.peek();
+        if (n.kind != T_LPAREN && !(n.kind == T_KEYWORD &&
+                                    (n.keyword == KW_ON ||
+                                     n.keyword == KW_OFF ||
+                                     n.keyword == KW_LIST)))
+            return genericStmt();
+        return eventStmt();
+    }
+    case KW_TIMER:
+    case KW_COM:
+    case KW_PEN:
+    case KW_STRIG:
+    case KW_UEVENT:
+    case KW_EVENT:
+        return eventStmt();
     case KW_RUN:
         if (lx_.peek().kind == T_NUMBER) {
             /* RUN line: name = the line number */
@@ -627,7 +652,15 @@ Stmt *Parser::keywordStatement()
             advance();
             return inputStmt(KW_LINE);
         }
-        break;
+        return graphStmt();
+    case KW_PSET:
+    case KW_PRESET:
+    case KW_CIRCLE:
+    case KW_PAINT:
+    case KW_VIEW:
+    case KW_WINDOW:
+    case KW_PALETTE:
+        return graphStmt();
     case KW_DATA:
         return dataStmt();
     case KW_READ: {
@@ -1072,9 +1105,43 @@ Stmt *Parser::getPutStmt()
     s->kw = tok().keyword;
     advance();
     if (is(T_LPAREN) || isKw(KW_STEP)) {
-        /* GET/PUT (x, y)...: graphics, a later step */
-        error(D_NOT_SUPPORTED);
-        return 0;
+        /* GET (x1, y1)-(x2, y2), array / PUT (x, y), array [, action] */
+        s->kind = S_GRAPH;
+        s->a = coord();
+        if (err_)
+            return 0;
+        if (s->kw == KW_GET) {
+            if (!accept(T_MINUS)) {
+                error(D_MINUS_MISSING);
+                return 0;
+            }
+            s->b = coord();
+            if (err_)
+                return 0;
+        }
+        if (!accept(T_COMMA)) {
+            error(D_COMMA_MISSING);
+            return 0;
+        }
+        s->c = lvalue();
+        if (err_)
+            return 0;
+        s->op = 4;                          /* XOR */
+        if (s->kw == KW_PUT && accept(T_COMMA)) {
+            static const Keyword actions[] = {
+                KW_OR, KW_AND, KW_PRESET, KW_PSET, KW_XOR
+            };
+            int i = 0;
+            while (i < 5 && !isKw(actions[i]))
+                ++i;
+            if (i == 5) {
+                error(D_SYNTAX);
+                return 0;
+            }
+            s->op = i;
+            advance();
+        }
+        return s;
     }
     s->a = fileNumber();
     if (!err_ && accept(T_COMMA)) {
@@ -1082,6 +1149,237 @@ Stmt *Parser::getPutStmt()
             s->b = expr();
         if (!err_ && accept(T_COMMA))
             s->c = lvalue();
+    }
+    return err_ ? 0 : s;
+}
+
+/* The (n) of KEY, TIMER, COM, PLAY and STRIG events (STRIG ON alone is
+   the old form, which does nothing) */
+bool Parser::eventSpec(Stmt *s, bool gosub)
+{
+    if (s->kw == KW_PEN || s->kw == KW_UEVENT || s->kw == KW_EVENT)
+        return true;
+    /* TIMER ON, PLAY ON: no number; KEY ON, STRIG ON: other statements */
+    if (!gosub && (s->kw == KW_TIMER || s->kw == KW_PLAY))
+        return true;
+    if (!gosub && (s->kw == KW_STRIG || s->kw == KW_KEY) && !is(T_LPAREN))
+        return true;
+    if (!accept(T_LPAREN)) {
+        error(D_LPAREN_MISSING);
+        return false;
+    }
+    s->a = expr();
+    if (err_)
+        return false;
+    if (!accept(T_RPAREN)) {
+        error(D_RPAREN_MISSING);
+        return false;
+    }
+    return true;
+}
+
+/* event ON | OFF | STOP; KEY ON | OFF | LIST; EVENT ON | OFF */
+Stmt *Parser::eventStmt()
+{
+    Stmt *s = newStmt(S_EVENT);
+    s->kw = tok().keyword;
+    advance();
+    if (!eventSpec(s, false))
+        return 0;
+    if (isKw(KW_ON) || isKw(KW_OFF) ||
+        (isKw(KW_STOP) && s->kw != KW_EVENT &&
+         !(s->kw == KW_KEY && !s->a)) ||
+        (isKw(KW_LIST) && s->kw == KW_KEY && !s->a)) {
+        s->op = tok().keyword;
+        advance();
+        return s;
+    }
+    error(D_SYNTAX);
+    return 0;
+}
+
+/* [STEP] (x, y) */
+Expr *Parser::coord()
+{
+    Expr *c = newExpr(E_COORD);
+    if (acceptKw(KW_STEP))
+        c->flags = 1;
+    if (!accept(T_LPAREN)) {
+        error(D_LPAREN_MISSING);
+        return 0;
+    }
+    c->a = expr();
+    if (err_)
+        return 0;
+    if (!accept(T_COMMA)) {
+        error(D_COMMA_MISSING);
+        return 0;
+    }
+    c->b = expr();
+    if (err_)
+        return 0;
+    if (!accept(T_RPAREN)) {
+        error(D_RPAREN_MISSING);
+        return 0;
+    }
+    return c;
+}
+
+/* {, [expr]}: at most max items, E_NONE for an omitted one (not the last) */
+Expr *Parser::optArgs(int max)
+{
+    Expr *head = 0, *tail = 0;
+    int n = 0;
+    while (accept(T_COMMA)) {
+        if (++n > max) {
+            error(D_SYNTAX);
+            return 0;
+        }
+        if (is(T_COMMA)) {
+            append(head, tail, newExpr(E_NONE));
+            continue;
+        }
+        if (atEndOfStatement()) {
+            error(D_SYNTAX);
+            return 0;
+        }
+        append(head, tail, expr());
+        if (err_)
+            return 0;
+    }
+    return head;
+}
+
+/* [SCREEN] (x1, y1)-(x2, y2) of VIEW and WINDOW */
+bool Parser::twoPoints(Stmt *s)
+{
+    if (acceptKw(KW_SCREEN))
+        s->op = 1;
+    s->a = coord();
+    if (err_)
+        return false;
+    if (!accept(T_MINUS)) {
+        error(D_MINUS_MISSING);
+        return false;
+    }
+    s->b = coord();
+    return !err_;
+}
+
+/*
+ * PSET|PRESET p [, color]; LINE [p] - p [, [color] [, [B|BF] [, style]]];
+ * CIRCLE p, r [, [color] [, [start] [, [end] [, aspect]]]];
+ * PAINT p [, [paint] [, [border] [, background]]];
+ * VIEW [[SCREEN] p-p [, [color] [, border]]]; VIEW PRINT [a TO b];
+ * WINDOW [[SCREEN] p-p]; PALETTE [attribute, color]; PALETTE USING array
+ */
+Stmt *Parser::graphStmt()
+{
+    Stmt *s = newStmt(S_GRAPH);
+    s->kw = tok().keyword;
+    advance();
+    switch (s->kw) {
+    case KW_PSET:
+    case KW_PRESET:
+        s->a = coord();
+        if (!err_)
+            s->list = optArgs(1);
+        break;
+    case KW_LINE: {
+        if (!is(T_MINUS)) {
+            s->a = coord();
+            if (err_)
+                return 0;
+        }
+        if (!accept(T_MINUS)) {
+            error(D_MINUS_MISSING);
+            return 0;
+        }
+        s->b = coord();
+        if (err_)
+            return 0;
+        Expr *head = 0, *tail = 0;
+        if (!accept(T_COMMA))
+            break;
+        append(head, tail, is(T_COMMA) ? newExpr(E_NONE) : expr());
+        if (!err_ && accept(T_COMMA)) {
+            const Token &t = tok();
+            if (t.kind == T_IDENT && !t.suffix && upper(t.text[0]) == 'B' &&
+                (t.len == 1 || (t.len == 2 && upper(t.text[1]) == 'F'))) {
+                s->op = tok().len == 1 ? 1 : 2;
+                advance();
+            } else if (!is(T_COMMA)) {
+                error(D_SYNTAX);
+                return 0;
+            }
+            if (accept(T_COMMA)) {
+                append(head, tail, newExpr(E_NONE));
+                append(head, tail, expr());
+            }
+        }
+        s->list = head;
+        break;
+    }
+    case KW_CIRCLE:
+        s->a = coord();
+        if (err_)
+            return 0;
+        if (!accept(T_COMMA)) {
+            error(D_COMMA_MISSING);
+            return 0;
+        }
+        s->list = expr();
+        if (!err_)
+            s->list->next = optArgs(4);
+        break;
+    case KW_PAINT:
+        s->a = coord();
+        if (!err_)
+            s->list = optArgs(3);
+        break;
+    case KW_VIEW:
+        if (acceptKw(KW_PRINT)) {
+            s->op = KW_PRINT;
+            if (atEndOfStatement())
+                break;
+            s->list = expr();
+            if (err_)
+                return 0;
+            if (!acceptKw(KW_TO)) {
+                error(D_SYNTAX);
+                return 0;
+            }
+            s->list->next = expr();
+            break;
+        }
+        if (atEndOfStatement())
+            break;
+        if (twoPoints(s))
+            s->list = optArgs(2);
+        break;
+    case KW_WINDOW:
+        if (!atEndOfStatement())
+            twoPoints(s);
+        break;
+    case KW_PALETTE:
+        if (acceptKw(KW_USING)) {
+            s->op = KW_USING;
+            s->c = lvalue();
+            break;
+        }
+        if (atEndOfStatement())
+            break;
+        s->list = expr();
+        if (err_)
+            return 0;
+        if (!accept(T_COMMA)) {
+            error(D_COMMA_MISSING);
+            return 0;
+        }
+        s->list->next = expr();
+        break;
+    default:
+        break;
     }
     return err_ ? 0 : s;
 }
@@ -1474,11 +1772,25 @@ Stmt *Parser::onStmt()
     }
     if (is(T_KEYWORD)) {
         Keyword k = tok().keyword;
-        if (k == KW_KEY || k == KW_TIMER || k == KW_COM ||
-            k == KW_PEN || k == KW_PLAY || k == KW_STRIG || k == KW_UEVENT ||
-            k == KW_SIGNAL) {
+        if (k == KW_SIGNAL) {
             error(D_NOT_SUPPORTED);
             return 0;
+        }
+        if (k == KW_KEY || k == KW_TIMER || k == KW_COM ||
+            k == KW_PEN || k == KW_PLAY || k == KW_STRIG || k == KW_UEVENT) {
+            /* ON event GOSUB label */
+            s->kind = S_EVENT;
+            s->kw = k;
+            advance();
+            if (!eventSpec(s, true))
+                return 0;
+            if (!acceptKw(KW_GOSUB)) {
+                error(D_SYNTAX);
+                return 0;
+            }
+            s->op = KW_GOSUB;
+            s->name = label();
+            return err_ ? 0 : s;
         }
     }
     s->a = expr();

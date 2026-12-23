@@ -222,7 +222,8 @@ TEST(omf_pubdef_after_data)
 static Diag cdiag;
 
 /* Compiles src into obj; returns the number of severe errors. */
-static int compile(const char *src, int errMode = CodeGen::ERR_NONE)
+static int compile(const char *src, int errMode = CodeGen::ERR_NONE,
+                   int evMode = CodeGen::EV_NONE)
 {
     cdiag = Diag();
     cdiag.setEcho(false);
@@ -232,9 +233,11 @@ static int compile(const char *src, int errMode = CodeGen::ERR_NONE)
     Sema *sema = new Sema(cdiag);
     sema->setErrorOptions(errMode != CodeGen::ERR_NONE,
                           errMode == CodeGen::ERR_X);
+    sema->setEventOptions(evMode != CodeGen::EV_NONE);
     OmfMemOut *o = new OmfMemOut(obj, sizeof obj);
     CodeGen *cg = new CodeGen(cdiag, *sema, *o);
     cg->setErrorMode(errMode);
+    cg->setEventMode(evMode);
     cg->begin("C:\\DIR\\T1.BAS");
     sema->setSink(cg);
     Stmt *st;
@@ -278,9 +281,11 @@ TEST(cg_error_table)
     const char *src = "10 X% = 1\nERROR 5\n20 RESUME NEXT\n";
     CHECK_INT(compile(src, CodeGen::ERR_X), 0);
     CHECK(image(1) > 0x30);
-    /* 0Ah: offset of the table; 2Eh: flags 40h (/E) and 20h (/X) */
+    /* 0Ah: offset of the table; 2Eh: flags 40h (/E) and 20h (/X), without
+       1000h; "bm" instead of "bl" (BC 7.1) */
     CHECK(bytesAt(0x0A, "4900"));
-    CHECK(bytesAt(0x2E, "E410"));
+    CHECK(bytesAt(0x2E, "E400"));
+    CHECK(bytesAt(0, "626D"));
     /* ERROR 5: B$SERR(5); RESUME NEXT: B$RESN; then B$CENP */
     CHECK(bytesAt(0x36, "B80500 50 9A00000000 9A00000000 9A00000000"));
     /* one entry per statement: (offset, last line number), then 0 */
@@ -292,19 +297,46 @@ TEST(cg_error_table)
     CHECK_INT(compile("10 X% = 1\nERROR 5\n20 RESUME 10\n", CodeGen::ERR_E),
               0);
     CHECK(image(1) > 0x30);
-    CHECK(bytesAt(0x2E, "C410"));
+    CHECK(bytesAt(0x2E, "C400"));
     CHECK(bytesAt(0x4C, "30000A00 3F001400 0000"));
     CHECK(bytesAt(0x0A, "4C00"));
 }
 
+/* /V and /W: the event check routine after the header, and its calls */
+TEST(cg_events)
+{
+    const char *src = "ON UEVENT GOSUB 10\nX% = 1\n10 RETURN\n";
+    CHECK_INT(compile(src, CodeGen::ERR_NONE, CodeGen::EV_V), 0);
+    CHECK(image(1) > 0x30);
+    CHECK(bytesAt(0, "626D"));
+    CHECK(bytesAt(0x2E, "840C"));
+    /* jmp over / cmp b$EVTFLG, 0 / jnz / ret / pop ax / push cs / push ax /
+       jmp far B$EVK1 */
+    CHECK(bytesAt(0x30, "E91000 833E000000 7501 C3 58 0E 50 EA00000000"));
+    CHECK(hasExtern("B$EVK1"));
+    CHECK(hasExtern("B$ONUE"));
+    CHECK(hasExtern("B$RETA"));
+    /* B$ONUE(far label), check, X% = 1, check, RETURN */
+    CHECK(bytesAt(0x43, "B8 5600 0E 50 9A00000000 E8E3FF C70600000100 E8DAFF"
+                        " 9A00000000"));
+    CHECK_INT(compile(src, CodeGen::ERR_NONE, CodeGen::EV_W), 0);
+    CHECK(image(1) > 0x30);
+    CHECK(bytesAt(0x2E, "8408"));
+    /* the check at line 10 only */
+    CHECK(bytesAt(0x4D, "C70600000100 E8DDFF 9A00000000"));
+    /* ON event needs /V or /W */
+    CHECK_INT(compile(src), 1);
+    CHECK_INT(cdiag.record(0).code, D_NEED_V);
+}
+
 TEST(cg_unsupported)
 {
-    CHECK_INT(compile("SCREEN 1\n"), 1);
+    CHECK_INT(compile("PRINT GETINDEX$(1)\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
-    CHECK_INT(compile("SOUND 100, 1\n"), 1);
+    CHECK_INT(compile("X = SAVEPOINT\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     /* Only the first one is reported: generation stops there. */
-    CHECK_INT(compile("PRINT USING \"#\"; 1\nSCREEN 1\n"), 1);
+    CHECK_INT(compile("X = SAVEPOINT\nPRINT GETINDEX$(1)\n"), 1);
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);

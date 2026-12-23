@@ -122,6 +122,7 @@ public:
     void shlReg(int r, int n);
     void cwd() { byte(0x99); }
     void callFar(unsigned extIndex);
+    void jmpFar(unsigned extIndex);
     void retNear() { byte(0xC3); }
     void retFar(unsigned n);
 

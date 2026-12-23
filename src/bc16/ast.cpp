@@ -207,6 +207,13 @@ void expr(Out &o, const Expr *e)
     case E_SEP:
         o.put(e->op == T_COMMA ? "," : ";");
         break;
+    case E_COORD:
+        o.put(e->flags & 1 ? "(step " : "(pt ");
+        expr(o, e->a);
+        o.space();
+        expr(o, e->b);
+        o.putc(')');
+        break;
     case E_RANGE:
         o.put("(to ");
         expr(o, e->a);
@@ -636,6 +643,49 @@ void stmt(Out &o, const Stmt *s)
             o.put(" as ");
             expr(o, e->b);
             o.putc(')');
+        }
+        break;
+    case S_EVENT:
+        if (s->op == KW_GOSUB)
+            o.put("(on ");
+        else
+            o.putc('(');
+        o.put(keywordText(s->kw));
+        if (s->a) {
+            o.space();
+            expr(o, s->a);
+        }
+        o.space();
+        o.put(s->op == KW_GOSUB ? "gosub " : keywordText((Keyword)s->op));
+        if (s->op == KW_GOSUB)
+            o.put(s->name);
+        break;
+    case S_GRAPH:
+        open(o, keywordText(s->kw));
+        if (s->op == KW_PRINT)
+            o.put(" print");
+        else if (s->op == KW_USING)
+            o.put(" using");
+        else if (s->op) {
+            char tmp[8];
+            sprintf(tmp, " op%d", s->op);
+            o.put(tmp);
+        }
+        if (s->a) {
+            o.space();
+            expr(o, s->a);
+        }
+        if (s->b) {
+            o.put(" -");
+            expr(o, s->b);
+        }
+        if (s->c) {
+            o.space();
+            expr(o, s->c);
+        }
+        for (const Expr *e = s->list; e; e = e->next) {
+            o.space();
+            expr(o, e);
         }
         break;
     case S_NAME:

@@ -36,6 +36,8 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
       fnExit_(0), fnAfter_(0), arrays_(0), optionBase_(0), dsSize_(0),
       commonSize_(0), blocks2_(0), lnVars_(0), lnDgroup_(0), fdepth_(0),
       fpDirty_(false), fidrqq_(false), nhoist_(0), errMode_(ERR_NONE),
+      evMode_(EV_NONE), evCheck_(0), codeStart_(0), evPending_(false),
+      evOff_(false),
       curLine_(0), entries_(0), lastEntries_(0)
 {
     memset(&result_, 0, sizeof result_);
@@ -211,6 +213,29 @@ void CodeGen::begin(const char *source)
     w_->data(SEG_SA, 0, zero4, 4, &f);
 
     moduleHeader(module);
+    if (evMode_ != EV_NONE) {
+        /* The event check, called (near) where events may be handled:
+           cmp b$EVTFLG, 0 / jnz / ret, else B$EVK1 with a far return
+           address */
+        unsigned over = code_->newLabel();
+        code_->jmp(over);
+        evCheck_ = code_->newLabel();
+        code_->bind(evCheck_);
+        code_->ensure(16);
+        code_->byte(0x83);
+        code_->byte(0x3E);
+        code_->extOffset(ext("b$EVTFLG"));
+        code_->byte(0x00);
+        code_->byte(0x75);                  /* jnz +1 */
+        code_->byte(0x01);
+        code_->retNear();
+        code_->pop(R_AX);
+        code_->pushCS();
+        code_->push(R_AX);
+        code_->jmpFar(ext("B$EVK1"));
+        code_->bind(over);
+    }
+    codeStart_ = code_->pc();
 }
 
 /*
@@ -221,8 +246,9 @@ void CodeGen::begin(const char *source)
  */
 void CodeGen::moduleHeader(const char *name)
 {
+    bool plain = errMode_ == ERR_NONE && evMode_ == EV_NONE;
     code_->byte('b');
-    code_->byte('l');
+    code_->byte(plain ? 'l' : 'm');
     int n = (int)strlen(name);
     for (int i = 0; i < 8; ++i)
         code_->byte(i < n ? (unsigned char)name[i] : ' ');
@@ -240,9 +266,20 @@ void CodeGen::moduleHeader(const char *name)
     for (int i = 0x24; i < 0x2C; i += 2)
         code_->word(0);
     code_->word(0xFFFF);                    /* 2Ch */
-    /* 2Eh: flags; 40h: compiled with /E, 20h: with /X */
-    code_->word(errMode_ == ERR_X ? 0x10E4 :
-                errMode_ == ERR_E ? 0x10C4 : 0x1084);
+    /* 2Eh: flags: 1000h without /E, /X, /V, /W; 800h: /V or /W, 400h: /V,
+       40h: /E, 20h: /X. The second byte of the header is then 'm'. */
+    unsigned flags = 0x84;
+    if (errMode_ != ERR_NONE)
+        flags |= 0x40;
+    if (errMode_ == ERR_X)
+        flags |= 0x20;
+    if (evMode_ != EV_NONE)
+        flags |= 0x800;
+    if (evMode_ == EV_V)
+        flags |= 0x400;
+    if (plain)
+        flags |= 0x1000;
+    code_->word(flags);
 }
 
 /* EXTDEF index of a runtime routine or external name */
@@ -541,16 +578,46 @@ void CodeGen::statement(Stmt *s)
         return;
     }
     nhoist_ = 0;
+    /* /V: the check after the previous statement (as BC: none after the
+       last one); not after END, RETURN, GOTO and ON GOTO, nor after
+       declarations, nor in EVENT OFF */
+    if (s->kind != S_LABEL)
+        evFlush();
+    bool evAfter = false;
+    if (evMode_ == EV_V) {
+        switch (s->kind) {
+        case S_LABEL: case S_CONST: case S_DEFTYPE: case S_TYPE:
+        case S_TYPE_ELEM: case S_END_TYPE: case S_DECLARE: case S_META:
+        case S_SHARED: case S_STATIC: case S_COMMON:
+        case S_END: case S_RETURN: case S_GOTO: case S_ON_GOTO:
+        case S_RESUME: case S_EXIT: case S_END_SUB: case S_END_FUNCTION:
+        case S_END_DEF: case S_EVENT: case S_DIM:
+            break;
+        case S_GENERIC:
+            evAfter = s->kw != KW_OPTION;
+            break;
+        default:
+            evAfter = true;
+            break;
+        }
+    }
+    unsigned pc0 = code_->pc();
     if (errMode_ == ERR_X && s->kind != S_LABEL)
         stmtEntry(curLine_);
     switch (s->kind) {
-    case S_LABEL:
+    case S_LABEL: {
+        /* /W: a check at each label (not at the start of the program),
+           after it: a jump to the label checks too */
+        bool check = evMode_ == EV_W && !evOff_ && code_->pc() != codeStart_;
         code_->bind(basicLabel(s->name));
         if (errMode_ != ERR_NONE && s->name[0] >= '0' && s->name[0] <= '9') {
             curLine_ = (unsigned)atol(s->name);
             stmtEntry(curLine_);
         }
+        if (check)
+            code_->call(evCheck_);
         break;
+    }
     case S_ON_ERROR:
         onError(s);
         break;
@@ -565,6 +632,9 @@ void CodeGen::statement(Stmt *s)
         break;
     case S_OPEN:
         openStmt(s);
+        break;
+    case S_GRAPH:
+        graph(s);
         break;
     case S_GET_PUT:
         getPut(s);
@@ -639,10 +709,15 @@ void CodeGen::statement(Stmt *s)
         endSelect(s);
         break;
     case S_GOTO:
+        if (evMode_ == EV_V && !evOff_)
+            code_->call(evCheck_);
         code_->jmp(basicLabel(s->name));
         break;
+    case S_EVENT:
+        eventStmt(s);
+        break;
     case S_GOSUB:
-        if (errMode_ != ERR_NONE) {
+        if (rtGosub()) {
             /* the runtime keeps the GOSUB stack (to unwind it on errors) */
             movAxLabel(basicLabel(s->name));
             callRt("B$GOSA");
@@ -651,7 +726,7 @@ void CodeGen::statement(Stmt *s)
         }
         break;
     case S_RETURN:
-        if (errMode_ != ERR_NONE) {
+        if (rtGosub()) {
             callRt(s->name ? "B$RELA" : "B$RETA");
             if (s->name)
                 code_->jmp(basicLabel(s->name));
@@ -732,6 +807,11 @@ void CodeGen::statement(Stmt *s)
         unsupported(s->line, s->col, "this statement");
         break;
     }
+    /* a DIM that allocates (dynamic arrays) is a statement too */
+    if (s->kind == S_DIM && evMode_ == EV_V && code_->pc() != pc0)
+        evAfter = true;
+    if (evAfter && active())
+        evMark();
 }
 
 /* target = value */
@@ -1051,14 +1131,17 @@ void CodeGen::ifStmt(Stmt *s)
     }
     unsigned other = code_->newLabel();
     cond(s->a, false, other);
+    evMark();
     statements(s->body);
     if (s->elseBody) {
         unsigned end = code_->newLabel();
+        evFlush();
         /* the jump over ELSE is a statement for RESUME NEXT */
         if (errMode_ == ERR_X)
             stmtEntry(curLine_);
         code_->jmp(end);
         code_->bind(other);
+        evMark();
         statements(s->elseBody);
         code_->bind(end);
     } else {
@@ -1560,7 +1643,7 @@ void CodeGen::onGoto(Stmt *s)
 
 void CodeGen::exitStmt(Stmt *s)
 {
-    if (errMode_ != ERR_NONE &&
+    if (rtGosub() &&
         (s->kw == KW_SUB || s->kw == KW_FUNCTION || s->kw == KW_DEF))
         callRt("B$EXTS");
     if (s->kw == KW_SUB || s->kw == KW_FUNCTION) {
@@ -2926,6 +3009,41 @@ void CodeGen::builtin(Expr *e, int k)
     case KW_POS:
         rt = "B$FPOS";
         break;
+    case KW_PLAY:
+        rt = "B$FPLY";
+        break;
+    case KW_STICK:
+        rt = "B$STIK";
+        break;
+    case KW_STRIG:
+        rt = "B$FSTG";
+        break;
+    case KW_PEN:
+        rt = "B$FPEN";
+        break;
+    case KW_SCREEN:
+        pushInt(a1);
+        pushInt(a2);
+        if (a3) {
+            pushInt(a3);
+        } else {
+            code_->aluRegReg(A_XOR, R_AX, R_AX);
+            code_->push(R_AX);
+        }
+        callRt("B$FSCN");
+        return;
+    case KW_POINT:
+        if (a2) {
+            /* POINT(x, y): the color in AX */
+            Expr p;
+            memset(&p, 0, sizeof p);
+            p.kind = E_COORD;
+            p.a = a1;
+            p.b = a2;
+            point(&p, 0, "B$PNxx");
+            return;
+        }
+        break;
     case KW_ENVIRON_S:
         if (kindOf(a1->type) == K_STR) {
             value(a1, K_STR);
@@ -3288,9 +3406,22 @@ void CodeGen::fpBuiltin(Expr *e, int k, bool &done)
     }
     case KW_RND:
     case KW_TIMER:
+    case KW_POINT:
+    case KW_PMAP:
     case KW_VAL: {
         /* the address of the result in AX */
-        if (e->kw == KW_VAL) {
+        if (e->kw == KW_POINT) {
+            if (a1->next) {
+                done = false;               /* POINT(x, y): an INTEGER */
+                return;
+            }
+            pushInt(a1);
+            callRt("B$PNT1");
+        } else if (e->kw == KW_PMAP) {
+            pushValue(a1, K_SNG);
+            pushInt(a1->next);
+            callRt("B$PMAP");
+        } else if (e->kw == KW_VAL) {
             value(a1, K_STR);
             code_->push(R_AX);
             callRt("B$FVAL");
@@ -4849,6 +4980,258 @@ void CodeGen::pushLongConst(long v)
     code_->push(R_AX);
 }
 
+/*
+ * A graphics point: B$N1I2 / B$S1I2 (first point, absolute or STEP),
+ * B$N2I2 / B$S2I2 (second point) with two INTEGERs, or ...R4 with two
+ * SINGLEs when either coordinate is not an INTEGER. routine: a name with
+ * "xx" to replace by I2 / R4 (POINT(x, y): B$PNxx).
+ */
+void CodeGen::point(Expr *p, int which, const char *routine)
+{
+    bool ints = kindOf(p->a->type) == K_INT && kindOf(p->b->type) == K_INT;
+    if (ints) {
+        pushInt(p->a);
+        pushInt(p->b);
+    } else {
+        pushValue(p->a, K_SNG);
+        pushValue(p->b, K_SNG);
+    }
+    char name[8];
+    if (routine) {
+        strcpy(name, routine);
+    } else {
+        strcpy(name, "B$xxxx");
+        name[2] = (p->flags & 1) ? 'S' : 'N';
+        name[3] = (char)('0' + which);
+    }
+    name[4] = ints ? 'I' : 'R';
+    name[5] = ints ? '2' : '4';
+    callRt(name);
+}
+
+/* A color, style or border: FFFFh when omitted; the low word of a LONG
+   (as BC) */
+void CodeGen::pushAttr(Expr *e)
+{
+    if (!e || e->kind == E_NONE) {
+        code_->movRegImm(R_AX, 0xFFFF);
+    } else if (kindOf(e->type) == K_LONG) {
+        value(e, K_LONG);
+    } else {
+        value(e, K_INT);
+    }
+    code_->push(R_AX);
+}
+
+/* The array of GET, PUT, PALETTE USING: far address of the data (whole
+   array) or of the element, then the near address of the descriptor */
+void CodeGen::graphArray(Expr *e)
+{
+    ArrInfo *a = arrInfo(e->sym, e);
+    if (!a)
+        return;
+    if (e->kind == E_VAR) {
+        descAddr(a, R_BX);
+        Mem m;
+        m.base = Mem::BX;
+        m.seg = 0;
+        m.disp = 2;
+        m.off = 0;
+        code_->pushMem(m);
+        m.disp = 0;
+        code_->pushMem(m);
+    } else {
+        if (!pushFar(e))
+            return;
+        descAddr(a, R_BX);
+    }
+    code_->push(R_BX);
+}
+
+void CodeGen::graph(Stmt *s)
+{
+    Expr *a1 = s->list;
+    Expr *a2 = a1 ? a1->next : 0;
+    Expr *a3 = a2 ? a2->next : 0;
+    switch (s->kw) {
+    case KW_PSET:
+    case KW_PRESET:
+        point(s->a, 1);
+        if (a1) {
+            pushAttr(a1);
+            callRt("B$PSTC");
+        } else {
+            callRt(s->kw == KW_PSET ? "B$PSET" : "B$PRST");
+        }
+        return;
+    case KW_LINE:
+        /* B$LINE(color, style, 0 / 1 = B / 2 = BF) */
+        if (s->a)
+            point(s->a, 1);
+        point(s->b, 2);
+        pushAttr(a1);
+        pushAttr(a3);
+        code_->movRegImm(R_AX, (unsigned)s->op);
+        code_->push(R_AX);
+        callRt("B$LINE");
+        return;
+    case KW_CIRCLE: {
+        /* start, end and aspect are set first; B$CIRC(radius, color) */
+        Expr *start = a2 ? a2->next : 0;
+        Expr *end = start ? start->next : 0;
+        Expr *aspect = end ? end->next : 0;
+        point(s->a, 1);
+        if (start && start->kind != E_NONE) {
+            pushValue(start, K_SNG);
+            callRt("B$CSTT");
+        }
+        if (end && end->kind != E_NONE) {
+            pushValue(end, K_SNG);
+            callRt("B$CSTO");
+        }
+        if (aspect) {
+            pushValue(aspect, K_SNG);
+            callRt("B$CASP");
+        }
+        pushValue(a1, K_SNG);
+        pushAttr(a2);
+        callRt("B$CIRC");
+        return;
+    }
+    case KW_PAINT:
+        point(s->a, 1);
+        if (a1 && a1->kind != E_NONE && kindOf(a1->type) == K_STR) {
+            /* a tile: B$PNTC(tile$, border, background$ or FFFFh) */
+            pushStr(a1);
+            pushAttr(a2);
+            if (a3)
+                pushStr(a3);
+            else
+                pushAttr(0);
+            callRt("B$PNTC");
+        } else {
+            pushAttr(a1);
+            pushAttr(a2);
+            callRt("B$PAIN");
+        }
+        return;
+    case KW_VIEW:
+        if (s->op == KW_PRINT) {
+            pushAttr(a1);
+            pushAttr(a2);
+            callRt("B$VWPT");
+        } else if (!s->a) {
+            callRt("B$VEW0");
+        } else {
+            pushInt(s->a->a);
+            pushInt(s->a->b);
+            pushInt(s->b->a);
+            pushInt(s->b->b);
+            pushAttr(a1);
+            pushAttr(a2);
+            code_->movRegImm(R_AX, s->op ? 0xFFFF : 0);
+            code_->push(R_AX);
+            callRt("B$VIEW");
+        }
+        return;
+    case KW_WINDOW:
+        if (!s->a) {
+            callRt("B$WIN0");
+            return;
+        }
+        pushValue(s->a->a, K_SNG);
+        pushValue(s->a->b, K_SNG);
+        pushValue(s->b->a, K_SNG);
+        pushValue(s->b->b, K_SNG);
+        code_->movRegImm(R_AX, s->op ? 0xFFFF : 0);
+        code_->push(R_AX);
+        callRt("B$WIND");
+        return;
+    case KW_PALETTE:
+        if (s->op == KW_USING) {
+            graphArray(s->c);
+            callRt("B$PALU");
+        } else if (!a1) {
+            callRt("B$PAL0");
+        } else {
+            pushInt(a1);
+            pushLong(a2);
+            callRt("B$PAL2");
+        }
+        return;
+    case KW_GET:
+        point(s->a, 1);
+        point(s->b, 2);
+        graphArray(s->c);
+        callRt("B$GGET");
+        return;
+    case KW_PUT:
+        point(s->a, 1);
+        graphArray(s->c);
+        code_->movRegImm(R_AX, (unsigned)s->op);
+        code_->push(R_AX);
+        callRt("B$GPUT");
+        return;
+    default:
+        unsupported(s->line, s->col, keywordText(s->kw));
+        return;
+    }
+}
+
+/*
+ * Event trapping. ON event GOSUB label: B$ONxA([n,] far label, FFFFh for
+ * GOSUB 0), n a LONG for TIMER; event ON / OFF / STOP: B$xxx0 / 1 / 2
+ * ([n]); KEY ON / OFF / LIST: B$KFUN(1 / 0 / 2). EVENT ON / OFF only
+ * switch the checks on and off (at compile time).
+ */
+void CodeGen::eventStmt(Stmt *s)
+{
+    if (s->kw == KW_EVENT) {
+        evOff_ = s->op == KW_OFF;
+        return;
+    }
+    if (s->kw == KW_KEY && !s->a) {
+        code_->movRegImm(R_AX, s->op == KW_ON ? 1 : s->op == KW_OFF ? 0 : 2);
+        code_->push(R_AX);
+        callRt("B$KFUN");
+        evMark();
+        return;
+    }
+    if (s->kw == KW_STRIG && !s->a) {
+        /* STRIG ON / OFF: the old form, nothing to do */
+        evMark();
+        return;
+    }
+    if (s->a) {
+        if (s->kw == KW_TIMER && s->op == KW_GOSUB)
+            pushLong(s->a);
+        else
+            pushInt(s->a);
+    }
+    if (s->op == KW_GOSUB) {
+        if (strcmp(s->name, "0") == 0)
+            code_->movRegImm(R_AX, 0xFFFF);
+        else
+            movAxLabel(basicLabel(s->name));
+        code_->pushCS();
+        code_->push(R_AX);
+        callRt(s->kw == KW_KEY ? "B$ONKA" : s->kw == KW_TIMER ? "B$ONTA"
+             : s->kw == KW_COM ? "B$ONCA" : s->kw == KW_PEN ? "B$ONPA"
+             : s->kw == KW_PLAY ? "B$ONLA" : s->kw == KW_STRIG ? "B$ONSA"
+             : "B$ONUE");
+    } else {
+        char name[8];
+        strcpy(name, s->kw == KW_KEY ? "B$ETK" : s->kw == KW_TIMER ? "B$ETT"
+                   : s->kw == KW_COM ? "B$ETC" : s->kw == KW_PEN ? "B$EPE"
+                   : s->kw == KW_PLAY ? "B$ETL" : s->kw == KW_STRIG ? "B$ETS"
+                   : "B$EUE");
+        name[5] = s->op == KW_ON ? '0' : s->op == KW_OFF ? '1' : '2';
+        name[6] = '\0';
+        callRt(name);
+    }
+    evMark();
+}
+
 /* mov es, b$seg (DEF SEG's segment, for PEEK and POKE) */
 void CodeGen::loadBSeg()
 {
@@ -4947,6 +5330,45 @@ bool CodeGen::fileStmt(Stmt *s)
     case KW_CHAIN:
         pushStr(a1);
         callRt("B$SCHN");
+        return true;
+    case KW_SCREEN:
+        /* As BC: an external that makes LINK take the screen drivers the
+           mode needs (a literal mode), or all of them */
+        if (a1 && a1->kind != E_NONE) {
+            const char *used = "B$GRPUSED";
+            if (a1->kind == E_INT && a1->ntype == NT_INTEGER) {
+                long m = a1->ival;
+                used = m == 0 ? 0 : (m == 1 || m == 2) ? "B$CGAUSED"
+                     : m == 3 ? "B$HRCUSED" : (m >= 7 && m <= 10) ? "B$EGAUSED"
+                     : (m == 11 || m == 12) ? "B$VGAUSED" : "B$GRPUSED";
+            }
+            if (used)
+                ext(used);
+        }
+        argsCall(s, "B$CSCN");
+        return true;
+    case KW_DRAW:
+        pushStr(a1);
+        callRt("B$DRAW");
+        return true;
+    case KW_KEY:
+        pushInt(a1);
+        pushStr(a2);
+        callRt("B$KMAP");
+        return true;
+    case KW_PLAY:
+        pushStr(a1);
+        callRt("B$SPLY");
+        return true;
+    case KW_SOUND:
+        pushInt(a1);
+        pushValue(a2, K_SNG);
+        callRt("B$SOND");
+        return true;
+    case KW_PCOPY:
+        pushInt(a1);
+        pushInt(a2);
+        callRt("B$PCPY");
         return true;
     case KW_ENVIRON:
         pushStr(a1);

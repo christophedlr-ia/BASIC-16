@@ -522,6 +522,40 @@ TEST(sema_strings_stmts)
     CHECK_STR(analyze("RUN 20"), "Label not defined");
 }
 
+TEST(sema_graphics)
+{
+    CHECK_STR(analyze("DIM A(10) AS INTEGER\nGET (1, 1)-(2, 2), A: PUT (1, 1), A(2)\n"
+                      "PALETTE USING A(0): PAINT (1, 1), \"x\", 2, \"y\""), "");
+    CHECK_STR(analyze("PSET (1, 2), \"a\""), "Type mismatch");
+    CHECK_STR(analyze("PSET (\"a\", 2)"), "Type mismatch");
+    CHECK_STR(analyze("LINE (1, 2)-(3, 4), 1, B, \"a\""), "Type mismatch");
+    CHECK_STR(analyze("CIRCLE (1, 2), \"a\""), "Type mismatch");
+    CHECK_STR(analyze("PAINT (1, 2), 1, 2, 3"), "Syntax error");
+    CHECK_STR(analyze("PAINT (1, 2), \"a\", \"b\""), "Type mismatch");
+    CHECK_STR(analyze("PALETTE USING X"), "Array not defined");
+    CHECK_STR(analyze("GET (1, 1)-(2, 2), X"), "Array not defined");
+    CHECK_STR(analyze("SOUND 1"), "Comma missing");
+    CHECK_STR(analyze("PLAY 1"), "String expression required");
+    CHECK_STR(analyze("DRAW 1"), "String expression required");
+    CHECK_STR(analyze("SCREEN \"a\""), "Type mismatch");
+    CHECK_STR(analyze("PCOPY 1"), "Comma missing");
+    CHECK_STR(analyze("SCREEN 9, , 1, 0: X% = POINT(1, 2): Y! = POINT(0) + PMAP(1, 0)"), "");
+}
+
+TEST(sema_events)
+{
+    /* without /V or /W, as BC 7.1 */
+    CHECK_STR(analyze("ON KEY(1) GOSUB 10\n10 RETURN"),
+              "ON event without /V or /W on command line");
+    CHECK_STR(analyze("KEY(1) ON"), "ON event without /V or /W on command line");
+    CHECK_STR(analyze("STRIG(0) OFF"), "ON event without /V or /W on command line");
+    CHECK_STR(analyze("EVENT ON"), "EVENT ON without /v or /w on command line");
+    /* these do not need them */
+    CHECK_STR(analyze("TIMER ON: PEN OFF: PLAY STOP: UEVENT ON: STRIG ON: EVENT OFF"), "");
+    CHECK_STR(analyze("KEY ON: KEY LIST: KEY 1, \"x\""), "");
+    CHECK_STR(analyze("KEY 1, 2"), "String expression required");
+}
+
 TEST(sema_statements)
 {
     CHECK_STR(analyze("FOR S$ = 1 TO 2: NEXT"), "FOR index variable illegal");

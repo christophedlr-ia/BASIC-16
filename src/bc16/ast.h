@@ -69,7 +69,8 @@ enum ExprKind {
     E_DECL,       /* declaration of name (see below) */
     E_CONST,      /* name = a */
     E_LABEL,      /* name: line number or label */
-    E_LETTERS     /* DEFxxx range: ival = first letter, op = last */
+    E_LETTERS,    /* DEFxxx range: ival = first letter, op = last */
+    E_COORD       /* graphics point (a, b); flags & 1: STEP */
 };
 
 /*
@@ -188,6 +189,17 @@ enum StmtKind {
     S_LSET,         /* kw LSET/RSET, a = b */
     S_FIELD,        /* FIELD a, list = E_RANGE items (a = width,
                        b = variable) */
+    S_GRAPH,        /* kw PSET, PRESET, LINE, CIRCLE, PAINT, VIEW, WINDOW,
+                       PALETTE, GET, PUT: a, b = E_COORD points or 0,
+                       c = array (GET, PUT, PALETTE USING), list =
+                       other arguments (E_NONE if omitted); op: LINE 1 = B,
+                       2 = BF; PUT action (0 OR, 1 AND, 2 PRESET, 3 PSET,
+                       4 XOR); VIEW/WINDOW 1 = SCREEN; VIEW PRINT and
+                       PALETTE USING: KW_PRINT, KW_USING */
+    S_EVENT,        /* kw KEY, TIMER, COM, PEN, PLAY, STRIG, UEVENT, EVENT;
+                       a = event number or 0; op = KW_ON, KW_OFF, KW_STOP,
+                       KW_LIST (KEY LIST) or KW_GOSUB (ON event GOSUB
+                       name) */
     S_META,         /* name = "$DYNAMIC", "$STATIC", "$INCLUDE"; alias = file */
     S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones);
                        WIDTH LPRINT n: op = KW_LPRINT */

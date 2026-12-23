@@ -10,6 +10,8 @@ Usage: BC16 [switches] source [,[object] [,[listing]]] [;]
 Switches:
   /?       show this help
   /E       error handling with ON ERROR and RESUME label
+  /V       event trapping, checked after each statement
+  /W       event trapping, checked at each line number or label
   /X       error handling with RESUME, RESUME NEXT, RESUME 0 too
   /ZA      print the syntax tree of each line (debugging)
   /ZS      check syntax and semantics only (no object file)

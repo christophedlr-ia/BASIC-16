@@ -414,6 +414,22 @@ void CodeBuf::pop(int r)
     byte(0x58 + r);
 }
 
+void CodeBuf::jmpFar(unsigned extIndex)
+{
+    ensure(5);
+    byte(0xEA);
+    OmfFixup f;
+    f.loc = OMF_LOC_POINTER;
+    f.selfRelative = false;
+    f.frameMethod = OMF_M_TARGET;
+    f.frameIndex = 0;
+    f.targetMethod = OMF_M_EXTERNAL;
+    f.targetIndex = extIndex;
+    f.displacement = 0;
+    fixWord(0, f);
+    word(0);
+}
+
 void CodeBuf::callFar(unsigned extIndex)
 {
     ensure(5);

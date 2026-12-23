@@ -247,7 +247,7 @@ static long long wrap(long long i, TypeBase t)
 
 Sema::Sema(Diag &diag)
     : diag_(diag), sink_(0), depth_(0), endPending_(false), globals_(new SymTable), locals_(new SymTable), proc_(0),
-      fn_(0), procId_(0), optE_(false), optX_(false), nextProcId_(0), dynamic_(false), err_(false),
+      fn_(0), procId_(0), optE_(false), optX_(false), optV_(false), nextProcId_(0), dynamic_(false), err_(false),
       lhsField_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
       nselect_(0)
 {
@@ -1291,6 +1291,8 @@ TypeRef Sema::builtin(Expr *e)
     }
     if (err_)
         return noType();
+    if (e->kw == KW_POINT && n == 2)
+        return makeType(TB_INTEGER);        /* the color; POINT(n) is SINGLE */
     switch (b->result) {
     case 'I': return makeType(TB_INTEGER);
     case 'L': return makeType(TB_LONG);
@@ -1501,6 +1503,33 @@ void Sema::statement(Stmt *s)
         numeric(s->b);
         if (s->c)
             numeric(s->c);
+        break;
+    case S_GRAPH:
+        graphStmt(s);
+        break;
+    case S_EVENT:
+        /* BC 7.1: ON event GOSUB and KEY(n) / COM(n) / STRIG(n) ON...
+           need /V or /W; EVENT ON too */
+        if (s->kw == KW_EVENT) {
+            if (s->op == KW_ON && !optV_)
+                error(s->line, s->col, D_EVENT_NEED_V);
+            break;
+        }
+        if (s->a)
+            numeric(s->a);
+        if (err_)
+            break;
+        if (s->op == KW_GOSUB) {
+            if (!s->a && s->kw != KW_PEN && s->kw != KW_UEVENT)
+                error(s->line, s->col, D_LPAREN_MISSING);
+            else if (!optV_)
+                error(s->line, s->col, D_NEED_V);
+            else if (strcmp(s->name, "0") != 0)
+                referLabel(s->name, s->line, s->col, 0);
+        } else if (s->a && !optV_ && (s->kw == KW_KEY || s->kw == KW_COM ||
+                                      s->kw == KW_STRIG)) {
+            error(s->line, s->col, D_NEED_V);
+        }
         break;
     case S_GET_PUT:
         numeric(s->a);
@@ -2562,6 +2591,29 @@ void Sema::genericStmt(Stmt *s)
     case KW_SEEK:
         fileArgs(s, "nn");
         return;
+    case KW_DRAW:
+    case KW_PLAY:
+        fileArgs(s, "s");
+        return;
+    case KW_KEY:
+        fileArgs(s, "ns");
+        return;
+    case KW_SOUND:
+    case KW_PCOPY:
+        fileArgs(s, "nn");
+        return;
+    case KW_SCREEN: {
+        int n = 0;
+        for (Expr *a = s->list; a && !err_; a = a->next) {
+            if (++n > 5) {
+                error(a, D_SYNTAX);
+                return;
+            }
+            if (a->kind != E_NONE)
+                numeric(a);
+        }
+        return;
+    }
     case KW_IOCTL:
         fileArgs(s, "ns");
         return;
@@ -2620,6 +2672,80 @@ void Sema::genericStmt(Stmt *s)
     for (Expr *a = s->list; a && !err_; a = a->next)
         if (a->kind != E_NONE)
             value(a);
+}
+
+/* The array of GET, PUT, PALETTE USING: a whole array or an element */
+void Sema::graphArray(Expr *e)
+{
+    if (e->kind == E_VAR) {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, e->name, (int)strlen(e->name));
+        Symbol *arr = variable(name, e->suffix, SK_ARRAY, e, false);
+        if (!err_ && !arr)
+            error(e, D_ARRAY_NOT_DEF);
+        e->sym = arr;
+        if (arr)
+            e->type = arr->type;
+        return;
+    }
+    if (e->kind != E_INDEX) {
+        error(e, D_ARRAY_NOT_DEF);
+        return;
+    }
+    TypeRef t = lvalue(e, false);
+    if (!err_ && (!e->sym || e->sym->kind != SK_ARRAY))
+        error(e, D_ARRAY_NOT_DEF);
+    else if (!err_ && !isNumeric(t.base))
+        error(e, D_TYPE_MISMATCH);
+}
+
+void Sema::graphStmt(Stmt *s)
+{
+    for (Expr *p = s->a; p && !err_; p = p == s->a ? s->b : 0) {
+        numeric(p->a);
+        numeric(p->b);
+    }
+    if (!s->a && s->b) {
+        numeric(s->b->a);
+        numeric(s->b->b);
+    }
+    if (err_)
+        return;
+    if (s->c) {
+        graphArray(s->c);
+        return;
+    }
+    Expr *a = s->list;
+    if (s->kw == KW_PAINT && a) {
+        /* PAINT p, [paint], [border], [background]: a string paint is a
+           tile, which alone allows a background */
+        bool tile = false;
+        if (a->kind != E_NONE) {
+            TypeRef t = value(a);
+            if (err_)
+                return;
+            tile = isStringType(t.base);
+            if (!tile && !isNumeric(t.base)) {
+                error(a, D_TYPE_MISMATCH);
+                return;
+            }
+        }
+        a = a->next;
+        if (a && a->kind != E_NONE)
+            numeric(a);
+        if (!err_ && a && a->next) {
+            if (!tile)
+                error(a->next, D_SYNTAX);
+            else if (a->next->kind == E_NONE)
+                error(a->next, D_SYNTAX);
+            else
+                strExpr(a->next);
+        }
+        return;
+    }
+    for (; a && !err_; a = a->next)
+        if (a->kind != E_NONE)
+            numeric(a);
 }
 
 /* ---------------------------------------------------------------- */

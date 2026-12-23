@@ -20,6 +20,8 @@ enum DiagCode {
     D_STMT_UNRECOGNIZABLE,
     D_EQUAL_MISSING,
     D_RPAREN_MISSING,
+    D_LPAREN_MISSING,
+    D_MINUS_MISSING,
     D_THEN_MISSING,
     D_TO_MISSING,
     D_AS_MISSING,
@@ -92,6 +94,8 @@ enum DiagCode {
     D_ILLEGAL_OUTSIDE_SUB,
     D_NEED_E,
     D_NEED_X,
+    D_NEED_V,
+    D_EVENT_NEED_V,
     D_STMT_IGNORED,
     /* Code generation */
     D_CG_UNSUPPORTED,

@@ -192,7 +192,7 @@ TEST(parse_files)
     CHECK_INT(firstError("WRITE #1, 3;"), D_SYNTAX);
     CHECK_INT(firstError("PRINT EOF(#1)"), D_SYNTAX);
     /* graphics GET/PUT: a later step */
-    CHECK_INT(firstError("GET (0, 0)-(9, 9), A"), D_NOT_SUPPORTED);
+    CHECK_INT(firstError("OPEN \"F\" FOR ISAM T \"X\" AS 1"), D_NOT_SUPPORTED);
 }
 
 TEST(parse_strings_stmts)
@@ -216,6 +216,56 @@ TEST(parse_strings_stmts)
     CHECK_INT(firstError("PRINT USING \"x\";"), D_SYNTAX);
     CHECK_INT(firstError("PRINT USING \"x\"; ; 5"), D_SYNTAX);
     CHECK_INT(firstError("PRINT USING \"x\"; 1; , 2"), D_SYNTAX);
+}
+
+TEST(parse_graphics)
+{
+    CHECK_STR(parse("PSET (1, 2): PRESET STEP(X, Y), 3"),
+              "(PSET (pt 1 2)) (PRESET (step X Y) 3)");
+    CHECK_STR(parse("LINE (1, 2)-STEP(3, 4), , BF: LINE -(5, 6), 1, , &HFF"),
+              "(LINE op2 (pt 1 2) -(step 3 4) _) (LINE -(pt 5 6) 1 _ 255)");
+    CHECK_STR(parse("CIRCLE (1, 2), 3, , , 1.5, .5"),
+              "(CIRCLE (pt 1 2) 3 _ _ 1.5! .5!)");
+    CHECK_STR(parse("PAINT (1, 2), T$, 3, B$"), "(PAINT (pt 1 2) T$ 3 B$)");
+    CHECK_STR(parse("VIEW: VIEW SCREEN (1, 2)-(3, 4), , 5: VIEW PRINT 2 TO 9"),
+              "(VIEW) (VIEW op1 (pt 1 2) -(pt 3 4) _ 5) (VIEW print 2 9)");
+    CHECK_STR(parse("WINDOW (0, 0)-(1, 1): PALETTE: PALETTE 1, 2: PALETTE USING A(0)"),
+              "(WINDOW (pt 0 0) -(pt 1 1)) (PALETTE) (PALETTE 1 2) (PALETTE using (idx A 0))");
+    CHECK_STR(parse("GET (0, 0)-(9, 9), A: PUT (1, 1), A(2), PSET: PUT (1, 1), A"),
+              "(GET op4 (pt 0 0) -(pt 9 9) A) (PUT op3 (pt 1 1) (idx A 2)) (PUT op4 (pt 1 1) A)");
+    /* errors as BC 7.1 reports them */
+    CHECK_INT(firstError("PSET 1, 2"), D_LPAREN_MISSING);
+    CHECK_INT(firstError("PSET (1)"), D_COMMA_MISSING);
+    CHECK_INT(firstError("PSET (1, 2"), D_RPAREN_MISSING);
+    CHECK_INT(firstError("PSET (1, 2),"), D_SYNTAX);
+    CHECK_INT(firstError("LINE (1, 2)"), D_MINUS_MISSING);
+    CHECK_INT(firstError("LINE (1, 2)-(3, 4), 1, C"), D_SYNTAX);
+    CHECK_INT(firstError("LINE (1, 2)-(3, 4), 1, B, 5, 6"), D_SYNTAX);
+    CHECK_INT(firstError("CIRCLE (1, 2)"), D_COMMA_MISSING);
+    CHECK_INT(firstError("CIRCLE (1, 2), 5, , , , , 7"), D_SYNTAX);
+    CHECK_INT(firstError("VIEW SCREEN"), D_LPAREN_MISSING);
+    CHECK_INT(firstError("WINDOW (1, 2)-(3, 4), 5"), D_SYNTAX);
+    CHECK_INT(firstError("VIEW PRINT 1"), D_SYNTAX);
+    CHECK_INT(firstError("PALETTE 1"), D_COMMA_MISSING);
+    CHECK_INT(firstError("GET (1, 1), A"), D_MINUS_MISSING);
+    CHECK_INT(firstError("PUT (1, 1), A, FOO"), D_SYNTAX);
+    CHECK_INT(firstError("PUT (1, 1)-(2, 2), A"), D_COMMA_MISSING);
+}
+
+TEST(parse_events)
+{
+    CHECK_STR(parse("ON KEY(1) GOSUB 10: ON TIMER(5) GOSUB T: ON PEN GOSUB 0"),
+              "(on KEY 1 gosub 10) (on TIMER 5 gosub T) (on PEN gosub 0)");
+    CHECK_STR(parse("KEY(2) STOP: TIMER ON: PLAY OFF: STRIG(0) ON: STRIG ON"),
+              "(KEY 2 STOP) (TIMER ON) (PLAY OFF) (STRIG 0 ON) (STRIG ON)");
+    CHECK_STR(parse("KEY ON: KEY LIST: KEY 1, \"A\": EVENT OFF: UEVENT ON"),
+              "(KEY ON) (KEY LIST) (KEY 1 \"A\") (EVENT OFF) (UEVENT ON)");
+    CHECK_STR(parse("PLAY \"C\": COM(1) OFF"), "(PLAY \"C\") (COM 1 OFF)");
+    CHECK_INT(firstError("ON TIMER GOSUB 10"), D_LPAREN_MISSING);
+    CHECK_INT(firstError("ON KEY(1) GOTO 10"), D_SYNTAX);
+    CHECK_INT(firstError("TIMER"), D_SYNTAX);
+    CHECK_INT(firstError("EVENT STOP"), D_SYNTAX);
+    CHECK_INT(firstError("ON SIGNAL(1) GOSUB 10"), D_NOT_SUPPORTED);
 }
 
 TEST(parse_single_line_if)
@@ -427,7 +477,7 @@ TEST(parse_statement_errors)
     CHECK_INT(firstError("PRINT (1 + 2"), D_RPAREN_MISSING);
     CHECK_INT(firstError("PRINT 1 +"), D_SYNTAX);
     CHECK_INT(firstError("X 5"), D_EQUAL_MISSING);
-    CHECK_INT(firstError("CIRCLE (1, 1), 5"), D_NOT_SUPPORTED);
+    CHECK_INT(firstError("BEGINTRANS"), D_NOT_SUPPORTED);
     /* BC: "PRINT% = 1" gives Invalid character, then Syntax error */
     CHECK_INT(errorCount("PRINT% = 1"), 2);
     CHECK_INT(pdiag.record(1).code, D_SYNTAX);
