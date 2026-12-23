@@ -27,6 +27,14 @@ Scope, in delivery order (work phase by phase; do not jump ahead):
 
 DOSBox (`dosbox`, `dosbox-x`) is installed: run DOS builds of the tools and the generated programs there to validate real behavior.
 
+## QBX reference install (oracle)
+
+`ref/QBX` holds a full QBX/PDS 7.1 install (`BINB/BC.EXE`, `LINK.EXE`, `LIB/*.LIB|*.QLB`, `SRC/*.BI` and samples, `HELP/`). It is **proprietary and git-ignored: never commit or publish it** (wiki pages may describe observed behavior, not copy its files). It was extracted from `/mnt/hgfs/F/Claude-OS-flat.vmdk` (FAT16 partition at byte offset 32256): `MTOOLS_SKIP_CHECK=1 mcopy -s -n -i IMG@@32256 ::/QBX ref/` on a copy of the image. That disk also boots Claude-OS, the user's MS-DOS reimplementation, usable as a second test OS.
+
+- `tests/qbx/qbxrun.sh [-k] FILE.BAS [BC switches]` compiles and runs a program with the real BC+LINK in DOSBox and prints its output (or the BC/LINK diagnostics). Use it as the oracle for expected behavior, output and error messages. `-k` keeps the produced `.OBJ`/`.EXE`.
+- `/opt/owatcom/binl64/dmpobj FILE.OBJ` dumps OMF records (to study what BC emits).
+- Runtime decision: BASIC-16 ships **its own runtime**, but it must stay **compatible with QBX's** (same `B$...` entry points, data layout such as string descriptors, segment/group names, calling convention), so objects and libraries compiled by QBX link against it.
+
 ## Wiki (must be kept up to date)
 
 The GitHub wiki (`https://github.com/christophedlr-ia/BASIC-16.wiki.git`, written in **English**) is the project's documentation. Clone it into the scratchpad, edit, commit and push with git (`gh` is authenticated). Update it whenever something important changes: what is supported from QBX/VB6/VB7, compiler and linker internals, file formats (OMF, LIB, QLB, BI), calling conventions, build/test instructions, roadmap status.
