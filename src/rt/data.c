@@ -279,6 +279,30 @@ void __far B_RDI4(long __far *p)
     *p = read_number();
 }
 
+/* SINGLE, DOUBLE, CURRENCY (type codes as in the INPUT table) */
+static void read_typed(void __far *p, int type, ushort size)
+{
+    const char *s;
+    ushort n, i;
+    int quoted, r;
+    uchar v[8];
+    get_item(&s, &n, &quoted);
+    if (quoted)
+        rt_error(E_SYNTAX);
+    r = num_parse(s, n, type, v);
+    if (r)
+        rt_error(r);
+    for (i = 0; i < size; ++i)
+        ((uchar __far *)p)[i] = v[i];
+}
+
+#pragma aux (bcproc) B_RDR4 "B$RDR4"
+void __far B_RDR4(void __far *p) { read_typed(p, 4, 4); }
+#pragma aux (bcproc) B_RDR8 "B$RDR8"
+void __far B_RDR8(void __far *p) { read_typed(p, 8, 8); }
+#pragma aux (bcproc) B_RDCY "B$RDCY"
+void __far B_RDCY(void __far *p) { read_typed(p, 0x18, 8); }
+
 /* a string: len 0 for a descriptor (DGROUP), else a fixed string */
 #pragma aux (bcproc) B_RDSD "B$RDSD"
 void __far B_RDSD(char __far *p, ushort len)
@@ -406,8 +430,13 @@ void __far B_INPP(SD *prompt, const uchar __far *table)
             long v;
             if (t == 3)
                 continue;
-            if (items[i].quoted ||
-                parse_long(line + items[i].start, items[i].len, &v))
+            if (items[i].quoted)
+                ok = 0;
+            else if (t == 4 || t == 8 || t == 0x18) {
+                uchar tmp[8];
+                if (num_parse(line + items[i].start, items[i].len, t, tmp))
+                    ok = 0;
+            } else if (parse_long(line + items[i].start, items[i].len, &v))
                 ok = 0;
             else if (t == 2 && (v < -32768L || v > 32767L))
                 ok = 0;
@@ -427,6 +456,12 @@ void __far B_INPP(SD *prompt, const uchar __far *table)
 void input_end(void)
 {
     input_mode = 0;
+}
+
+int input_long(long *v)
+{
+    read_line(1);
+    return parse_long(line, line_len, v);
 }
 
 /* LINE INPUT: B$LNIN(prompt, far address of v$, length, flags) */

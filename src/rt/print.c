@@ -107,12 +107,18 @@ int fmt_long(char *buf, long v)
     return len;
 }
 
+/* a number of n characters in buf (which has room for one more): then
+   a space */
+void print_num(char *buf, int n, char sep)
+{
+    buf[n++] = ' ';
+    item(buf, n, sep);
+}
+
 static void number(long v, char sep)
 {
     char buf[14];
-    int n = fmt_long(buf, v);
-    buf[n++] = ' ';
-    item(buf, n, sep);
+    print_num(buf, fmt_long(buf, v), sep);
 }
 
 static void string(SD *s, char sep)

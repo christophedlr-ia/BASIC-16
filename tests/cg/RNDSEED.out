@@ -1,0 +1,11 @@
+Random-number seed (-32768 to 32767)? abc
+
+Redo from start
+? 70000
+
+Overflow
+Redo from start
+? 5
+ 9.203738E-02 
+Random-number seed (-32768 to 32767)? -3
+ .884544 

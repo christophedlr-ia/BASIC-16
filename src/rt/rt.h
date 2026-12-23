@@ -97,9 +97,16 @@ int con_out(void);                  /* standard output is the console */
 
 /* number formatting (print.c): into buf, returns the length */
 int fmt_long(char *buf, long v);
+void print_num(char *buf, int n, char sep);
+
+/* fp.c: SINGLE (kind 4), DOUBLE (8) and CURRENCY (8 bytes) */
+int fmt_float(char *buf, int kind, const void *v);
+int fmt_cy(char *buf, const ushort *cy);
+int num_parse(const char *p, ushort n, int type, void *out);
 
 /* data.c */
 void input_end(void);
+int input_long(long *v);            /* reads a line: 0 or an error */
 
 /* DOS */
 void dos_write(ushort h, const char *p, ushort n);

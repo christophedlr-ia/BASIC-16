@@ -58,6 +58,7 @@ ASSUME CS:B16_TEXT, DS:DGROUP, SS:DGROUP
 EXTRN _edata:BYTE, _end:BYTE        ; start of class BSS, of class STACK
 EXTRN rt_init:FAR, rt_exit:FAR, rt_error:FAR
 EXTRN str_swap:FAR, str_cmp:FAR, arr_dim:FAR, scr_args:FAR
+EXTRN fp_init:FAR, fp_term:FAR
 
 start:
     mov  ax, DGROUP
@@ -116,6 +117,7 @@ full:
     mov  ax, 2500h
     int  21h
     pop  ds
+    call fp_init                    ; coprocessor, INT 34h-3Dh
     mov  ax, OFFSET DGROUP:stack_top
     push ax                         ; rt_init(lo, hi)
     push cx
@@ -174,6 +176,7 @@ int0:
 ; void rt_restore(void): puts INT 0 back (at exit)
 PUBLIC rt_restore
 rt_restore PROC FAR
+    call fp_term
     push ds
     mov  dx, old_int0
     mov  ds, old_int0+2
