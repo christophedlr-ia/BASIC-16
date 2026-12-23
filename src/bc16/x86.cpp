@@ -85,6 +85,19 @@ void CodeBuf::dataOffset(unsigned seg, unsigned disp)
     fixWord(0, f);
 }
 
+void CodeBuf::extOffset(unsigned extIndex)
+{
+    OmfFixup f;
+    f.loc = OMF_LOC_OFFSET;
+    f.selfRelative = false;
+    f.frameMethod = OMF_M_GROUP;
+    f.frameIndex = group_;
+    f.targetMethod = OMF_M_EXTERNAL;
+    f.targetIndex = extIndex;
+    f.displacement = 0;
+    fixWord(0, f);
+}
+
 /* ---------------------------------------------------------------- */
 
 Mem CodeBuf::resolve(const Mem &m)

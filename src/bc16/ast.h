@@ -184,6 +184,10 @@ enum StmtKind {
     S_LOCK,         /* kw LOCK/UNLOCK, a = file number, b = first record
                        or 0, c = last record (TO) or 0 */
     S_NAME,         /* NAME a AS b */
+    S_MID,          /* MID$(a, b [, c]) = d */
+    S_LSET,         /* kw LSET/RSET, a = b */
+    S_FIELD,        /* FIELD a, list = E_RANGE items (a = width,
+                       b = variable) */
     S_META,         /* name = "$DYNAMIC", "$STATIC", "$INCLUDE"; alias = file */
     S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones);
                        WIDTH LPRINT n: op = KW_LPRINT */

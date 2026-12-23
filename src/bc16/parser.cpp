@@ -30,7 +30,7 @@ static const Keyword functionKws[] = {
     KW_MKI_S, KW_MKL_S, KW_MKS_S, KW_MKSMBF_S, KW_OCT_S, KW_PEEK, KW_PEN,
     KW_PLAY, KW_PMAP, KW_POINT, KW_POS, KW_RIGHT_S, KW_RND, KW_RTRIM_S,
     KW_SADD, KW_SAVEPOINT, KW_SCREEN, KW_SEEK, KW_SETMEM, KW_SGN, KW_SIN,
-    KW_SPACE_S, KW_SPC, KW_SQR, KW_SSEG, KW_SSEGADD, KW_STICK, KW_STR_S,
+    KW_SPACE_S, KW_SPC, KW_SQR, KW_SSEG, KW_SSEGADD, KW_STACK, KW_STICK, KW_STR_S,
     KW_STRIG, KW_STRING_S, KW_TAB, KW_TAN, KW_TEXTCOMP, KW_TIME_S, KW_TIMER,
     KW_UBOUND, KW_UCASE_S, KW_VAL, KW_VARPTR, KW_VARPTR_S, KW_VARSEG,
     KW_NONE
@@ -51,11 +51,11 @@ static const Keyword genericKws[] = {
 static const Keyword laterKws[] = {
     KW_BEGINTRANS, KW_CALLS, KW_CHECKPOINT, KW_CIRCLE, KW_COM,
     KW_COMMITTRANS, KW_CREATEINDEX, KW_DELETE, KW_DELETEINDEX,
-    KW_DELETETABLE, KW_EVENT, KW_FIELD, KW_INSERT, KW_KEY,
-    KW_LSET, KW_MID_S, KW_MOVEFIRST, KW_MOVELAST, KW_MOVENEXT,
+    KW_DELETETABLE, KW_EVENT, KW_INSERT, KW_KEY,
+    KW_MOVEFIRST, KW_MOVELAST, KW_MOVENEXT,
     KW_MOVEPREVIOUS, KW_PAINT, KW_PALETTE, KW_PEN,
     KW_PLAY, KW_PRESET, KW_PSET, KW_RETRIEVE, KW_ROLLBACK,
-    KW_RSET, KW_SAVEPOINT, KW_SEEKEQ, KW_SEEKGE, KW_SEEKGT, KW_SETINDEX,
+    KW_SAVEPOINT, KW_SEEKEQ, KW_SEEKGE, KW_SEEKGT, KW_SETINDEX,
     KW_SIGNAL, KW_STRIG, KW_TIMER, KW_UEVENT,
     KW_UPDATE, KW_VIEW, KW_WINDOW,
     KW_NONE
@@ -576,6 +576,36 @@ Stmt *Parser::keywordStatement()
     case KW_LOCK:
     case KW_UNLOCK:
         return lockStmt();
+    case KW_MID_S:
+        return midStmt();
+    case KW_RUN:
+        if (lx_.peek().kind == T_NUMBER) {
+            /* RUN line: name = the line number */
+            Stmt *s = newStmt(S_GENERIC);
+            s->kw = KW_RUN;
+            advance();
+            s->name = label();
+            return err_ ? 0 : s;
+        }
+        return genericStmt();
+    case KW_LSET:
+    case KW_RSET: {
+        /* LSET|RSET variable = expr */
+        Stmt *s = newStmt(S_LSET);
+        s->kw = kw;
+        advance();
+        s->a = lvalue();
+        if (err_)
+            return 0;
+        if (!accept(T_EQ)) {
+            error(D_EQUAL_MISSING);
+            return 0;
+        }
+        s->b = expr();
+        return err_ ? 0 : s;
+    }
+    case KW_FIELD:
+        return fieldStmt();
     case KW_NAME: {
         /* NAME old AS new */
         Stmt *s = newStmt(S_NAME);
@@ -867,6 +897,21 @@ Stmt *Parser::printStmt()
             error(D_SYNTAX);
             return 0;
         }
+        /* at least one item, one separator between items (BC 7.1) */
+        Expr *head = 0, *tail = 0;
+        for (;;) {
+            append(head, tail, expr());
+            if (err_ || (!is(T_SEMICOLON) && !is(T_COMMA)))
+                break;
+            Expr *sep = newExpr(E_SEP);
+            sep->op = tok().kind;
+            advance();
+            append(head, tail, sep);
+            if (atEndOfStatement())
+                break;
+        }
+        s->list = head;
+        return err_ ? 0 : s;
     }
 
     Expr *head = 0, *tail = 0;
@@ -1039,6 +1084,70 @@ Stmt *Parser::getPutStmt()
             s->c = lvalue();
     }
     return err_ ? 0 : s;
+}
+
+/* MID$(variable, start [, length]) = expr */
+Stmt *Parser::midStmt()
+{
+    Stmt *s = newStmt(S_MID);
+    advance();
+    if (!accept(T_LPAREN)) {
+        error(D_SYNTAX);
+        return 0;
+    }
+    s->a = lvalue();
+    if (err_)
+        return 0;
+    if (!accept(T_COMMA)) {
+        error(D_COMMA_MISSING);
+        return 0;
+    }
+    s->b = expr();
+    if (!err_ && accept(T_COMMA))
+        s->c = expr();
+    if (err_)
+        return 0;
+    if (!accept(T_RPAREN)) {
+        error(D_RPAREN_MISSING);
+        return 0;
+    }
+    if (!accept(T_EQ)) {
+        error(D_EQUAL_MISSING);
+        return 0;
+    }
+    s->d = expr();
+    return err_ ? 0 : s;
+}
+
+/* FIELD [#]n, width AS variable {, width AS variable} */
+Stmt *Parser::fieldStmt()
+{
+    Stmt *s = newStmt(S_FIELD);
+    advance();
+    s->a = fileNumber();
+    if (err_)
+        return 0;
+    if (!accept(T_COMMA)) {
+        error(D_COMMA_MISSING);
+        return 0;
+    }
+    Expr *head = 0, *tail = 0;
+    do {
+        Expr *item = newExpr(E_RANGE);
+        item->a = expr();
+        if (err_)
+            return 0;
+        if (!acceptKw(KW_AS)) {
+            error(D_AS_MISSING);
+            return 0;
+        }
+        item->b = lvalue();
+        if (err_)
+            return 0;
+        append(head, tail, item);
+    } while (accept(T_COMMA));
+    s->list = head;
+    return s;
 }
 
 /* LOCK|UNLOCK [#]n [, [first] [TO last]] */

@@ -195,6 +195,29 @@ TEST(parse_files)
     CHECK_INT(firstError("GET (0, 0)-(9, 9), A"), D_NOT_SUPPORTED);
 }
 
+TEST(parse_strings_stmts)
+{
+    CHECK_STR(parse("MID$(A$, 2) = \"X\": MID$(B(1), I, 2) = C$"),
+              "(mid$ A$ 2 = \"X\") (mid$ (idx B 1) I 2 = C$)");
+    CHECK_STR(parse("LSET A$ = B$: RSET R.S = \"X\""),
+              "(lset A$ = B$) (rset R.S = \"X\")");
+    CHECK_STR(parse("FIELD #1, 5 AS A$, N AS B$(2)"),
+              "(field #1 (5 as A$) (N as (idx B$ 2)))");
+    CHECK_STR(parse("PRINT USING \"##\"; 1, 2;: PRINT #1, USING F$; X"),
+              "(print (using \"##\") 1 , 2 ;) (print #1 (using F$) X)");
+    CHECK_STR(parse("RUN 10: RUN: RUN F$"), "(RUN) (RUN) (RUN F$)");
+    CHECK_STR(parse("X& = STACK: STACK 2000"), "(let X& (STACK)) (STACK 2000)");
+    /* errors as BC 7.1 reports them */
+    CHECK_INT(firstError("MID$(A$) = \"a\""), D_COMMA_MISSING);
+    CHECK_INT(firstError("MID$(\"abc\", 1) = \"a\""), D_VAR_REQUIRED);
+    CHECK_INT(firstError("RSET A$"), D_EQUAL_MISSING);
+    CHECK_INT(firstError("FIELD #1, 5 B$"), D_AS_MISSING);
+    CHECK_INT(firstError("FIELD #1"), D_COMMA_MISSING);
+    CHECK_INT(firstError("PRINT USING \"x\";"), D_SYNTAX);
+    CHECK_INT(firstError("PRINT USING \"x\"; ; 5"), D_SYNTAX);
+    CHECK_INT(firstError("PRINT USING \"x\"; 1; , 2"), D_SYNTAX);
+}
+
 TEST(parse_single_line_if)
 {
     CHECK_STR(parse("IF 0 THEN PRINT 1 ELSE PRINT 2: PRINT 3"),
@@ -404,7 +427,7 @@ TEST(parse_statement_errors)
     CHECK_INT(firstError("PRINT (1 + 2"), D_RPAREN_MISSING);
     CHECK_INT(firstError("PRINT 1 +"), D_SYNTAX);
     CHECK_INT(firstError("X 5"), D_EQUAL_MISSING);
-    CHECK_INT(firstError("FIELD #1, 20 AS A$"), D_NOT_SUPPORTED);
+    CHECK_INT(firstError("CIRCLE (1, 1), 5"), D_NOT_SUPPORTED);
     /* BC: "PRINT% = 1" gives Invalid character, then Syntax error */
     CHECK_INT(errorCount("PRINT% = 1"), 2);
     CHECK_INT(pdiag.record(1).code, D_SYNTAX);

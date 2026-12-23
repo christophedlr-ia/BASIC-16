@@ -608,6 +608,36 @@ void stmt(Out &o, const Stmt *s)
             expr(o, s->c);
         }
         break;
+    case S_MID:
+        open(o, "mid$");
+        o.space();
+        expr(o, s->a);
+        o.space();
+        expr(o, s->b);
+        if (s->c) {
+            o.space();
+            expr(o, s->c);
+        }
+        o.put(" = ");
+        expr(o, s->d);
+        break;
+    case S_LSET:
+        open(o, s->kw == KW_LSET ? "lset " : "rset ");
+        expr(o, s->a);
+        o.put(" = ");
+        expr(o, s->b);
+        break;
+    case S_FIELD:
+        open(o, "field ");
+        expr(o, s->a);
+        for (const Expr *e = s->list; e; e = e->next) {
+            o.put(" (");
+            expr(o, e->a);
+            o.put(" as ");
+            expr(o, e->b);
+            o.putc(')');
+        }
+        break;
     case S_NAME:
         open(o, "name");
         o.space();

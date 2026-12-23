@@ -115,6 +115,7 @@ static const BuiltinInfo builtins[] = {
     { KW_SQR, 'f', 1, 1, "n" },
     { KW_SSEG, 'I', 1, 1, "s" },
     { KW_SSEGADD, 'L', 1, 1, "s" },
+    { KW_STACK, 'L', 0, 0, "" },
     { KW_STICK, 'I', 1, 1, "n" },
     { KW_STR_S, '$', 1, 1, "n" },
     { KW_STRIG, 'I', 1, 1, "n" },
@@ -1519,6 +1520,43 @@ void Sema::statement(Stmt *s)
         strExpr(s->a);
         strExpr(s->b);
         break;
+    case S_MID: {
+        TypeRef t = lvalue(s->a, false);
+        if (!err_ && !isStringType(t.base)) {
+            error(s->a, D_STRING_VAR_REQUIRED);
+            break;
+        }
+        numeric(s->b);
+        if (s->c)
+            numeric(s->c);
+        stringValue(s->d);
+        break;
+    }
+    case S_LSET: {
+        /* a string from a string, a record from any record */
+        TypeRef t = lvalue(s->a, false);
+        if (err_)
+            break;
+        if (t.base == TB_RECORD) {
+            TypeRef f = operand(s->b);
+            if (!err_ && f.base != TB_RECORD)
+                error(s->b, D_TYPE_MISMATCH);
+        } else if (isStringType(t.base)) {
+            strExpr(s->b);
+        } else {
+            error(s->a, D_RECORD_STRING_REQUIRED);
+        }
+        break;
+    }
+    case S_FIELD:
+        numeric(s->a);
+        for (Expr *e = s->list; e && !err_; e = e->next) {
+            numeric(e->a);
+            TypeRef t = lvalue(e->b, false);
+            if (!err_ && t.base != TB_STRING)
+                error(e->b, D_VARLEN_STRING_REQUIRED);
+        }
+        break;
     case S_READ:
         for (Expr *e = s->list; e && !err_; e = e->next)
             lvalue(e, true);
@@ -1655,6 +1693,17 @@ void Sema::statement(Stmt *s)
 
 void Sema::assignment(Stmt *s)
 {
+    if (s->a->kind == E_BUILTIN) {
+        /* ERR = n, DATE$ = d$, TIME$ = t$ */
+        if (s->a->kw == KW_ERR) {
+            s->a->type = makeType(TB_INTEGER);
+            numeric(s->b);
+        } else {
+            s->a->type = makeType(TB_STRING);
+            stringValue(s->b);
+        }
+        return;
+    }
     TypeRef to = lvalue(s->a, false);
     if (err_)
         return;
@@ -2478,6 +2527,38 @@ void Sema::genericStmt(Stmt *s)
     case KW_RESET:
         fileArgs(s, "");
         return;
+    case KW_CHAIN:
+    case KW_ENVIRON:
+        fileArgs(s, "s");
+        return;
+    case KW_SHELL:
+        fileArgs(s, "[s");
+        return;
+    case KW_SLEEP:
+        fileArgs(s, "[n");
+        return;
+    case KW_STACK:
+        fileArgs(s, "n");
+        return;
+    case KW_OUT:
+    case KW_POKE:
+        fileArgs(s, "nn");
+        return;
+    case KW_WAIT:
+        fileArgs(s, "nn[n");
+        return;
+    case KW_TRON:
+    case KW_TROFF:
+        /* BC 7.1: a warning, no code */
+        diag_.report(s->line, s->col, D_STMT_IGNORED);
+        return;
+    case KW_RUN:
+        if (s->name) {
+            referLabel(s->name, s->line, s->col, ANY_PROC);
+            return;
+        }
+        fileArgs(s, "[s");
+        return;
     case KW_SEEK:
         fileArgs(s, "nn");
         return;
@@ -2530,7 +2611,9 @@ void Sema::genericStmt(Stmt *s)
         Expr *b = a ? a->next : 0;
         TypeRef ta = lvalue(a, false);
         TypeRef tb = lvalue(b, false);
-        if (!err_ && !sameType(ta, tb))
+        /* any two strings: fixed-length (of any lengths) or not (BC) */
+        if (!err_ && !sameType(ta, tb) &&
+            !(isStringType(ta.base) && isStringType(tb.base)))
             error(b, D_TYPE_MISMATCH);
         return;
     }

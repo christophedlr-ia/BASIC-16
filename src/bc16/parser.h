@@ -98,6 +98,8 @@ private:
     Stmt *openStmt();
     Stmt *getPutStmt();
     Stmt *lockStmt();
+    Stmt *midStmt();
+    Stmt *fieldStmt();
     Expr *fileNumber();
     Stmt *ifStmt();
     Stmt *lineIfBranch();

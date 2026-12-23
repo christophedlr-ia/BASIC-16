@@ -84,6 +84,8 @@ public:
     void fixWord(unsigned w, const OmfFixup &f);
     /* Offset of seg:disp in DGROUP, as a word */
     void dataOffset(unsigned seg, unsigned disp);
+    /* Offset of an external variable in DGROUP, as a word */
+    void extOffset(unsigned extIndex);
 
     /* Instructions */
     void movRegImm(int r, unsigned imm);

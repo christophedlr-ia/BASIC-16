@@ -1,0 +1,28 @@
+' System functions and statements: DATE$/TIME$, COMMAND$, CSRLIN/POS,
+' ENVIRON, FRE, SETMEM, STACK, DEF SEG/PEEK/POKE, VARPTR/VARSEG/SADD,
+' VARPTR$, ERR =, CLEAR
+DIM x AS INTEGER, a(3) AS INTEGER, l AS LONG
+PRINT LEN(DATE$); LEN(TIME$); MID$(DATE$, 3, 1); MID$(TIME$, 3, 1)
+PRINT "["; COMMAND$; "]"
+PRINT "abc";
+PRINT POS(0) > 0; CSRLIN > 0
+PRINT LEN(ENVIRON$("COMSPEC")) > 0; LEN(ENVIRON$("NONE")); LEN(ENVIRON$(1)) > 0
+PRINT FRE(0) > 0; FRE("") > 0; FRE(-1) > 0; SETMEM(0) > 0; STACK > 0
+x = 258
+DEF SEG = VARSEG(x)
+PRINT PEEK(VARPTR(x)); PEEK(VARPTR(x) + 1)
+POKE VARPTR(x), 65
+PRINT x
+a(2) = 7
+POKE VARPTR(a(2)) + 1, 1
+PRINT a(2); VARPTR(a(3)) - VARPTR(a(2))
+s$ = "Hello"
+PRINT PEEK(SADD(s$)); CHR$(PEEK(SADD(s$) + 4)); SSEG(s$) = VARSEG(s$)
+DEF SEG
+v$ = VARPTR$(x)
+PRINT LEN(v$); ASC(v$)
+ERR = 53
+PRINT ERR
+l = 99: s$ = "gone"
+CLEAR
+PRINT l; "["; s$; "]"

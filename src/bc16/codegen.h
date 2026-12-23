@@ -58,7 +58,13 @@
  * SINGLE, DOUBLE or CURRENCY FUNCTION gets the address of its result as
  * a hidden last argument, and returns it in AX.
  *
- * Not supported yet (reported as such): files, fixed-length strings.
+ * A fixed-length string is its bytes (no descriptor): B$LDFS(far address,
+ * length) makes a temporary string of it, B$ASSN(far source, length, far
+ * target, length) assigns (length 0: a variable-length string; also
+ * whole records), and as an argument it is passed as a temporary string
+ * copied back after the call.
+ *
+ * Not supported yet (reported as such): graphics, sound, events, ISAM.
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -195,6 +201,9 @@ private:
         int k;
         Mem rel;                /* saved offset of the element */
         Mem tmp;
+        Expr *var;              /* a fixed-length string argument */
+        unsigned fix;           /* its length, 0 for the other copies */
+        bool saved;             /* its near address is in rel */
     };
 
     /* DECLARE ... ALIAS "name" */
@@ -265,6 +274,9 @@ private:
     void openStmt(Stmt *s);
     void getPut(Stmt *s);
     void lockStmt(Stmt *s);
+    void midStmt(Stmt *s);
+    void loadBSeg();
+    void lsetStmt(Stmt *s);
     bool fileStmt(Stmt *s);
     void pushInt(Expr *e);
     void pushLong(Expr *e);
@@ -272,6 +284,11 @@ private:
     void pushStr(Expr *e);
     bool readItem(Expr *e);
     bool pushFar(Expr *e);
+    void pushFarMem(Mem m);
+    bool fixVar(const Expr *e) const;
+    void pushStrRef(Expr *e);
+    bool fixArg(Expr *a, CopyBack *copies, int &ncopies, int max);
+    void fixBack(CopyBack &c);
     void commonStmt(Stmt *s);
 
     /* Statements */

@@ -500,6 +500,28 @@ TEST(sema_files)
                       "FILEATTR(1, 2); INPUT$(2, #1); DIR$; CURDIR$(\"C\")"), "");
 }
 
+TEST(sema_strings_stmts)
+{
+    CHECK_STR(analyze("DIM F AS STRING * 4\nMID$(F, 1) = \"a\": LSET F = \"b\""), "");
+    CHECK_STR(analyze("DIM N AS INTEGER\nMID$(N, 1) = \"a\""), "String variable required");
+    CHECK_STR(analyze("MID$(A$, 1) = 5"), "Type mismatch");
+    CHECK_STR(analyze("MID$(A$, \"x\") = \"a\""), "Type mismatch");
+    CHECK_STR(analyze("DIM N AS INTEGER\nLSET N = \"a\""),
+              "Record/String assignment required");
+    CHECK_STR(analyze("LSET A$ = 5"), "String expression required");
+    CHECK_STR(analyze("DIM F AS STRING * 6\nFIELD #1, 5 AS F"),
+              "Variable-length string required");
+    CHECK_STR(analyze("FIELD #1, \"a\" AS B$"), "Type mismatch");
+    CHECK_STR(analyze("DIM B$(2)\nFIELD #1, 5 AS A$, 2 AS B$(1)"), "");
+    /* SWAP: any two strings, fixed-length of any length or not */
+    CHECK_STR(analyze("DIM A AS STRING * 5, B AS STRING * 3\nSWAP A, B: SWAP A, V$"), "");
+    CHECK_STR(analyze("DATE$ = \"01-01-2000\": TIME$ = T$: ERR = 5"), "");
+    CHECK_STR(analyze("DATE$ = 5"), "Type mismatch");
+    CHECK_STR(analyze("TRON: TROFF"), "Statement Ignored|Statement Ignored");
+    CHECK_STR(analyze("10 RUN 10"), "");
+    CHECK_STR(analyze("RUN 20"), "Label not defined");
+}
+
 TEST(sema_statements)
 {
     CHECK_STR(analyze("FOR S$ = 1 TO 2: NEXT"), "FOR index variable illegal");

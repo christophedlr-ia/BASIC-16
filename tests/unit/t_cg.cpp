@@ -301,7 +301,7 @@ TEST(cg_unsupported)
 {
     CHECK_INT(compile("SCREEN 1\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
-    CHECK_INT(compile("DIM A(10) AS STRING * 5\n"), 1);
+    CHECK_INT(compile("SOUND 100, 1\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     /* Only the first one is reported: generation stops there. */
     CHECK_INT(compile("PRINT USING \"#\"; 1\nSCREEN 1\n"), 1);
