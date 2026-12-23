@@ -40,6 +40,8 @@ public:
 
     /* Analyzes the statements of one line. */
     void analyze(Stmt *line);
+    /* /E (ON ERROR) and /X (also RESUME, RESUME NEXT, RESUME 0) */
+    void setErrorOptions(bool e, bool x) { optE_ = e || x; optX_ = x; }
     /* Statements analyzed from now on are passed to sink (0: none). */
     void setSink(StmtSink *sink) { sink_ = sink; }
     /* End of the module: reports the labels that were never defined. */
@@ -159,7 +161,8 @@ private:
 
     /* Labels */
     void defineLabel(const char *name, int line, int col);
-    void referLabel(const char *name, int line, int col, bool anyProc);
+    /* proc: the procedure the label must be in (ANY_PROC: any) */
+    void referLabel(const char *name, int line, int col, unsigned proc);
 
     Diag &diag_;
     StmtSink *sink_;
@@ -172,6 +175,8 @@ private:
     Symbol *fn_;                /* DEF FN being analyzed */
     Symbol *dummy_;             /* procedure in error, not in a table */
     unsigned short procId_;     /* for labels: 0 = module level */
+    bool optE_;
+    bool optX_;
     unsigned short nextProcId_;
     unsigned char defTypes_[26];
     bool dynamic_;              /* $DYNAMIC */

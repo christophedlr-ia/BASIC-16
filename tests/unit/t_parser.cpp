@@ -141,6 +141,21 @@ TEST(parse_labels)
     CHECK_INT(firstError("IF 1 THEN GOTO"), D_LABEL_MISSING);
 }
 
+TEST(parse_on_error)
+{
+    CHECK_STR(parse("ON ERROR GOTO 10: ON ERROR GOTO 0: ON LOCAL ERROR GOTO H"),
+              "(on-error 10) (on-error 0) (on-local-error H)");
+    /* ON ERROR RESUME NEXT is accepted by BC 7.1 (with /X) */
+    CHECK_STR(parse("ON ERROR RESUME NEXT: ON LOCAL ERROR RESUME NEXT"),
+              "(on-error resume-next) (on-local-error resume-next)");
+    CHECK_STR(parse("RESUME: RESUME 0: RESUME NEXT: RESUME 20: RESUME L"),
+              "(resume) (resume) (resume next) (resume 20) (resume L)");
+    CHECK_STR(parse("ERROR 5"), "(ERROR 5)");
+    CHECK_INT(firstError("ON ERROR GOTO"), D_LABEL_MISSING);
+    CHECK_INT(firstError("ON ERROR RESUME"), D_SYNTAX);
+    CHECK_INT(firstError("ON LOCAL GOTO 10"), D_SYNTAX);
+}
+
 TEST(parse_single_line_if)
 {
     CHECK_STR(parse("IF 0 THEN PRINT 1 ELSE PRINT 2: PRINT 3"),

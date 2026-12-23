@@ -96,6 +96,8 @@ static void usage()
            "\n"
            "Switches:\n"
            "  /?       show this help\n"
+           "  /E       error handling with ON ERROR and RESUME label\n"
+           "  /X       error handling with RESUME, RESUME NEXT, RESUME 0 too\n"
            "  /ZA      print the syntax tree of each line (debugging)\n"
            "  /ZS      check syntax and semantics only (no object file)\n");
 }
@@ -141,6 +143,8 @@ int main(int argc, char **argv)
 
     bool dump = cmd.findSwitch("ZA") != 0;
     bool checkOnly = cmd.findSwitch("ZS") != 0;
+    bool optX = cmd.findSwitch("X") != 0;
+    bool optE = optX || cmd.findSwitch("E") != 0;
     Diag diag;
     diag.setFile(source);
     FileSource src(f);
@@ -148,6 +152,7 @@ int main(int argc, char **argv)
     Lexer *lexer = new Lexer(src, diag);
     Parser *parser = new Parser(*lexer, diag);
     Sema *sema = new Sema(diag);
+    sema->setErrorOptions(optE, optX);
     FileIncludes includes;
     parser->setIncludeHandler(&includes);
 
@@ -164,6 +169,8 @@ int main(int argc, char **argv)
         }
         out = new OmfFileOut(of);
         cg = new CodeGen(diag, *sema, *out);
+        cg->setErrorMode(optX ? CodeGen::ERR_X :
+                         optE ? CodeGen::ERR_E : CodeGen::ERR_NONE);
         cg->begin(source);
         sema->setSink(cg);
     }

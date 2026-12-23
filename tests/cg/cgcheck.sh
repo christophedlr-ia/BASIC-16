@@ -7,7 +7,9 @@
 # dmpobj must read them.
 #
 # Optional companions of NAME.BAS: NAME.in (standard input of the
-# program), NAME.QBM (a module compiled by the real BC and linked after
+# program), NAME.opt (BC16 switches written with "-", e.g. -X; give the
+# same ones, with "/", to
+# tests/qbx/qbxrun.sh when recording NAME.out), NAME.QBM (a module compiled by the real BC and linked after
 # NAME), NAME.QBP (a main module compiled by the real BC and linked before
 # NAME). The last two check that BC16 and BC objects work together (calls,
 # COMMON, arrays); their NAME.out comes from the same program built with
@@ -44,6 +46,8 @@ for src in "$root"/tests/cg/*.BAS; do
         sed 's/\r*$/\r/' "${src%.*}.in" > "$work/$name.IN"
         redir=" < $name.IN"
     fi
+    opts=
+    [ -f "${src%.*}.opt" ] && opts=$(tr -d '\r\n' < "${src%.*}.opt")
     objs=$name
     qbc=
     if [ -f "${src%.*}.QBM" ]; then
@@ -55,7 +59,7 @@ for src in "$root"/tests/cg/*.BAS; do
         qbc="BC /O $name.QBP,QBMAIN.OBJ; > $name.BCQ"
         objs="QBMAIN+$name"
     fi
-    if ! (cd "$work" && "$host/bc16" "$name.BAS" > "$name.BC" 2>&1); then
+    if ! (cd "$work" && "$host/bc16" $opts "$name.BAS" > "$name.BC" 2>&1); then
         echo "FAIL $name: BC16 errors"
         tr -d '\r' < "$work/$name.BC"
         fail=1
@@ -67,7 +71,7 @@ for src in "$root"/tests/cg/*.BAS; do
         fail=1
     fi
     {
-        printf 'E:\\BC16 %s.BAS,DOS\\%s.OBJ; > %s.BCD\r\n' "$name" "$name" "$name"
+        printf 'E:\\BC16 %s %s.BAS,DOS\\%s.OBJ; > %s.BCD\r\n' "$opts" "$name" "$name" "$name"
         [ -n "$qbc" ] && printf '%s\r\n' "$qbc"
         printf 'LINK /NOLOGO %s,%s,NUL,; > %s.LNK\r\n' "$objs" "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"

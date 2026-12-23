@@ -246,7 +246,7 @@ static long long wrap(long long i, TypeBase t)
 
 Sema::Sema(Diag &diag)
     : diag_(diag), sink_(0), depth_(0), endPending_(false), globals_(new SymTable), locals_(new SymTable), proc_(0),
-      fn_(0), procId_(0), nextProcId_(0), dynamic_(false), err_(false),
+      fn_(0), procId_(0), optE_(false), optX_(false), nextProcId_(0), dynamic_(false), err_(false),
       lhsField_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
       nselect_(0)
 {
@@ -1500,13 +1500,33 @@ void Sema::statement(Stmt *s)
     case S_RESTORE:
         /* DATA is module-level: RESTORE works from a procedure too. */
         if (s->name)
-            referLabel(s->name, s->line, s->col, true);
+            referLabel(s->name, s->line, s->col, ANY_PROC);
         break;
     case S_GOTO:
     case S_GOSUB:
     case S_RETURN:
         if (s->name)
-            referLabel(s->name, s->line, s->col, false);
+            referLabel(s->name, s->line, s->col, procId_);
+        break;
+    case S_ON_ERROR:
+        /* ON ERROR GOTO goes to a label of the module level, ON LOCAL
+           ERROR GOTO to one of the procedure (else "Subprogram error"). */
+        if ((s->flags & SF_LOCAL) && procId_ == 0)
+            error(s->line, s->col, D_ILLEGAL_OUTSIDE_SUB);
+        else if (s->kw == KW_RESUME && !optX_)
+            error(s->line, s->col, D_NEED_X);
+        else if (s->kw == KW_GOTO && !optE_)
+            error(s->line, s->col, D_NEED_E);
+        else if (s->kw == KW_GOTO && strcmp(s->name, "0") != 0)
+            referLabel(s->name, s->line, s->col,
+                       (s->flags & SF_LOCAL) ? procId_ : 0);
+        break;
+    case S_RESUME:
+        /* RESUME label needs no switch (BC 7.1) */
+        if (s->name)
+            referLabel(s->name, s->line, s->col, procId_);
+        else if (!optX_)
+            error(s->line, s->col, D_NEED_X);
         break;
     case S_IF:
         condition(s->a);
@@ -1542,7 +1562,7 @@ void Sema::statement(Stmt *s)
     case S_ON_GOTO:
         numeric(s->a);
         for (Expr *l = s->list; l; l = l->next)
-            referLabel(l->name, l->line, l->col, false);
+            referLabel(l->name, l->line, l->col, procId_);
         break;
     case S_END:
         if (s->a)
@@ -2360,6 +2380,14 @@ void Sema::genericStmt(Stmt *s)
         }
         return;
     }
+    if (s->kw == KW_ERROR) {
+        /* ERROR n: one number */
+        if (!s->list || s->list->next || s->list->kind == E_NONE)
+            error(s->line, s->col, D_SYNTAX);
+        else
+            numeric(s->list);
+        return;
+    }
     if (s->kw == KW_SWAP) {
         Expr *a = s->list;
         Expr *b = a ? a->next : 0;
@@ -2438,14 +2466,14 @@ void Sema::defineLabel(const char *label, int line, int col)
         error(line, col, D_SUBPROGRAM_ERROR);
 }
 
-void Sema::referLabel(const char *label, int line, int col, bool anyProc)
+void Sema::referLabel(const char *label, int line, int col, unsigned proc)
 {
     char key[NAME_SIZE];
     labelKey(label, key, sizeof key);
     unsigned h = hashName(key) % LABEL_BUCKETS;
     for (Label *l = labels_[h]; l; l = l->next) {
         if (equalNames(l->name, key)) {
-            if (l->proc != procId_ && !anyProc)
+            if (l->proc != proc && proc != ANY_PROC)
                 error(line, col, D_SUBPROGRAM_ERROR);
             return;
         }
@@ -2457,7 +2485,7 @@ void Sema::referLabel(const char *label, int line, int col, bool anyProc)
         return;
     }
     memcpy(r->name, key, len + 1);
-    r->proc = anyProc ? ANY_PROC : procId_;
+    r->proc = (unsigned short)proc;
     r->line = line;
     r->col = col;
     r->next = refs_[h];

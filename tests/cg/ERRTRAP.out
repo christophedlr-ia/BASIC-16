@@ -1,0 +1,23 @@
+start
+err 5 line 0 
+after 5
+err 11 line 100 
+y = 5 
+err 11 line 110 
+then
+after if
+ 4  5  6  7 
+sub1
+err 11 line 400 
+f =err 6 line 400 
+ 9 
+in S
+local 61 
+S again
+err 11 line 200 
+tries 1  7 
+other 7  200 
+at 300 0  0 
+skipped err 9 
+k 4464  9 
+end

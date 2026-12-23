@@ -172,6 +172,9 @@ enum StmtKind {
     S_DEF_FN,       /* name, suffix, list = params, a = expression or 0
                        (block DEF FN) */
     S_END_DEF,
+    S_ON_ERROR,     /* ON [LOCAL] ERROR: SF_LOCAL; kw GOTO (name = label,
+                       "0" to disable) or RESUME (RESUME NEXT) */
+    S_RESUME,       /* kw NEXT, or name = label, or neither (RESUME, RESUME 0) */
     S_META,         /* name = "$DYNAMIC", "$STATIC", "$INCLUDE"; alias = file */
     S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones) */
 };
@@ -186,7 +189,8 @@ enum {
     SF_PRESERVE = 64,
     SF_STATIC = 128,
     SF_CDECL = 256,
-    SF_PARAMS = 512
+    SF_PARAMS = 512,
+    SF_LOCAL = 1024
 };
 
 struct Stmt {

@@ -6,7 +6,8 @@
 #   tests/cg/cgrun.sh [-k] FILE.BAS...
 #
 # For each file: "=== NAME" then the program's output (or the BC16 / LINK
-# messages). FILE.in, if present, is the program's standard input. -k
+# messages). FILE.in, if present, is the program's standard input, and
+# FILE.opt holds BC16 switches (e.g. -X). -k
 # keeps the work directory and prints its path.
 set -eu
 
@@ -38,7 +39,9 @@ for src in "$@"; do
         sed 's/\r*$/\r/' "$input" > "$work/$name.IN"
         redir=" < $name.IN"
     fi
-    if ! (cd "$work" && "$bc16" "$name.BAS" > "$name.BC" 2>&1); then
+    opts=
+    [ -f "${src%.*}.opt" ] && opts=$(tr -d '\r\n' < "${src%.*}.opt")
+    if ! (cd "$work" && "$bc16" $opts "$name.BAS" > "$name.BC" 2>&1); then
         continue
     fi
     {

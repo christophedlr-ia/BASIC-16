@@ -47,14 +47,14 @@ static const Keyword genericKws[] = {
     KW_NONE
 };
 
-/* QBX statements that BASIC-16 does not parse yet (step 1.8). */
+/* QBX statements that BASIC-16 does not parse yet (steps 1.10-1.13). */
 static const Keyword laterKws[] = {
     KW_BEGINTRANS, KW_CALLS, KW_CHECKPOINT, KW_CIRCLE, KW_COM,
     KW_COMMITTRANS, KW_CREATEINDEX, KW_DELETE, KW_DELETEINDEX,
     KW_DELETETABLE, KW_EVENT, KW_FIELD, KW_GET, KW_INSERT, KW_IOCTL, KW_KEY,
     KW_LOCK, KW_LSET, KW_MID_S, KW_MOVEFIRST, KW_MOVELAST, KW_MOVENEXT,
     KW_MOVEPREVIOUS, KW_NAME, KW_OPEN, KW_PAINT, KW_PALETTE, KW_PEN,
-    KW_PLAY, KW_PRESET, KW_PSET, KW_PUT, KW_RESUME, KW_RETRIEVE, KW_ROLLBACK,
+    KW_PLAY, KW_PRESET, KW_PSET, KW_PUT, KW_RETRIEVE, KW_ROLLBACK,
     KW_RSET, KW_SAVEPOINT, KW_SEEKEQ, KW_SEEKGE, KW_SEEKGT, KW_SETINDEX,
     KW_SIGNAL, KW_STRIG, KW_TIMER, KW_UEVENT, KW_UNLOCK,
     KW_UPDATE, KW_VIEW, KW_WINDOW,
@@ -657,6 +657,22 @@ Stmt *Parser::keywordStatement()
     }
     case KW_ON:
         return onStmt();
+    case KW_RESUME: {
+        /* RESUME [0 | NEXT | label] */
+        Stmt *s = newStmt(S_RESUME);
+        advance();
+        if (isKw(KW_NEXT)) {
+            s->kw = KW_NEXT;
+            advance();
+        } else if (!atEndOfStatement()) {
+            s->name = label();
+            if (err_)
+                return 0;
+            if (strcmp(s->name, "0") == 0)
+                s->name = 0;
+        }
+        return s;
+    }
     case KW_EXIT:
         return exitStmt();
     case KW_DIM:
@@ -1137,11 +1153,33 @@ Stmt *Parser::onStmt()
 {
     Stmt *s = newStmt(S_ON_GOTO);
     advance();
+    if (isKw(KW_LOCAL) || isKw(KW_ERROR)) {
+        /* ON [LOCAL] ERROR GOTO label | ON [LOCAL] ERROR RESUME NEXT */
+        s->kind = S_ON_ERROR;
+        if (acceptKw(KW_LOCAL))
+            s->flags |= SF_LOCAL;
+        if (!acceptKw(KW_ERROR)) {
+            error(D_SYNTAX);
+            return 0;
+        }
+        if (acceptKw(KW_GOTO)) {
+            s->kw = KW_GOTO;
+            s->name = label();
+        } else if (isKw(KW_RESUME)) {
+            s->kw = KW_RESUME;
+            advance();
+            if (!acceptKw(KW_NEXT))
+                error(D_SYNTAX);
+        } else {
+            error(D_SYNTAX);
+        }
+        return err_ ? 0 : s;
+    }
     if (is(T_KEYWORD)) {
         Keyword k = tok().keyword;
-        if (k == KW_ERROR || k == KW_KEY || k == KW_TIMER || k == KW_COM ||
+        if (k == KW_KEY || k == KW_TIMER || k == KW_COM ||
             k == KW_PEN || k == KW_PLAY || k == KW_STRIG || k == KW_UEVENT ||
-            k == KW_SIGNAL || k == KW_LOCAL) {
+            k == KW_SIGNAL) {
             error(D_NOT_SUPPORTED);
             return 0;
         }

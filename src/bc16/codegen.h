@@ -75,6 +75,11 @@ public:
     CodeGen(Diag &diag, Sema &sema, OmfOut &out);
     ~CodeGen();
 
+    /* Error handling switches, before begin(): ERR_E for /E (ON ERROR),
+       ERR_X for /X (RESUME too) */
+    enum { ERR_NONE, ERR_E, ERR_X };
+    void setErrorMode(int mode) { errMode_ = mode; }
+
     /* Module start: source is the source file name (the module name is
        its base name). */
     void begin(const char *source);
@@ -284,6 +289,12 @@ private:
     void compareSel(const Block &b, Expr *x, int &kind);
     void onGoto(Stmt *s);
     void exitStmt(Stmt *s);
+    void onError(Stmt *s);
+    void resume(Stmt *s);
+    /* mov ax, offset of a label */
+    void movAxLabel(unsigned label);
+    /* An entry of the statement table at pc() (see finish) */
+    void stmtEntry(unsigned line);
     void endStmt(Stmt *s);
     void generic(Stmt *s);
     void procStmt(Stmt *s);
@@ -392,6 +403,21 @@ private:
     Mem callResult_;            /* result of the last SINGLE... FUNCTION */
     int nhoist_;
     Mem hoist_[MAX_HOIST];
+    /* Error handling: statement table (code offset, line number) */
+    struct StmtEntry {
+        unsigned short pc;
+        unsigned short line;
+    };
+    enum { ENTRY_BLOCK = 256 };
+    struct EntryBlock {
+        EntryBlock *next;
+        unsigned n;
+        StmtEntry e[ENTRY_BLOCK];
+    };
+    int errMode_;
+    unsigned curLine_;          /* last line number seen */
+    EntryBlock *entries_;
+    EntryBlock *lastEntries_;
 };
 
 } // namespace b16

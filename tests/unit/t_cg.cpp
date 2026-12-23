@@ -222,7 +222,7 @@ TEST(omf_pubdef_after_data)
 static Diag cdiag;
 
 /* Compiles src into obj; returns the number of severe errors. */
-static int compile(const char *src)
+static int compile(const char *src, int errMode = CodeGen::ERR_NONE)
 {
     cdiag = Diag();
     cdiag.setEcho(false);
@@ -230,8 +230,11 @@ static int compile(const char *src)
     Lexer *lx = new Lexer(s, cdiag);
     Parser *p = new Parser(*lx, cdiag);
     Sema *sema = new Sema(cdiag);
+    sema->setErrorOptions(errMode != CodeGen::ERR_NONE,
+                          errMode == CodeGen::ERR_X);
     OmfMemOut *o = new OmfMemOut(obj, sizeof obj);
     CodeGen *cg = new CodeGen(cdiag, *sema, *o);
+    cg->setErrorMode(errMode);
     cg->begin("C:\\DIR\\T1.BAS");
     sema->setSink(cg);
     Stmt *st;
@@ -267,6 +270,31 @@ TEST(cg_module_layout)
     /* BC_DS (segment 10): the end of the DATA list */
     CHECK_INT(image(10), 3);
     CHECK(bytesAt(0, "FFFF01"));
+}
+
+/* The statement table of /E and /X (laid out as BC 7.1 does) */
+TEST(cg_error_table)
+{
+    const char *src = "10 X% = 1\nERROR 5\n20 RESUME NEXT\n";
+    CHECK_INT(compile(src, CodeGen::ERR_X), 0);
+    CHECK(image(1) > 0x30);
+    /* 0Ah: offset of the table; 2Eh: flags 40h (/E) and 20h (/X) */
+    CHECK(bytesAt(0x0A, "4900"));
+    CHECK(bytesAt(0x2E, "E410"));
+    /* ERROR 5: B$SERR(5); RESUME NEXT: B$RESN; then B$CENP */
+    CHECK(bytesAt(0x36, "B80500 50 9A00000000 9A00000000 9A00000000"));
+    /* one entry per statement: (offset, last line number), then 0 */
+    CHECK(bytesAt(0x49, "30000A00 36000A00 3F001400 0000"));
+    CHECK(hasExtern("B$SERR"));
+    CHECK(hasExtern("B$RESN"));
+    /* /E: the line numbers only */
+    CHECK_INT(compile(src, CodeGen::ERR_E), 1);   /* RESUME NEXT needs /X */
+    CHECK_INT(compile("10 X% = 1\nERROR 5\n20 RESUME 10\n", CodeGen::ERR_E),
+              0);
+    CHECK(image(1) > 0x30);
+    CHECK(bytesAt(0x2E, "C410"));
+    CHECK(bytesAt(0x4C, "30000A00 3F001400 0000"));
+    CHECK(bytesAt(0x0A, "4C00"));
 }
 
 TEST(cg_unsupported)

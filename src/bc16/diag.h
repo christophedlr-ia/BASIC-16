@@ -86,6 +86,9 @@ enum DiagCode {
     D_STRING_EXPR_REQUIRED,
     D_AS_REQUIRED,
     D_AS_FIRST,
+    D_ILLEGAL_OUTSIDE_SUB,
+    D_NEED_E,
+    D_NEED_X,
     /* Code generation */
     D_CG_UNSUPPORTED,
     D_CG_TOO_LARGE,

@@ -33,6 +33,9 @@ static void lastLet(const Stmt *s)
  * of the right side of the last assignment is left in lastType. The
  * analyzer stays alive (ssema) until the next call, to look at symbols.
  */
+/* /E and /X for the next analyze() calls */
+static bool optE, optX;
+
 static const char *analyze(const char *src)
 {
     msgs[0] = '\0';
@@ -45,6 +48,7 @@ static const char *analyze(const char *src)
     Lexer *lx = new Lexer(s, sdiag);
     Parser *p = new Parser(*lx, sdiag);
     ssema = new Sema(sdiag);
+    ssema->setErrorOptions(optE, optX);
     Stmt *st;
     while (p->parseLine(&st)) {
         ssema->analyze(st);
@@ -434,6 +438,46 @@ TEST(sema_labels)
               "Subprogram error|Label not defined");
     /* DATA lives at module level: RESTORE works from a procedure */
     CHECK_STR(analyze("SUB S\nRESTORE Items\nEND SUB\nItems: DATA 1"), "");
+}
+
+/* Observed with BC 7.1 (tests/qbx/qbxrun.sh) */
+TEST(sema_on_error)
+{
+    optE = optX = false;
+    CHECK_STR(analyze("ON ERROR GOTO 10\n10 END"),
+              "ON ERROR without /E on command line");
+    CHECK_STR(analyze("RESUME NEXT\nRESUME\nRESUME 0"),
+              "RESUME without /X on command line|"
+              "RESUME without /X on command line|"
+              "RESUME without /X on command line");
+    /* ON ERROR RESUME NEXT only asks for /X; RESUME label for nothing */
+    CHECK_STR(analyze("ON ERROR RESUME NEXT"),
+              "RESUME without /X on command line");
+    CHECK_STR(analyze("RESUME 10\n10 END"), "");
+    CHECK_STR(analyze("ERROR 5: PRINT ERR; ERL; ERDEV; ERDEV$"), "");
+    CHECK_STR(analyze("ERROR \"a\""), "Type mismatch");
+    optE = true;
+    CHECK_STR(analyze("ON ERROR GOTO 10\n10 RESUME 10: ON ERROR GOTO 0"),
+              "");
+    CHECK_STR(analyze("RESUME NEXT"), "RESUME without /X on command line");
+    optX = true;
+    CHECK_STR(analyze("ON ERROR RESUME NEXT: RESUME: RESUME NEXT"), "");
+    /* ON LOCAL ERROR: only in a procedure (DEF FN included), to a label
+       of the procedure; ON ERROR GOTO goes to the module level. */
+    CHECK_STR(analyze("ON LOCAL ERROR GOTO 0"),
+              "Illegal outside of SUB or FUNCTION");
+    CHECK_STR(analyze("DEF FNX\nON LOCAL ERROR GOTO 0\nEND DEF"), "");
+    CHECK_STR(analyze("SUB S\nON ERROR GOTO 90\nEND SUB\n90 RESUME NEXT"),
+              "");
+    CHECK_STR(analyze("SUB S\nL: ON ERROR GOTO L\nEND SUB"),
+              "Subprogram error");
+    CHECK_STR(analyze("M: PRINT\nSUB S\nON LOCAL ERROR GOTO M\nEND SUB"),
+              "Subprogram error");
+    CHECK_STR(analyze("M: PRINT\nSUB S\nRESUME M\nEND SUB"),
+              "Subprogram error");
+    CHECK_STR(analyze("SUB S\nON LOCAL ERROR GOTO H\nH: RESUME NEXT\nEND SUB"),
+              "");
+    optE = optX = false;
 }
 
 TEST(sema_statements)

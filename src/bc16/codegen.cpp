@@ -35,7 +35,8 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
       procAfter_(0), paramBytes_(0), nfree_(0), nerase_(0), fn_(0),
       fnExit_(0), fnAfter_(0), arrays_(0), optionBase_(0), dsSize_(0),
       commonSize_(0), blocks2_(0), lnVars_(0), lnDgroup_(0), fdepth_(0),
-      fpDirty_(false), fidrqq_(false), nhoist_(0)
+      fpDirty_(false), fidrqq_(false), nhoist_(0), errMode_(ERR_NONE),
+      curLine_(0), entries_(0), lastEntries_(0)
 {
     memset(&result_, 0, sizeof result_);
     memset(&callResult_, 0, sizeof callResult_);
@@ -46,6 +47,11 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
 
 CodeGen::~CodeGen()
 {
+    while (entries_) {
+        EntryBlock *n = entries_->next;
+        free(entries_);
+        entries_ = n;
+    }
     while (arrays_) {
         ArrInfo *n = arrays_->next;
         free(arrays_);
@@ -234,7 +240,9 @@ void CodeGen::moduleHeader(const char *name)
     for (int i = 0x24; i < 0x2C; i += 2)
         code_->word(0);
     code_->word(0xFFFF);                    /* 2Ch */
-    code_->word(0x1084);                    /* 2Eh */
+    /* 2Eh: flags; 40h: compiled with /E, 20h: with /X */
+    code_->word(errMode_ == ERR_X ? 0x10E4 :
+                errMode_ == ERR_E ? 0x10C4 : 0x1084);
 }
 
 /* EXTDEF index of a runtime routine or external name */
@@ -475,6 +483,20 @@ bool CodeGen::finish()
             internal(0, 0);
         /* End of the module level: the program ends there. */
         callRt("B$CENP");
+        if (errMode_ != ERR_NONE) {
+            /* The statement table, which the runtime reads to find the
+               statement of an error (RESUME, RESUME NEXT) and its line
+               (ERL): pairs (code offset, line number), then 0. With /X,
+               one entry per statement and the last line number seen;
+               with /E, the line numbers only. Its offset is at 0Ah. */
+            code_->patchWord(0x0A, code_->pc());
+            for (EntryBlock *b = entries_; b; b = b->next)
+                for (unsigned i = 0; i < b->n; ++i) {
+                    code_->word(b->e[i].pc);
+                    code_->word(b->e[i].line);
+                }
+            code_->word(0);
+        }
         code_->patchWord(0x1A, commonSize_);  /* size of blank COMMON */
         code_->flush();
         if (code_->pending() != 0)
@@ -519,9 +541,21 @@ void CodeGen::statement(Stmt *s)
         return;
     }
     nhoist_ = 0;
+    if (errMode_ == ERR_X && s->kind != S_LABEL)
+        stmtEntry(curLine_);
     switch (s->kind) {
     case S_LABEL:
         code_->bind(basicLabel(s->name));
+        if (errMode_ != ERR_NONE && s->name[0] >= '0' && s->name[0] <= '9') {
+            curLine_ = (unsigned)atol(s->name);
+            stmtEntry(curLine_);
+        }
+        break;
+    case S_ON_ERROR:
+        onError(s);
+        break;
+    case S_RESUME:
+        resume(s);
         break;
     case S_LET:
         let(s);
@@ -572,10 +606,20 @@ void CodeGen::statement(Stmt *s)
         code_->jmp(basicLabel(s->name));
         break;
     case S_GOSUB:
-        code_->call(basicLabel(s->name));
+        if (errMode_ != ERR_NONE) {
+            /* the runtime keeps the GOSUB stack (to unwind it on errors) */
+            movAxLabel(basicLabel(s->name));
+            callRt("B$GOSA");
+        } else {
+            code_->call(basicLabel(s->name));
+        }
         break;
     case S_RETURN:
-        if (s->name) {
+        if (errMode_ != ERR_NONE) {
+            callRt(s->name ? "B$RELA" : "B$RETA");
+            if (s->name)
+                code_->jmp(basicLabel(s->name));
+        } else if (s->name) {
             /* RETURN label: drop the return address */
             code_->pop(R_AX);
             code_->jmp(basicLabel(s->name));
@@ -882,6 +926,9 @@ void CodeGen::ifStmt(Stmt *s)
     statements(s->body);
     if (s->elseBody) {
         unsigned end = code_->newLabel();
+        /* the jump over ELSE is a statement for RESUME NEXT */
+        if (errMode_ == ERR_X)
+            stmtEntry(curLine_);
         code_->jmp(end);
         code_->bind(other);
         statements(s->elseBody);
@@ -1385,6 +1432,9 @@ void CodeGen::onGoto(Stmt *s)
 
 void CodeGen::exitStmt(Stmt *s)
 {
+    if (errMode_ != ERR_NONE &&
+        (s->kw == KW_SUB || s->kw == KW_FUNCTION || s->kw == KW_DEF))
+        callRt("B$EXTS");
     if (s->kw == KW_SUB || s->kw == KW_FUNCTION) {
         if (!proc_)
             internal(s->line, s->col);
@@ -1406,6 +1456,70 @@ void CodeGen::exitStmt(Stmt *s)
             return;
         }
     internal(s->line, s->col);
+}
+
+void CodeGen::movAxLabel(unsigned label)
+{
+    code_->ensure(3);
+    code_->byte(0xB8);
+    code_->address(label);
+}
+
+void CodeGen::stmtEntry(unsigned line)
+{
+    unsigned pc = code_->pc();
+    EntryBlock *b = lastEntries_;
+    if (b && b->n > 0 && b->e[b->n - 1].pc == pc) {
+        b->e[b->n - 1].line = (unsigned short)line;   /* no code between */
+        return;
+    }
+    if (!b || b->n == ENTRY_BLOCK) {
+        EntryBlock *nb = (EntryBlock *)malloc(sizeof(EntryBlock));
+        if (!nb) {
+            ok_ = false;
+            return;
+        }
+        nb->next = 0;
+        nb->n = 0;
+        if (b)
+            b->next = nb;
+        else
+            entries_ = nb;
+        lastEntries_ = b = nb;
+    }
+    b->e[b->n].pc = (unsigned short)pc;
+    b->e[b->n].line = (unsigned short)line;
+    ++b->n;
+}
+
+/* ON [LOCAL] ERROR GOTO label | 0, ON [LOCAL] ERROR RESUME NEXT:
+   B$OEGA(far address) sets the handler of the module, B$OEGP(near
+   address) the one of the procedure; FFFFh disables, FFFEh is RESUME
+   NEXT. */
+void CodeGen::onError(Stmt *s)
+{
+    if (s->kw == KW_RESUME)
+        code_->movRegImm(R_AX, 0xFFFE);
+    else if (strcmp(s->name, "0") == 0)
+        code_->movRegImm(R_AX, 0xFFFF);
+    else
+        movAxLabel(basicLabel(s->name));
+    if (!(s->flags & SF_LOCAL))
+        code_->pushCS();
+    code_->push(R_AX);
+    callRt((s->flags & SF_LOCAL) ? "B$OEGP" : "B$OEGA");
+}
+
+void CodeGen::resume(Stmt *s)
+{
+    if (s->kw == KW_NEXT) {
+        callRt("B$RESN");
+    } else if (s->name) {
+        movAxLabel(basicLabel(s->name));
+        callRt("B$RESA");
+    } else {
+        callRt("B$RES0");
+    }
 }
 
 void CodeGen::endStmt(Stmt *s)
@@ -1479,6 +1593,11 @@ void CodeGen::generic(Stmt *s)
         break;
     case KW_ERASE:
         eraseStmt(s);
+        break;
+    case KW_ERROR:
+        value(s->list, K_INT);
+        code_->push(R_AX);
+        callRt("B$SERR");
         break;
     case KW_RANDOMIZE:
         if (s->list && s->list->kind != E_NONE) {
@@ -2672,6 +2791,18 @@ void CodeGen::builtin(Expr *e, int k)
         return;
     case KW_INKEY_S:
         callRt("B$INKY");
+        return;
+    case KW_ERR:
+        callRt("B$FERR");
+        return;
+    case KW_ERL:
+        callRt("B$FERL");                   /* DX:AX */
+        return;
+    case KW_ERDEV:
+        callRt("B$ERDV");
+        return;
+    case KW_ERDEV_S:
+        callRt("B$ERDS");
         return;
     case KW_ABS:
         value(a1, k);

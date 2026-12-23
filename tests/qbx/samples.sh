@@ -17,7 +17,8 @@ trap 'rm -rf "$tmp"' EXIT
 bad=0
 unsupported=0
 for f in *.BAS *.BI; do
-    out=$(INCLUDE=. "$bc16" "$f,$tmp/SAMPLE.OBJ" 2>&1 | grep ' : error : ' || true)
+    # /X: some samples use ON ERROR and RESUME (they are built with /X)
+    out=$(INCLUDE=. "$bc16" -X "$f,$tmp/SAMPLE.OBJ" 2>&1 | grep ' : error : ' || true)
     [ -n "$out" ] || continue
     n=$(printf '%s\n' "$out" | grep -ci 'not supported yet' || true)
     unsupported=$((unsupported + n))

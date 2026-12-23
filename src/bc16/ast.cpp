@@ -433,6 +433,22 @@ void stmt(Out &o, const Stmt *s)
         o.put(s->kw == KW_GOSUB ? " gosub" : " goto");
         list(o, s->list);
         break;
+    case S_ON_ERROR:
+        open(o, (s->flags & SF_LOCAL) ? "on-local-error " : "on-error ");
+        if (s->kw == KW_RESUME)
+            o.put("resume-next");
+        else
+            o.put(s->name);
+        break;
+    case S_RESUME:
+        open(o, "resume");
+        if (s->kw == KW_NEXT) {
+            o.put(" next");
+        } else if (s->name) {
+            o.space();
+            o.put(s->name);
+        }
+        break;
     case S_EXIT:
         open(o, "exit ");
         o.put(keywordText(s->kw));
