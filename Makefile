@@ -6,7 +6,8 @@
 #   make test       run unit tests on the host
 #   make dostest    run unit tests and tool tests in DOSBox
 #   make samples    parse the QBX sample sources (needs ref/QBX)
-#   make check      test + dostest
+#   make omfcheck   check OMF output with real linkers in DOSBox
+#   make check      test + dostest + omfcheck
 #   make clean
 
 WATCOM ?= /opt/owatcom
@@ -25,13 +26,15 @@ DOS_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=dos -ml -i=$(WATCOM)/h
 HOST_CXX := wpp386
 HOST_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=linux -i=$(WATCOM)/lh
 
-COMMON_SRC := src/common/cmdline.cpp src/common/path.cpp src/common/platform.cpp
+COMMON_SRC := src/common/cmdline.cpp src/common/omf.cpp src/common/path.cpp \
+              src/common/platform.cpp
 # Compiler sources except main.cpp (also linked into the unit tests).
 BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/sema.cpp \
                 src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp
+OMFTOOL_SRC := tests/omf/omftool.cpp
 UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC)
 
 objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
@@ -39,12 +42,12 @@ objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
-.PHONY: all dos host test dostest samples check clean
+.PHONY: all dos host test dostest samples omfcheck check clean
 
 all: dos host
 
 dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/UNITTEST.EXE
-host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest
+host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
 
 # One compile rule per source, for each target.
 define compile_rule
@@ -53,7 +56,7 @@ $(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOSDI
 $(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(HOSTDIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -fo=$$@ $$<
 endef
-$(foreach s,$(sort $(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(UNIT_SRC)),$(eval $(call compile_rule,$(s))))
+$(foreach s,$(sort $(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(UNIT_SRC) $(OMFTOOL_SRC)),$(eval $(call compile_rule,$(s))))
 
 comma := ,
 empty :=
@@ -77,6 +80,8 @@ $(HOSTDIR)/bc16: $(call objs,$(HOSTDIR),$(BC16_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
 $(HOSTDIR)/link16: $(call objs,$(HOSTDIR),$(LINK16_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
+$(HOSTDIR)/omftool: $(call objs,$(HOSTDIR),$(OMFTOOL_SRC)) $(HOST_COMMON)
+	$(HOST_LINK)
 $(HOSTDIR)/unittest: $(call objs,$(HOSTDIR),$(UNIT_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
 
@@ -93,7 +98,11 @@ dostest: dos
 samples: $(HOSTDIR)/bc16
 	tests/qbx/samples.sh $(HOSTDIR)/bc16
 
-check: test dostest
+# OMF objects against dmpobj, wlink, QBX LINK (if ref/QBX) and DOSBox.
+omfcheck: $(HOSTDIR)/omftool
+	tests/omf/omfcheck.sh $(HOSTDIR)
+
+check: test dostest omfcheck
 
 clean:
 	rm -rf build
