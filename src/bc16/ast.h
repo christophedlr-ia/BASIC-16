@@ -104,6 +104,10 @@ struct Expr {
     unsigned char flags;
     int line;
     int col;
+    /* the token after the expression (0 if not known): BC 7.1 reports
+       type errors there */
+    int eline;
+    int ecol;
     long ival;
     const char *name;
     Keyword typeKw;
@@ -125,7 +129,8 @@ struct Expr {
 enum StmtKind {
     S_LABEL,        /* name: line number or label at the start of a line */
     S_LET,          /* a = b (explicit LET: flags & SF_LET) */
-    S_CALL,         /* name, list = args; SF_CALL for the CALL form */
+    S_CALL,         /* name, list = args; SF_CALL for the CALL form,
+                       SF_CALLS too for CALLS */
     S_PRINT,        /* kw PRINT/LPRINT/WRITE, a = file number, b = USING
                        format, list = items and E_SEP separators */
     S_INPUT,        /* kw INPUT or LINE, a = file number, b = prompt,
@@ -226,7 +231,8 @@ enum {
     SF_STATIC = 128,
     SF_CDECL = 256,
     SF_PARAMS = 512,
-    SF_LOCAL = 1024
+    SF_LOCAL = 1024,
+    SF_CALLS = 2048     /* CALLS: every argument passed as a far address */
 };
 
 struct Stmt {

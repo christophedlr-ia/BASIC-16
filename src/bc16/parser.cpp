@@ -65,12 +65,6 @@ static const Keyword isamKws[] = {
     KW_NONE
 };
 
-/* QBX statements that BASIC-16 does not parse yet. */
-static const Keyword laterKws[] = {
-    KW_CALLS, KW_SIGNAL,
-    KW_NONE
-};
-
 static char upper(char c)
 {
     return (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
@@ -821,6 +815,7 @@ Stmt *Parser::keywordStatement()
     case KW_DEF:
         return defFnStmt();
     case KW_CALL:
+    case KW_CALLS:
         return callStmt();
     case KW_OPTION:
         return optionStmt();
@@ -848,8 +843,9 @@ Stmt *Parser::keywordStatement()
         return genericStmt();
     if (inList(kw, isamKws))
         return isamStmt();
-    if (inList(kw, laterKws) || kw == KW_LINE) {
-        error(D_NOT_SUPPORTED);
+    if (kw == KW_SIGNAL) {
+        /* SIGNAL(n) ON|OFF|STOP: OS/2 only, rejected by BC 7.1 for DOS */
+        error(D_FEATURE_UNAVAILABLE);
         return 0;
     }
     error(D_STMT_UNRECOGNIZABLE);
@@ -881,10 +877,17 @@ Stmt *Parser::implicitCall()
     return s;
 }
 
+/*
+ * CALL name [(args)] and CALLS name [(args)]. CALLS takes neither empty
+ * parentheses nor whole arrays (BC: Syntax error at the ')').
+ */
 Stmt *Parser::callStmt()
 {
     Stmt *s = newStmt(S_CALL);
     s->flags = SF_CALL;
+    bool calls = isKw(KW_CALLS);
+    if (calls)
+        s->flags |= SF_CALLS;
     advance();
     if (!is(T_IDENT)) {
         error(D_SUB_NAME_ILLEGAL);
@@ -893,12 +896,20 @@ Stmt *Parser::callStmt()
     s->name = copyText(tok());
     advance();
     if (accept(T_LPAREN)) {
+        if (calls && is(T_RPAREN)) {
+            error(D_SYNTAX);
+            return 0;
+        }
         if (!is(T_RPAREN))
             s->list = argList(false);
+        for (Expr *a = s->list; calls && a && !err_; a = a->next)
+            if (a->kind == E_INDEX && !a->args)
+                errorAt(a->line, a->col + (int)strlen(a->name) +
+                                 (a->suffix ? 1 : 0) + 1, D_SYNTAX);
         if (!err_ && !accept(T_RPAREN))
             error(D_RPAREN_MISSING);
     }
-    return s;
+    return err_ ? 0 : s;
 }
 
 Stmt *Parser::printStmt()
@@ -1905,7 +1916,8 @@ Stmt *Parser::onStmt()
     if (is(T_KEYWORD)) {
         Keyword k = tok().keyword;
         if (k == KW_SIGNAL) {
-            error(D_NOT_SUPPORTED);
+            /* OS/2 only: BC 7.1 for DOS rejects it */
+            error(D_FEATURE_UNAVAILABLE);
             return 0;
         }
         if (k == KW_KEY || k == KW_TIMER || k == KW_COM ||
@@ -2397,14 +2409,81 @@ Stmt *Parser::optionStmt()
     return err_ ? 0 : s;
 }
 
+/*
+ * Most arguments a plain statement takes (BC 7.1), -1: no limit here.
+ * One more is a Syntax error at the comma before it; for COLOR, LOCATE
+ * and SCREEN (a count of optional arguments), at the comma after an
+ * empty argument, else at the token after the comma.
+ */
+static int maxArgs(Keyword kw, bool &counted)
+{
+    static const struct { Keyword kw; signed char max; } table[] = {
+        { KW_BEEP, 0 }, { KW_BLOAD, 2 }, { KW_BSAVE, 3 }, { KW_CHAIN, 1 },
+        { KW_CHDIR, 1 }, { KW_CHDRIVE, 1 }, { KW_CLEAR, 3 }, { KW_CLS, 1 },
+        { KW_COLOR, -3 }, { KW_DRAW, 1 }, { KW_ENVIRON, 1 }, { KW_ERROR, 1 },
+        { KW_FILES, 1 }, { KW_IOCTL, 2 }, { KW_KILL, 1 }, { KW_LOCATE, -5 },
+        { KW_MKDIR, 1 }, { KW_OUT, 2 }, { KW_PCOPY, 2 }, { KW_POKE, 2 },
+        { KW_RANDOMIZE, 1 }, { KW_RMDIR, 1 }, { KW_SCREEN, -4 },
+        { KW_SEEK, 2 }, { KW_SHELL, 1 }, { KW_SLEEP, 1 }, { KW_SOUND, 2 },
+        { KW_STACK, 1 }, { KW_STOP, 1 }, { KW_SWAP, 2 }, { KW_SYSTEM, 1 },
+        { KW_WAIT, 3 }, { KW_WIDTH, 2 },
+        { KW_NONE, 0 }
+    };
+    for (int i = 0; table[i].kw != KW_NONE; ++i)
+        if (table[i].kw == kw) {
+            counted = table[i].max < 0;
+            return counted ? -table[i].max : table[i].max;
+        }
+    counted = false;
+    return -1;
+}
+
 Stmt *Parser::genericStmt()
 {
     Stmt *s = newStmt(S_GENERIC);
     s->kw = tok().keyword;
     advance();
-    if (!atEndOfStatement())
+    bool counted;
+    int max = maxArgs(s->kw, counted);
+    if (atEndOfStatement())
+        return s;
+    if (max == 0) {
+        error(D_SYNTAX);
+        return 0;
+    }
+    if (max < 0) {
         s->list = argList(true);
-    return err_ ? 0 : s;
+        return err_ ? 0 : s;
+    }
+    /* argList(true), counting */
+    Expr *head = 0, *tail = 0;
+    for (int n = 1;; ++n) {
+        bool empty = is(T_COMMA) || atEndOfStatement();
+        if (counted && (is(T_COMMA) ? n >= max : n > max)) {
+            error(D_SYNTAX);
+            return 0;
+        }
+        if (empty) {
+            append(head, tail, newExpr(E_NONE));
+        } else {
+            bool hash = accept(T_HASH);
+            Expr *e = expr();
+            if (err_)
+                return 0;
+            if (hash)
+                e->hash = 1;
+            append(head, tail, e);
+        }
+        if (!is(T_COMMA))
+            break;
+        if (!counted && n >= max) {
+            error(D_SYNTAX);
+            return 0;
+        }
+        advance();
+    }
+    s->list = head;
+    return s;
 }
 
 /* ---------------------------------------------------------------- */
@@ -2467,6 +2546,15 @@ Expr *Parser::lvalueList()
  * (2 * -3, 2 ^ -1).
  */
 
+/* An expression is complete: the current token follows it */
+void Parser::finish(Expr *e)
+{
+    if (e) {
+        e->eline = tok().line;
+        e->ecol = tok().col;
+    }
+}
+
 Expr *Parser::binary(int op, Keyword kw, Expr *a, Expr *b)
 {
     Expr *e = newExpr(E_BINARY);
@@ -2478,6 +2566,7 @@ Expr *Parser::binary(int op, Keyword kw, Expr *a, Expr *b)
         e->line = a->line;
         e->col = a->col;
     }
+    finish(e);
     return e;
 }
 
@@ -2507,6 +2596,7 @@ Expr *Parser::notLevel()
         e->kw = KW_NOT;
         advance();
         e->a = notLevel();
+        finish(e);
         return e;
     }
     return relational();
@@ -2574,6 +2664,7 @@ Expr *Parser::negation()
         e->op = tok().kind;
         advance();
         e->a = negation();
+        finish(e);
         return e;
     }
     return power();
@@ -2590,6 +2681,7 @@ Expr *Parser::power()
             b->op = tok().kind;
             advance();
             b->a = negation();
+            finish(b);
         } else {
             b = primary();
         }
@@ -2599,6 +2691,14 @@ Expr *Parser::power()
 }
 
 Expr *Parser::primary()
+{
+    Expr *e = primaryItem();
+    if (!err_)
+        finish(e);
+    return e;
+}
+
+Expr *Parser::primaryItem()
 {
     if (err_)
         return 0;

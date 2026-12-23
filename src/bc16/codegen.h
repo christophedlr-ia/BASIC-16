@@ -64,8 +64,10 @@
  * whole records), and as an argument it is passed as a temporary string
  * copied back after the call.
  *
- * Not supported yet (reported as such): ON SIGNAL, CALLS, SEG parameters
- * in a SUB or FUNCTION definition.
+ * SEG in a SUB or FUNCTION definition is ignored, as by BC 7.1 (the
+ * parameter is near); CALLS passes every argument by far address (the
+ * real one for a dynamic array element). Not supported yet (reported as
+ * such): only limits (CDECL functions of some types, very deep nesting...).
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -318,7 +320,8 @@ private:
     void pushFarMem(Mem m);
     bool fixVar(const Expr *e) const;
     void pushStrRef(Expr *e);
-    bool fixArg(Expr *a, CopyBack *copies, int &ncopies, int max);
+    bool fixArg(Expr *a, CopyBack *copies, int &ncopies, int max,
+                bool farAddr = false);
     void fixBack(CopyBack &c);
     void commonStmt(Stmt *s);
 
@@ -360,7 +363,7 @@ private:
     void declare(Stmt *s);
     void callStmt(Stmt *s);
     /* Calls procedure p; a FUNCTION leaves its result as value() does */
-    void call(Symbol *p, Expr *args, int line, int col);
+    void call(Symbol *p, Expr *args, int line, int col, bool farAddr = false);
     void fnCall(Symbol *fn, Expr *args, int line, int col);
     void loadResult(int k, const Mem &m);
     void swapStmt(Stmt *s);

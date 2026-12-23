@@ -401,14 +401,16 @@ Mem CodeGen::tempMem(unsigned size, bool isString)
     return dataMem(temp(size));
 }
 
-/* Bytes a parameter takes on the stack */
+/* Bytes a parameter of the procedure being defined takes on the stack.
+   BC 7.1 ignores SEG in a SUB or FUNCTION definition: the parameter is a
+   near address there (only the callers push far addresses). */
 unsigned CodeGen::paramSize(const Param &p) const
 {
     if (p.flags & DF_BYVAL)
         return p.type.base == TB_LONG || p.type.base == TB_SINGLE ? 4
                : p.type.base == TB_DOUBLE || p.type.base == TB_CURRENCY ? 8
                : 2;
-    return (p.flags & DF_SEG) ? 4 : 2;
+    return 2;
 }
 
 /* BP offset of parameter i of p: the last one is at [bp+6]. */
@@ -3538,10 +3540,6 @@ void CodeGen::procStmt(Stmt *s)
     paramBytes_ = 0;
     for (unsigned i = 0; i < p->count; ++i) {
         const Param &q = p->params[i];
-        if (q.flags & DF_SEG) {
-            unsupported(s->line, s->col, "SEG parameters");
-            return;
-        }
         paramBytes_ += paramSize(q);
     }
     int rk = K_INT;
@@ -3762,7 +3760,7 @@ void CodeGen::callStmt(Stmt *s)
         internal(s->line, s->col);
         return;
     }
-    call(p, s->list, s->line, s->col);
+    call(p, s->list, s->line, s->col, (s->flags & SF_CALLS) != 0);
 }
 
 /*
@@ -3773,9 +3771,12 @@ void CodeGen::callStmt(Stmt *s)
  *   - anything else: its value is copied to a temporary, whose address
  *     is passed; string temporaries are freed after the call.
  * Without a parameter list (a CALL to an undeclared SUB, AS ANY), the
- * argument's own type is used.
+ * argument's own type is used. farAddr (CALLS) and SEG parameters: each
+ * address is far (DS first); an element of a dynamic numeric array or
+ * of records is then passed as its own far address, without a copy
+ * (BC 7.1).
  */
-void CodeGen::call(Symbol *p, Expr *args, int line, int col)
+void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
 {
     Expr *argv[MAX_ARGS];
     int n = 0;
@@ -3816,10 +3817,11 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
             bytes += kindSize(k);
             continue;
         }
+        bool farArg = farAddr || (q && (q->flags & DF_SEG));
         if (fixVar(a)) {
-            if (!fixArg(a, copies, ncopies, MAX_COPIES))
+            if (!fixArg(a, copies, ncopies, MAX_COPIES, farArg))
                 return;
-            bytes += 2;
+            bytes += farArg ? 4 : 2;
             continue;
         }
         Mem m;
@@ -3834,6 +3836,13 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
             /* an element of a static array: its address does not change */
             if (!lval(a, m))
                 return;
+        } else if (arr && farArg && kindOf(a->type) != K_STR) {
+            /* its far address, even in a dynamic array */
+            if (!lval(a, m))
+                return;
+            pushFarMem(m);
+            bytes += 4;
+            continue;
         } else if (arr) {
             /* an element of a dynamic array, which may move during the
                call: passed through a copy, copied back after the call */
@@ -3884,7 +3893,7 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
                 strTemps[nstr++] = m;
         }
         code_->loadAddr(R_AX, m);
-        if (q && (q->flags & DF_SEG)) {
+        if (farArg) {
             code_->pushDS();
             bytes += 2;
         }
@@ -3956,7 +3965,8 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col)
  * address of an element is kept for the copy back (relative to the data
  * for a dynamic array, which may move).
  */
-bool CodeGen::fixArg(Expr *a, CopyBack *copies, int &ncopies, int max)
+bool CodeGen::fixArg(Expr *a, CopyBack *copies, int &ncopies, int max,
+                     bool farAddr)
 {
     if (ncopies >= max) {
         unsupported(a, "this many array elements as arguments");
@@ -4005,6 +4015,8 @@ bool CodeGen::fixArg(Expr *a, CopyBack *copies, int &ncopies, int max)
     code_->push(R_AX);
     callRt("B$ASSN");
     code_->loadAddr(R_AX, c.tmp);
+    if (farAddr)
+        code_->pushDS();
     code_->push(R_AX);
     return true;
 }

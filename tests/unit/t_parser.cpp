@@ -263,7 +263,9 @@ TEST(parse_events)
     CHECK_INT(firstError("ON KEY(1) GOTO 10"), D_SYNTAX);
     CHECK_INT(firstError("TIMER"), D_SYNTAX);
     CHECK_INT(firstError("EVENT STOP"), D_SYNTAX);
-    CHECK_INT(firstError("ON SIGNAL(1) GOSUB 10"), D_NOT_SUPPORTED);
+    /* OS/2 only: BC 7.1 for DOS says Feature unavailable */
+    CHECK_INT(firstError("ON SIGNAL(1) GOSUB 10"), D_FEATURE_UNAVAILABLE);
+    CHECK_INT(firstError("SIGNAL(1) ON"), D_FEATURE_UNAVAILABLE);
 }
 
 TEST(parse_isam)
@@ -507,7 +509,23 @@ TEST(parse_statement_errors)
     CHECK_INT(firstError("PRINT (1 + 2"), D_RPAREN_MISSING);
     CHECK_INT(firstError("PRINT 1 +"), D_SYNTAX);
     CHECK_INT(firstError("X 5"), D_EQUAL_MISSING);
-    CHECK_INT(firstError("CALLS X"), D_NOT_SUPPORTED);
+    CHECK_STR(parse("CALLS X(A, 1): CALLS Y"), "(calls X A 1) (calls Y)");
+    CHECK_INT(firstError("CALLS X()"), D_SYNTAX);
+    CHECK_INT(firstError("CALLS X(1, A())"), D_SYNTAX);
+    /* too many arguments: at the comma before the extra one (BC) */
+    CHECK_INT(firstError("CLS 1, 2"), D_SYNTAX);
+    CHECK_INT(pdiag.record(0).col, 6);
+    CHECK_INT(firstError("BEEP 1"), D_SYNTAX);
+    /* COLOR, LOCATE, SCREEN: at the comma after an empty argument, else
+       at the token after the comma */
+    CHECK_INT(firstError("COLOR 1, 2, 3, 4"), D_SYNTAX);
+    CHECK_INT(pdiag.record(0).col, 16);
+    CHECK_INT(firstError("COLOR 1, , , 4"), D_SYNTAX);
+    CHECK_INT(pdiag.record(0).col, 12);
+    CHECK_INT(firstError("COLOR 1, 2, 3,"), D_SYNTAX);
+    CHECK_INT(firstError("SCREEN 1, 2, 3, 4, 5"), D_SYNTAX);
+    CHECK_STR(parse("LOCATE , , , , 1: COLOR , 2"),
+              "(LOCATE _ _ _ _ 1) (COLOR _ 2)");
     /* BC: "PRINT% = 1" gives Invalid character, then Syntax error */
     CHECK_INT(errorCount("PRINT% = 1"), 2);
     CHECK_INT(pdiag.record(1).code, D_SYNTAX);

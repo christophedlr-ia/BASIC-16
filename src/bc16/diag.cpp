@@ -96,6 +96,7 @@ static const DiagInfo infos[D_COUNT] = {
     { DL_WARNING, "Statement Ignored" },
     { DL_SEVERE, "Record variable required" },
     { DL_SEVERE, "Type not valid for ISAM open" },
+    { DL_SEVERE, "Feature unavailable" },
     { DL_SEVERE, "Not supported yet by the BASIC-16 code generator" },
     { DL_SEVERE, "Program too large" },
     { DL_SEVERE, "Cannot write object file" },

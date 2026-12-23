@@ -291,7 +291,7 @@ void stmt(Out &o, const Stmt *s)
         expr(o, s->b);
         break;
     case S_CALL:
-        open(o, "call ");
+        open(o, (s->flags & SF_CALLS) ? "calls " : "call ");
         o.put(s->name);
         list(o, s->list);
         break;

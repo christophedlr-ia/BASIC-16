@@ -146,7 +146,8 @@ private:
     TypeRef builtin(Expr *e);
     TypeRef fnCall(Expr *e, const char *name);
     TypeRef lvalue(Expr *e, bool simpleOnly);
-    void callArgs(Symbol *proc, Expr *args, int line, int col);
+    void callArgs(Symbol *proc, Expr *args, int line, int col,
+                  bool calls = false);
     void subscripts(Expr *args);
     bool literal(Expr *e, Value &v);
     bool fold(Expr *e, Value &v);

@@ -308,9 +308,43 @@ void Sema::error(int line, int col, DiagCode code)
     diag_.report(line, col, code);
 }
 
+/*
+ * An error on expression e. BC 7.1 reports a type error at the token after
+ * the expression (X% = "a" + "b" at the end of the line), and a wrong
+ * number of subscripts or arguments at the ')' (after the last one); the
+ * other errors at the start of the expression.
+ */
 void Sema::error(const Expr *e, DiagCode code)
 {
-    error(e ? e->line : 0, e ? e->col : 0, code);
+    if (!e) {
+        error(0, 0, code);
+        return;
+    }
+    int line = e->line, col = e->col;
+    switch (code) {
+    case D_TYPE_MISMATCH:
+    case D_STRING_EXPR_REQUIRED:
+    case D_TYPED_VAR:
+        if (e->ecol) {
+            line = e->eline;
+            col = e->ecol;
+        }
+        break;
+    case D_WRONG_DIMS:
+    case D_ARG_COUNT: {
+        const Expr *last = e->args;
+        while (last && last->next)
+            last = last->next;
+        if (last && last->ecol) {
+            line = last->eline;
+            col = last->ecol;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    error(line, col, code);
 }
 
 void Sema::warning(const Expr *e, DiagCode code)
@@ -1313,7 +1347,9 @@ TypeRef Sema::builtin(Expr *e)
  * mismatch"); an expression is converted (CALL S(X! + 1) to an INTEGER
  * parameter is fine). A() passes a whole array.
  */
-void Sema::callArgs(Symbol *proc, Expr *args, int line, int col)
+/* calls: CALLS, whose arguments must be SEG parameters (BC 7.1:
+   Parameter type mismatch) */
+void Sema::callArgs(Symbol *proc, Expr *args, int line, int col, bool calls)
 {
     bool known = (proc->flags & SYF_PARAMS) != 0;
     int n = countList(args);
@@ -1347,7 +1383,7 @@ void Sema::callArgs(Symbol *proc, Expr *args, int line, int col)
         TypeRef t = operand(a);
         if (err_ || !p)
             continue;
-        if (p->flags & DF_ARRAY) {
+        if ((p->flags & DF_ARRAY) || (calls && !(p->flags & DF_SEG))) {
             error(a, D_PARAM_TYPE);
             return;
         }
@@ -1869,7 +1905,7 @@ void Sema::strExpr(Expr *e)
  */
 void Sema::fileArgs(Stmt *s, const char *spec)
 {
-    Expr *a = s->list;
+    Expr *a = s->list, *prev = 0;
     bool optional = false;
     for (const char *p = spec; *p && !err_; ++p) {
         if (*p == '[') {
@@ -1877,8 +1913,17 @@ void Sema::fileArgs(Stmt *s, const char *spec)
             continue;
         }
         if (!a) {
-            if (!optional)
-                error(s->line, s->col, p == spec ? D_SYNTAX : D_COMMA_MISSING);
+            if (!optional) {
+                /* Comma missing after the last argument (BC) */
+                const Expr *last = s->list;
+                while (last && last->next)
+                    last = last->next;
+                if (p != spec && last && last->ecol)
+                    error(last->eline, last->ecol, D_COMMA_MISSING);
+                else
+                    error(s->line, s->col,
+                          p == spec ? D_SYNTAX : D_COMMA_MISSING);
+            }
             return;
         }
         if (a->kind == E_NONE) {
@@ -1889,10 +1934,16 @@ void Sema::fileArgs(Stmt *s, const char *spec)
             strExpr(a);
         else
             numeric(a);
+        prev = a;
         a = a->next;
     }
-    if (a && !err_)
-        error(a, D_SYNTAX);
+    /* one too many: BC says Syntax error at the comma before it */
+    if (a && !err_) {
+        if (prev && prev->ecol)
+            error(prev->eline, prev->ecol, D_SYNTAX);
+        else
+            error(a, D_SYNTAX);
+    }
 }
 
 void Sema::inputStmt(Stmt *s)
@@ -2604,7 +2655,7 @@ void Sema::callStmt(Stmt *s)
             return;
         }
     }
-    callArgs(p, s->list, s->line, s->col);
+    callArgs(p, s->list, s->line, s->col, (s->flags & SF_CALLS) != 0);
 }
 
 void Sema::genericStmt(Stmt *s)
@@ -2676,6 +2727,16 @@ void Sema::genericStmt(Stmt *s)
     case KW_WAIT:
         fileArgs(s, "nn[n");
         return;
+    case KW_CLEAR:
+    case KW_CLS:
+    case KW_COLOR:
+    case KW_LOCATE:
+    case KW_RANDOMIZE:
+        /* numbers (BC 7.1: Type mismatch) */
+        for (Expr *a = s->list; a && !err_; a = a->next)
+            if (a->kind != E_NONE)
+                numeric(a);
+        return;
     case KW_TRON:
     case KW_TROFF:
         /* BC 7.1: a warning, no code */
@@ -2737,7 +2798,7 @@ void Sema::genericStmt(Stmt *s)
                 return;
             if (isStringType(t.base)) {
                 if (!a->next)
-                    error(s->line, s->col, D_COMMA_MISSING);
+                    error(a->eline, a->ecol, D_COMMA_MISSING);
                 else if (a->next->next)
                     error(a->next->next, D_SYNTAX);
                 else

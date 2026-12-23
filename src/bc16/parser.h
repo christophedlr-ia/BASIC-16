@@ -155,6 +155,8 @@ private:
     Expr *negation();
     Expr *power();
     Expr *primary();
+    Expr *primaryItem();
+    void finish(Expr *e);
     Expr *postfix(Expr *e);
     Expr *binary(int op, Keyword kw, Expr *a, Expr *b);
 

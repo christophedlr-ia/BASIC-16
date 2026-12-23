@@ -3,6 +3,7 @@
  * module layout BC 7.1 uses (CodeGen). Running the generated programs is
  * checked by tests/cg/cgcheck.sh (make cgcheck).
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "test.h"
@@ -351,11 +352,14 @@ TEST(cg_events)
 
 TEST(cg_unsupported)
 {
-    CHECK_INT(compile("SUB S (SEG X AS INTEGER)\nEND SUB\n"), 1);
+    const char *f = "DECLARE FUNCTION F! CDECL (X%)\n";
+    char src[128];
+    sprintf(src, "%sPRINT F(1)\n", f);
+    CHECK_INT(compile(src), 1);
     CHECK_INT(cdiag.record(0).code, D_CG_UNSUPPORTED);
     /* Only the first one is reported: generation stops there. */
-    CHECK_INT(compile("SUB S (SEG X AS INTEGER)\nEND SUB\n"
-                      "SUB T (SEG Y AS INTEGER)\nEND SUB\n"), 1);
+    sprintf(src, "%sPRINT F(1)\nPRINT F(2)\n", f);
+    CHECK_INT(compile(src), 1);
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);
