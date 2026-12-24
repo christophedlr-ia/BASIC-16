@@ -31,12 +31,13 @@ old_8     DW 0, 0
 old_9     DW 0, 0
 key_e0    DB 0
 ; ON KEY(n), n = 1..31: armed; scan code; shift flags of 15..25 (80h: an
-; extended key), 0FFh: any
+; extended key), 0FFh: any, 0FEh: any, but not an extended key (KEY 11 to 14
+; are the arrows of the numeric keypad)
 key_armed DB 32 DUP (0)
 key_scan  DB 0, 3Bh, 3Ch, 3Dh, 3Eh, 3Fh, 40h, 41h, 42h, 43h, 44h
           DB 48h, 4Bh, 4Dh, 50h
           DB 15 DUP (0), 57h, 58h
-key_flags DB 15 DUP (0FFh), 15 DUP (0), 2 DUP (0FFh)
+key_flags DB 11 DUP (0FFh), 4 DUP (0FEh), 15 DUP (0), 2 DUP (0FFh)
 key_hit   DB 32 DUP (0)
 _DATA ENDS
 
@@ -273,6 +274,12 @@ k_look:
     mov  ch, key_flags[bx]
     cmp  ch, 0FFh
     je   k_hit
+    cmp  ch, 0FEh
+    jne  k_flags
+    or   ah, ah
+    jz   k_hit
+    jmp  k_next
+k_flags:
     cmp  ch, cl
     je   k_hit
 k_next:
