@@ -1,0 +1,54 @@
+' error and RETURN label in handlers, nested events
+DECLARE SUB SetUEvent ()
+DECLARE SUB P ()
+DECLARE SUB Q ()
+COMMON SHARED n%, w%
+ON ERROR GOTO H
+ON UEVENT GOSUB U
+UEVENT ON
+CALL P
+PRINT "main"
+w% = 1: CALL SetUEvent: PRINT "a"
+w% = 2: CALL P
+PRINT "not here"
+L:
+PRINT "label"; n%
+w% = 3: CALL SetUEvent: PRINT "b"
+PRINT "c"
+w% = 4: GOSUB G
+PRINT "d"
+w% = 5: CALL Q
+w% = 6: CALL SetUEvent: PRINT "e"
+ON TIMER(1) GOSUB T
+TIMER ON: ON KEY(1) GOSUB U: KEY(1) ON: KEY(1) STOP: KEY(1) OFF: ON PLAY(2) GOSUB U2: PLAY ON
+s! = TIMER: PLAY "MBL16T200CCCC": DO: LOOP UNTIL TIMER - s! > 1.5
+TIMER OFF: PRINT "ticks"; tk%; pl%
+ON TIMER(0) GOSUB T
+ON KEY(32) GOSUB U
+ON COM(3) GOSUB U
+ON PLAY(0) GOSUB U
+ON PLAY(33) GOSUB U
+ON STRIG(1) GOSUB U
+KEY(32) ON
+COM(3) ON
+STRIG(1) ON
+CLEAR
+UEVENT ON: CALL SetUEvent: PRINT "cleared"
+END
+T: tk% = tk% + 1: RETURN
+U2: pl% = pl% + 1: RETURN
+U: n% = n% + 1: PRINT "U"; n%; w%
+IF w% = 2 THEN RETURN L
+IF w% = 3 THEN ERROR 77: PRINT "after error"
+IF w% = 4 THEN w% = 0: CALL SetUEvent: PRINT "no nesting"
+IF w% = 6 THEN GOSUB G2
+RETURN
+G: PRINT "in G": CALL SetUEvent: PRINT "G end": RETURN
+G2: PRINT "G2": RETURN
+H: PRINT "err"; ERR: RESUME NEXT
+SUB P
+PRINT "p1": CALL SetUEvent: PRINT "p2"
+END SUB
+SUB Q
+CALL SetUEvent: ERROR 78: PRINT "q"
+END SUB

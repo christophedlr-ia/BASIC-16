@@ -208,9 +208,13 @@ void __far B_SCLS(int n)
     scr_dev.col = 0;
 }
 
+void (*snd_wait)(void);             /* sound.c: until nothing plays */
+
 #pragma aux (bcproc) B_BEEP "B$BEEP"
 void __far B_BEEP(void)
 {
+    if (snd_wait)
+        snd_wait();
     bios(0x0E07, 0, 0, 0);
 }
 

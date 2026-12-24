@@ -1,0 +1,40 @@
+p1
+U 1  0 
+p2
+main
+U 2  1 
+a
+p1
+U 3  2 
+label 3 
+U 4  3 
+err 77 
+after error
+b
+c
+in G
+U 5  4 
+no nesting
+G end
+U 6  0 
+d
+U 7  5 
+err 78 
+q
+U 8  6 
+G2
+e
+ticks 1  1 
+err 5 
+err 5 
+err 5 
+err 5 
+err 5 
+err 5 
+err 5 
+err 5 
+err 5 
+err 5 
+U 9  6 
+G2
+cleared

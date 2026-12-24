@@ -36,7 +36,7 @@ $DAC     DW 4 DUP (0)
 b$seg    DW 0
 b$EVTFLG DW 0
 B$mpsbps DW 0
-PUBLIC rt_top, rt_psp, rt_first, rt_errcs, rt_errip, rt_errsp, rt_frame, rt_csp
+PUBLIC ev_level, ev_back, ev_left, rt_top, rt_psp, rt_first, rt_errcs, rt_errip, rt_errsp, rt_frame, rt_csp
 rt_top   DW 0           ; end of the stack, start of the string space
 rt_psp   DW 0           ; PSP segment
 rt_first DW 0           ; code segment of the main module
@@ -46,6 +46,10 @@ rt_errsp DW 0           ; SP of the faulting code
 rt_frame DW 0           ; BP of the current procedure frame
 rt_csp   DW 0           ; rt_caller: SP of the BASIC code at its call
 rt_ret   DW 0, 0        ; return address of a frame routine
+ev_level DW 0           ; procedures left by RETURN label from an event
+                        ; handler: CLEAR fails, as with QBX
+ev_back  DW 0, 0        ; evrun.asm: RETURN from an event handler
+ev_left  DW 0, 0        ; the same with RETURN label
 rt_back  DW 0, 0        ; return address of CLEAR, STACK
 old_int0 DW 0, 0
 _DATA ENDS
@@ -198,6 +202,7 @@ clear_go:
 B$SCLR ENDP
 B$RUNL PROC FAR
     xor  ax, ax
+    mov  ev_level, ax
     push ax
     push ax
     call sys_clear
@@ -607,9 +612,13 @@ B$RETA PROC FAR
     pop  ax
     pop  dx
     pop  ax                         ; GOSUB's return address
+    or   ax, ax
+    jz   ev_return                  ; an event handler's (evrun.asm)
     push dx
     push ax
     ret
+ev_return:
+    jmp  DWORD PTR ev_back
 no_gosub:
     mov  ax, 3                      ; RETURN without GOSUB
     push ax
@@ -624,9 +633,12 @@ B$RELA PROC FAR
     pop  ax
     pop  dx
     pop  cx
+    jcxz ev_label
     push dx
     push ax
     ret
+ev_label:
+    jmp  DWORD PTR ev_left
 B$RELA ENDP
 
 

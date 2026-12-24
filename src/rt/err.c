@@ -10,8 +10,34 @@ extern ushort b_seg;                /* DEF SEG */
 #pragma aux b_seg "b$seg"
 
 void (*files_close)(void);
-void (*rt_atexit)(void);
-void (*ev_leave)(void);             /* event.c: an error leaves a handler */
+
+/* what events, sound and graphics undo at the end */
+#define NEXIT 4
+static void (*exits[NEXIT])(void);
+
+void rt_on_exit(void (*f)(void))
+{
+    int i;
+    for (i = 0; i < NEXIT; ++i) {
+        if (exits[i] == f)
+            return;
+        if (!exits[i]) {
+            exits[i] = f;
+            return;
+        }
+    }
+}
+
+void rt_run_exits(void)
+{
+    int i;
+    for (i = 0; i < NEXIT; ++i) {
+        void (*f)(void) = exits[i];
+        exits[i] = 0;
+        if (f)
+            f();
+    }
+}
 
 #pragma aux (bcproc) rt_init "*"
 void __far rt_init(char *lo, char *hi)
@@ -34,10 +60,7 @@ void __far rt_exit(int code)
     files_close = 0;                /* (an error there ends here) */
     if (p)
         p();
-    p = rt_atexit;
-    rt_atexit = 0;
-    if (p)
-        p();
+    rt_run_exits();
     rt_vec_off();
     rt_restore();
     dos_exit((uchar)code);
@@ -140,6 +163,8 @@ static void out_hex4(ushort v)
 #define F_LOCALS 8
 #define F_GOSUB 0x0A
 #define F_HANDLER 0x0C
+#define F_EVSP 0x0E
+#define F_EVGOS 0x10
 
 extern ushort rt_frame;
 #pragma aux rt_frame "*"
@@ -197,6 +222,8 @@ static int stmt_at(ushort cs, ushort k, ushort *stmt, ushort *next,
 
 static ushort stmt_sp(ushort f, ushort gos)
 {
+    if (FW(f, F_EVSP))              /* in an event handler (evrun.asm) */
+        return FW(f, F_EVSP) - 2 * (gos - FW(f, F_EVGOS));
     return f - 0x12 - FW(f, F_LOCALS) - 2 * gos;
 }
 

@@ -1,0 +1,17 @@
+DEFINT A-Z
+ON ERROR GOTO H
+ON TIMER(1) GOSUB T
+TIMER ON
+s! = TIMER: SLEEP 3: d! = TIMER - s!: PRINT "sleep"; d! < 1.5; t
+TIMER STOP: s! = TIMER: DO: LOOP UNTIL TIMER - s! > 1.3
+PRINT "stop"; t
+TIMER ON: PRINT "on"; t
+TIMER OFF: s! = TIMER: DO: LOOP UNTIL TIMER - s! > 1.3
+PRINT "off"; t
+TIMER ON: PRINT "on"; t
+ON TIMER(2) GOSUB T2: s! = TIMER: DO: LOOP UNTIL TIMER - s! > 2.4
+PRINT "two"; t; u
+END
+T: t = t + 1: RETURN
+T2: u = u + 1: RETURN
+H: PRINT "err"; ERR: RESUME NEXT

@@ -9,6 +9,8 @@ extern ushort b_seg;
 extern ushort rt_top, rt_frame;
 #pragma aux rt_top "*"
 #pragma aux rt_frame "*"
+extern ushort ev_level;             /* crt0.asm */
+#pragma aux ev_level "*"
 extern ushort sa_first[2], sa_last;     /* the BC_SA list (crt0.asm) */
 #pragma aux sa_first "sa_begin"
 #pragma aux sa_last "sa_end"
@@ -76,7 +78,7 @@ void __far sys_clear(ushort size, int given)
 {
     ushort *sa;
     ushort lo = 0xFFFF, hi = 0;
-    if (((ushort *)rt_frame)[-1])
+    if (((ushort *)rt_frame)[-1] || ev_level)
         rt_error(E_FUNC);           /* in a procedure */
     stop_all();
     for (sa = sa_first; sa < &sa_last; sa += 2) {
@@ -127,8 +129,7 @@ int __far sys_stack(long size)
 void __far sys_restart(void)
 {
     stop_all();
-    if (rt_atexit)
-        rt_atexit();
+    rt_run_exits();
     rt_vec_off();
     rt_restore();
 }

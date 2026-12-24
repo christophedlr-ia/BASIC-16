@@ -154,7 +154,8 @@ void __far rt_vec_on(void);         /* INT 23h, 24h */
 void __far rt_vec_off(void);
 #pragma aux rt_vec_on "*" modify [ax dx]
 #pragma aux rt_vec_off "*" modify [ax dx]
-extern void (*rt_atexit)(void);     /* events, sound: undone at exit */
+void rt_on_exit(void (*f)(void));   /* events, sound: undone at exit */
+void rt_run_exits(void);
 /* dos_call: INT 21h with r's registers, DS and ES = DGROUP unless set;
    returns 0 or the DOS error */
 int dos_call(Regs *r);
