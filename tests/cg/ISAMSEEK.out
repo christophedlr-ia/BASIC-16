@@ -1,0 +1,14 @@
+i: 2  2 err 13  2 err 13  2 err 13  2 err 13  2  2  2 err 13  2 err 13  2 err
+ 13  2 err 13  2 err 6  2 err 13  2 err 13  2 err 2  2 
+l: 2  2 err 13  2 err 13  2 err 13  2 err 13  2  2  2 err 13  2 err 13  2 err
+ 13  2 err 13  2  eoferr 13  eoferr 13  eoferr 2  eof
+d: eof eof 2  2 err 13  2 err 13  2  eof eof 2  2 err 13  2 err 13  2 err 6  2 
+ eof 2 err 2  2 
+c: eof eoferr 13  eoferr 13  eof 2 err 13  2  eof eoferr 13  eoferr 13  eof 2 
+err 13  2 err 6  2 err 13  2 err 13  2 err 2  2 
+s: eof eoferr 13  eoferr 13  eoferr 13  eof 2  eof eoferr 13  eoferr 13  eoferr
+ 13  eof 2 err 6  2 err 13  2 err 13  2 err 2  2 
+m: 2  2  3  2  2  2 
+ 4  eof 4 
+-1 -1  1 -1  1 -1  1 -1  1 -1  1 -1  1  1  1 -1  1  1  1  1  1 -1 -1 -1  1 -1 
+ 1  1  1  1  1  1  1  1  1 -1  1 -1  1 -1  1 -1  1  1  1 -1 -1 -1 -1  1 -1 -1 

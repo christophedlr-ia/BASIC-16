@@ -54,8 +54,7 @@ static int is_open(const char *path)
     File *f;
     full_name(path, h);
     for (f = files; f; f = f->next)
-        if (f->kind == K_DISK && f->mode != M_ISAM && f->name == h[0] &&
-            f->name2 == h[1])
+        if (f->kind == K_DISK && f->name == h[0] && f->name2 == h[1])
             return 1;
     return 0;
 }

@@ -1,0 +1,20 @@
+1:err 85  60 err 52  60 I1[ 10nA 20nB 30nC 40nD 50nE 60nF ]
+2:err 5 
+3:err 5 
+4:err 5 
+5:err 5 6:err 5 
+7: 1  2  3 I1[ 1nF 2nF 3nF 10nA 20nB 30nC 40nD 50nE 60nF ]
+8:I1[ 1nF 2nF 10nA 20nB 30nC 40nD 50nE 60nF ]
+9:I1[ 1nF 10nA 20nB 30nC 40nD 50nE 60nF ]
+10:I1[ 10nA 20nB 30nC 40nD 50nE 60nF ]
+11:err 5 I1[ 10nA 20nB 30nC 40nD 50nE 60nF ]
+12:err 5 err 5  1  2 I1[ 10nA 20nB 30nC 40nD 50nE 60nF ]
+13:I1[ 10nA 20nB 40chg 50nE 60nF ]
+-1  0 err 85  60 I1[ 10nA 20nB 30nC 40nD 50nE 60nF ]
+14:
+15:err 82 
+16:err 5 I1[ 5nF 10nA 20nB 30nC 40nD 50nE 60nF ]
+err 5 17:I1[ 5nF 10nA 20nB 30nC 40nD 50nE 60nF ]
+18:err 5 err 5 I1[ 5nF 7nF 10nA 20nB 30nC 40nD 50nE 60nF ]
+19:err 5 I1[ 5nF 7nF 10nA 20nB 30nC 40nD 50nE 60nF ]
+23:err 85 err 85  10 I1[ 5nF 7nF 10nA 20nB 30nC 40nD 50nE 60nF ]

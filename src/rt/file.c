@@ -238,7 +238,7 @@ void file_free(File *f)
     near_free(f);
 }
 
-static void dos_close(ushort h)
+void dos_close(ushort h)
 {
     Regs r;
     r.ax = 0x3E00;
@@ -318,7 +318,7 @@ File *file_new(int num, ushort bufsize)
 }
 
 /* opens or creates; returns the DOS error, else *h */
-static int dos_open(const char *path, uchar how, ushort *h)
+int dos_open(const char *path, uchar how, ushort *h)
 {
     Regs r;
     int e;
@@ -329,7 +329,7 @@ static int dos_open(const char *path, uchar how, ushort *h)
     return e;
 }
 
-static int dos_create(const char *path, ushort *h)
+int dos_create(const char *path, ushort *h)
 {
     Regs r;
     int e;
@@ -441,7 +441,7 @@ static void open_file(char *path, int num, int reclen, ushort mode,
     full_name(path, hash);
     for (o = files; o; o = o->next)
         if (o->kind == K_DISK && o->name == hash[0] && o->name2 == hash[1] &&
-            ((mode | o->mode) & (M_OUTPUT | M_APPEND)))
+            ((mode | o->mode) & (M_OUTPUT | M_APPEND | M_ISAM)))
             rt_error(55);
     if (reclen == -1)
         reclen = mode == M_RANDOM ? 128 : 512;
@@ -797,7 +797,7 @@ long __far B_FSEK(int num)
 {
     File *f = file_get(num);
     if (f->mode == M_ISAM)
-        rt_error(54);
+        return 0;
     if (f->mode & (M_RANDOM | M_BINARY))
         return f->pos + 1;
     return seq_pos(f) + 1;
@@ -819,7 +819,7 @@ void __far B_SSEK(int num, long p)
 {
     File *f = file_get(num);
     if (f->mode == M_ISAM)
-        rt_error(54);
+        return;
     if (p < 1)
         rt_error(63);               /* Bad record number */
     --p;
@@ -855,6 +855,8 @@ void __far B_LOCK(int num, long a, long b, ushort flags)
     long at = 0, len = 0x3FFFFFFFL;
     Regs r;
     int e;
+    if (f->mode == M_ISAM)
+        rt_error(E_FUNC);
     if ((flags & 2) && (f->mode & (M_RANDOM | M_BINARY))) {
         if (a < 1 || b < a)
             rt_error(63);

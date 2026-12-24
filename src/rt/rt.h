@@ -16,6 +16,7 @@
 
 typedef unsigned char uchar;
 typedef unsigned short ushort;
+typedef unsigned long ulong;
 
 /* A string descriptor: length, then the near address of the characters */
 typedef struct SD {

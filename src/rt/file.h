@@ -63,6 +63,9 @@ void raw_write(ushort h, const void __far *p, ushort n);
 long raw_seek(ushort h, long pos, uchar whence);
 void full_name(const char *path, ushort *hash);
 void file_free(File *f);
+int dos_open(const char *path, uchar how, ushort *h);
+int dos_create(const char *path, ushort *h);
+void dos_close(ushort h);
 
 /* ISAM tables are files too (isam.c sets these) */
 extern int (*isam_info)(File *f, int what); /* 0 EOF, 1 close */

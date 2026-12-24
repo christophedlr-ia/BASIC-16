@@ -1,0 +1,38 @@
+1:[ 5bb 3AB 8a 1Bb 9 3a b -4zz 6a-b ]
+2:.
+I1[ -4zz 1Bb 3AB 3a b 5bb 6a-b 8a 9 ]
+3:I2[ 9 8a 3a b 6a-b 3AB 5bb 1Bb -4zz ]
+4:err 86 
+5:err 10 
+6:err 84 
+7:err 81 
+8:err 81 
+9:I5[ 9 8a 3a b 6a-b 3AB 1Bb 5bb -4zz ]
+10:I6[ -4zz 1Bb 3a b 3AB 5bb 6a-b 8a 9 ]
+11:
+12:err 83 I6
+13:-4 zz    
+-4 zz    
+14:.
+ 5 bb    [ 5bb 3AB 8a 1Bb 9 3a b -4zz 6a-b ]
+15:err 83 
+16: 5 bb    
+ 1 Bb    
+17:-4 zz     3 AB     8 a     
+18:-1  0 
+19:err 2 -1  0 
+20:-1  0 err 85  8 a     
+ 3 a b   
+ 3 a b   
+21: 3 AB    -1 err 13 -1 err 13 -1 err 13 -1 err 13 -1 err 6 -1 
+err 13 err 85  3 
+22:err 87  0  0 
+23:-1  0  0  0  9 
+-1  0  0 -1 -4 
+24:err 85 err 85 err 85 
+25: 2  9 
+26:err 85  9 -1  0 -1  0 err 85  5 
+27: 0  0  1  2 
+28: 2 I6[ 1Bb 2a 3a b 3AB 4new 5bb ]
+29:. 6 [ 5bb 3AB 2a 1Bb 3a b 4new ]
+I6[ 1Bb 2a 3a b 3AB 4new 5bb ]

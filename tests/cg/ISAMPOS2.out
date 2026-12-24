@@ -1,0 +1,12 @@
+1:I1[ 1B 1D 1F 2A 2C 2E ]
+C     I1[ 1B 1C 1D 1F 2A 2E ]
+2: 1 D     I1[ 1B 1D 1F 2A 2A 2E ]
+3: 0  0  1 F     I1[ 1D 1F 2A 2A 2E ]
+4: 0 -1  1 F     I1[ 1F 2A 2A 2E ]
+5: 0  0 -1  0 
+6: 0  8  1 F     I1[ 1F 2A 2A 2E 7x 8x ]
+7: 7 x      0  8 x     I1[ 1F 2A 2A 2E 7x 8x ]
+8:-1 err 85  8 x     
+9: 70  0  0  8 
+10:I1[ 1F 2A 2A 2E 7x 8x ]
+xI1[ 1F 2A 2A 2E 7x 8x ]

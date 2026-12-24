@@ -5029,7 +5029,8 @@ void CodeGen::openStmt(Stmt *s)
  * for each OPEN FOR ISAM): the number of elements (a word), then for each
  * one its code, a word for STRING * n (n) and a nested TYPE (its size),
  * and its name in upper case with a NUL; padded to an even size. Codes:
- * INTEGER 3, LONG 4, DOUBLE 5, CURRENCY 7, STRING * n 0Ch, TYPE 0Dh
+ * INTEGER 3, LONG 4, DOUBLE 5, CURRENCY 7, STRING * n 0Ch, TYPE 0Dh, and
+ * 8 and 9 for the last two when they are longer than 255
  * (Sema rejects SINGLE, as BC).
  */
 unsigned CodeGen::isamDesc(const Symbol *r)
@@ -5047,10 +5048,14 @@ unsigned CodeGen::isamDesc(const Symbol *r)
         case TB_LONG:     b[0] = 4; break;
         case TB_DOUBLE:   b[0] = 5; break;
         case TB_CURRENCY: b[0] = 7; break;
-        case TB_FIXSTR:   b[0] = 0x0C; extra = e->type.arg; n = 2; break;
+        case TB_FIXSTR:
+            extra = e->type.arg;
+            b[0] = extra > 255 ? 8 : 0x0C;
+            n = 2;
+            break;
         case TB_RECORD:
-            b[0] = 0x0D;
             extra = sema_.typeSize(e->type);
+            b[0] = extra > 255 ? 9 : 0x0D;
             n = 2;
             break;
         default:
