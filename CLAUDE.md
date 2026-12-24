@@ -14,6 +14,10 @@ Scope, in delivery order (work phase by phase; do not jump ahead):
 1. **QBX baseline**: core syntax and QBX built-in statements/functions, compatible with QBX's `.BI` include files and its `.LIB` / `.QLB` libraries.
 2. **VB6/VB7 extensions**: classes (top priority), `Try`/`Catch`/`Finally`, `As <type>` on function return values, user-defined types (`TYPE`) as function return values and parameters.
 
+Long-term goal (after the above): an **IDE** like QBX's, but more complete, that runs and debugs the program directly, hence an **interpreter** too. Do not start it yet, but keep it possible:
+- the lexer, parser, Sema and symbol tables know nothing about x86 or OMF: the interpreter's code generator will be another `StmtSink`. A language rule (type, conversion, error) belongs in Sema, not in `codegen.*`;
+- the interpreter calls the same runtime (`src/rt`), so a program behaves the same in the IDE and as an `.EXE`. New runtime code must undo at exit whatever it hooks or allocates (`rt_on_exit`), so that a program can later be run several times from one process.
+
 ## Hard constraints
 
 - **Language/toolchain**: C++ compiled with **Open Watcom** (installed in `/opt/owatcom`, `WATCOM=/opt/owatcom`; tools in `binl64`: `wpp` = 16-bit C++, `wpp386`/`owcc` = 32-bit/host, `wlink`, `wlib`; 16-bit libs in `lib286/`).
