@@ -8,8 +8,9 @@ if [ -z "${B16_SHARD:-}" ]; then
     shard_tmp=$(mktemp -d "${TMPDIR:-/tmp}/b16shard.XXXXXX")
     k=0
     while [ $k -lt "$shard_n" ]; do
-        ( B16_SHARD=$k/$shard_n "$0" "$@" > "$shard_tmp/$k" 2>&1
-          echo $? > "$shard_tmp/$k.rc" ) &
+        ( rc=0
+          B16_SHARD=$k/$shard_n "$0" "$@" > "$shard_tmp/$k" 2>&1 || rc=$?
+          echo $rc > "$shard_tmp/$k.rc" ) &
         k=$((k + 1))
     done
     wait

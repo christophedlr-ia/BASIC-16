@@ -44,6 +44,13 @@ void con_init(void)
     con.bot = con.rows - 2;
 }
 
+/* PRINT starts at the first column (a file keeps its own column) */
+void con_col0(void)
+{
+    if (con_out())
+        scr_dev.col = 0;
+}
+
 void con_reset(void)
 {
     con.init = 0;
@@ -52,7 +59,7 @@ void con_reset(void)
     con.view = 0;
     con.wrapped = 0;
     scr_dev.width = con.cols;
-    scr_dev.col = 0;
+    con_col0();
 }
 
 void con_getpos(void)
@@ -205,7 +212,7 @@ void __far B_SCLS(int n)
         con_clear(con.top, con.bot);
     }
     con_setpos(con.top, 0);
-    scr_dev.col = 0;
+    con_col0();
 }
 
 void (*snd_wait)(void);             /* sound.c: until nothing plays */
@@ -274,7 +281,7 @@ void __far scr_args(ushort *args, int which)
         if (v[1] < 1 || v[1] > con.cols)
             rt_error(E_FUNC);
     } else {
-        v[1] = con_out() ? con_col + 1 : scr_dev.col + 1;
+        v[1] = con_col + 1;
     }
     if ((given[2] && (v[2] < 0 || v[2] > 1)) ||
         (given[3] && (v[3] < 0 || v[3] > 31)) ||
@@ -284,7 +291,8 @@ void __far scr_args(ushort *args, int which)
         if (v[1] > con.cols)
             v[1] = con.cols;
         con_setpos((uchar)(v[0] - 1), (uchar)(v[1] - 1));
-        scr_dev.col = v[1] - 1;
+        if (con_out())
+            scr_dev.col = v[1] - 1;
     }
     if (given[2])
         con.cursor = (uchar)v[2];
@@ -326,12 +334,13 @@ int __far B_CSRL(void)
     return con_row + 1;
 }
 
-/* POS(n): the column */
+/* POS(n): the column of the cursor (also when PRINT writes to a file) */
 #pragma aux (bcproc) B_FPOS "B$FPOS"
 int __far B_FPOS(int n)
 {
     (void)n;
-    return scr_dev.col + 1;
+    con_getpos();
+    return con_col + 1;
 }
 
 /* SCREEN(row, col, z): the character, or its attribute */

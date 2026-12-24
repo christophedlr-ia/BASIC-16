@@ -2008,7 +2008,10 @@ void CodeGen::value(Expr *e, int want)
             return;
         }
     } else if (want != K_STR && intConst(e, n)) {
-        loadImm(fistp16(n, want), want);
+        /* (a LONG used as an address keeps its low word) */
+        if (sema_.constant(e, v) && isFloat(kindOf(e->type)))
+            n = fistp16(n, want);
+        loadImm(n, want);
         return;
     }
     if (want == K_STR && sema_.constant(e, v) && v.type == TB_STRING) {

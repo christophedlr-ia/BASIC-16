@@ -30,6 +30,12 @@ _DATA SEGMENT WORD PUBLIC 'DATA'
 PUBLIC sa_begin, sa_end, stack_begin
 PUBLIC B$DEVUSED                    ; (QBX's drivers: nothing to pull here)
 B$DEVUSED EQU 0
+PUBLIC B$CGAUSED, B$HRCUSED, B$EGAUSED, B$VGAUSED, B$GRPUSED
+B$CGAUSED EQU 0
+B$HRCUSED EQU 0
+B$EGAUSED EQU 0
+B$VGAUSED EQU 0
+B$GRPUSED EQU 0
 PUBLIC $AC, $DAC, b$seg, b$EVTFLG, B$mpsbps
 $AC      DW 4 DUP (0)
 $DAC     DW 4 DUP (0)

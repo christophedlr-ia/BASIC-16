@@ -1,0 +1,15 @@
+DEFINT A-Z
+DECLARE SUB D (x1, y1, x2, y2)
+ON ERROR GOTO H
+PRINT "1:"; : SCREEN 13, , 0, 0: PRINT "ok"
+PRINT "2:"; : SCREEN 7, , 1, 0: PSET (1, 1), 3: PRINT POINT(1, 1): SCREEN , , 0, 0: PRINT POINT(1, 1): PCOPY 1, 0: PRINT POINT(1, 1): SCREEN 7: PRINT POINT(1, 1)
+PRINT "3:"; : SCREEN 9, , 2
+PRINT "4:"; : SCREEN 9, , , 2
+PRINT "5:"; : SCREEN 9, 5: PRINT "ok"
+PRINT "6:"; : SCREEN , , 1: PRINT "ok": SCREEN , , 0
+END
+H: PRINT "err"; ERR: RESUME NEXT
+SUB D (x1, y1, x2, y2)
+FOR y = y1 TO y2: a$ = "": FOR x = x1 TO x2: c = POINT(x, y): IF c = 0 THEN a$ = a$ + "." ELSE IF c < 0 THEN a$ = a$ + "?" ELSE a$ = a$ + MID$("123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", ((c - 1) AND 31) + 1, 1)
+NEXT: PRINT RTRIM$(a$): NEXT: PRINT "--"; POINT(0); POINT(1)
+END SUB

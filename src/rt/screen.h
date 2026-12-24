@@ -21,12 +21,15 @@ typedef struct Con {
 } Con;
 extern Con con;
 extern void (*gfx_cls)(int n);      /* CLS in graphics modes */
+extern void (*gfx_color)(int n, const int *given, const int *v);
+extern int (*gfx_width)(int cols, int rows);
 
 void con_init(void);
 void con_getpos(void);              /* the cursor into con_row, con_col */
 extern uchar con_row, con_col;
 void con_setpos(uchar row, uchar col);
 void con_clear(uchar top, uchar bot);
+void con_col0(void);
 void con_reset(void);               /* after a mode change */
 int con_key(int wait);              /* -1: none; 256 + scan: extended */
 void key_line(void);                /* draws the soft keys */
