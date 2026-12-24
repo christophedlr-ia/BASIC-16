@@ -51,13 +51,18 @@ fi
     isam=0
     grep -qi 'FOR *ISAM' "$src" && isam=1
     [ $isam = 1 ] && printf 'PROISAMD > NUL\r\n'
-    printf '%s%s > OUT.TXT\r\n' "$name" "$redir"
+    if [ -f "${src%.*}.con" ]; then
+        # on the console: the program writes its results to the file RES
+        printf '%s%s\r\nREN RES OUT.TXT\r\n' "$name" "$redir"
+    else
+        printf '%s%s > OUT.TXT\r\n' "$name" "$redir"
+    fi
     [ $isam = 1 ] && printf 'PROISAMD /D > NUL\r\n'
     printf ':END\r\n'
     printf 'EXIT\r\n'
 } > "$work/RUN.BAT"
 
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 120 \
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout "${B16_TIMEOUT:-120}" \
     dosbox -conf "$root/tests/dos/dosbox.conf" \
     -c "mount c \"$work\"" -c "mount d \"$qbx\"" -c "c:" -c "RUN.BAT" \
     > "$work/dosbox.log" 2>&1

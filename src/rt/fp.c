@@ -32,6 +32,13 @@ void __far fp_cy_double(const void *cy, void *d);
 int __far fp_double_cy(const void *d, void *cy);
 #pragma aux fp_double_cy "*" parm [si] [di] value [ax] modify [ax bx cx dx]
 
+long __far fp_long(const void *d);  /* rounded; out of range 80000000h */
+#pragma aux fp_long "*" parm [si] value [dx ax]
+void __far fp_single(const void *d, void *s);
+#pragma aux fp_single "*" parm [si] [di]
+void __far fp_double(const void *s, void *d);
+#pragma aux fp_double "*" parm [si] [di]
+
 #define FP_ZERO ((int)0x8000)
 
 /* ------------------------------------------------------------------ */
@@ -230,7 +237,7 @@ static Num num;
 
 static int is_blank(char c)
 {
-    return c == ' ' || c == '\t';
+    return c == ' ' || c == '\t' || c == '\n';
 }
 
 /*
@@ -448,29 +455,112 @@ int num_parse(const char *p, ushort n, int type, void *out)
     return num_float(&num, type == 4 ? 4 : 8, out);
 }
 
+/*
+ * INPUT #: the characters of an item, read as VAL does (what does not fit
+ * is ignored), into a variable of the type: 2 INTEGER, 0x14 LONG, 4, 8,
+ * 0x18. An INTEGER out of range is an Overflow; a LONG or a SINGLE is not.
+ */
+int num_loose(const char *p, ushort n, int type, void *out)
+{
+    Q8 d;
+    long v;
+    int err = scan_num(p, n, 0, &num);
+    if (err)
+        return err;
+    if (type == 0x18)
+        return num_cy(&num, (ushort *)out);
+    err = num_float(&num, 8, &d);
+    if (err)
+        return err;
+    if (type == 8) {
+        *(Q8 *)out = d;
+    } else if (type == 4) {
+        fp_single(&d, out);
+    } else {
+        v = fp_long(&d);
+        if (type == 2 && (v < -32768L || v > 32767L))
+            return E_OVERFLOW;
+        if (type == 2)
+            *(int *)out = (int)v;
+        else
+            *(long *)out = v;
+    }
+    return 0;
+}
+
+/*
+ * PRINT USING: the decimal digits of a value: 0.d1d2...dnd x 10^ie; nd is
+ * 0 for 0. A SINGLE or a DOUBLE has 16 digits, as in QBX. d has room for
+ * 20 characters. Returns 'E' or 'D' (the exponent letter).
+ */
+int num_digits(int kind, const void *v, char *d, int *nd, int *ie, int *neg)
+{
+    int i, k, e;
+    if (kind == 4 || kind == 8) {
+        Q8 q;
+        if (kind == 4)
+            fp_double(v, &q);
+        else
+            q = *(const Q8 *)v;
+        *neg = (q.w[3] & 0x8000) != 0;
+        if ((q.w[3] & 0x7FF0) == 0x7FF0) {
+            d[0] = '1';             /* 1.#INF */
+            *nd = *ie = 1;
+        } else {
+            e = fp_digits(&q, 8, 16, d);
+            *nd = e == FP_ZERO ? 0 : 16;
+            *ie = e == FP_ZERO ? 0 : e + 1;
+        }
+        return kind == 4 ? 'E' : 'D';
+    }
+    {
+        ushort q[4];
+        char tmp[20];
+        if (kind == 0x18) {
+            for (i = 0; i < 4; ++i)
+                q[i] = ((const ushort *)v)[i];
+        } else {
+            q[0] = ((const ushort *)v)[0];
+            q[1] = ((const ushort *)v)[1];
+            q[2] = q[3] = (q[1] & 0x8000) ? 0xFFFF : 0;
+        }
+        *neg = (q[3] & 0x8000) != 0;
+        if (*neg)
+            q_neg(q);
+        k = 0;
+        while (!q_is_zero(q))
+            tmp[k++] = (char)('0' + q_div10(q));
+        for (i = 0; i < k; ++i)
+            d[i] = tmp[k - 1 - i];
+        *nd = k;
+        *ie = kind == 0x18 && k ? k - 4 : k;
+    }
+    return 'E';
+}
+
 /* ------------------------------------------------------------------ */
 /* PRINT and STR$ */
 
 static char nbuf[40];
 
 #pragma aux (bcproc) B_PSR4 "B$PSR4"
-void __far B_PSR4(unsigned long v) { print_num(nbuf, fmt_float(nbuf, 4, &v), ';'); }
+void __far B_PSR4(unsigned long v) { num_item(4, &v, ';'); }
 #pragma aux (bcproc) B_PCR4 "B$PCR4"
-void __far B_PCR4(unsigned long v) { print_num(nbuf, fmt_float(nbuf, 4, &v), ','); }
+void __far B_PCR4(unsigned long v) { num_item(4, &v, ','); }
 #pragma aux (bcproc) B_PER4 "B$PER4"
-void __far B_PER4(unsigned long v) { print_num(nbuf, fmt_float(nbuf, 4, &v), 'E'); }
+void __far B_PER4(unsigned long v) { num_item(4, &v, 'E'); }
 #pragma aux (bcproc) B_PSR8 "B$PSR8"
-void __far B_PSR8(Q8 v) { print_num(nbuf, fmt_float(nbuf, 8, &v), ';'); }
+void __far B_PSR8(Q8 v) { num_item(8, &v, ';'); }
 #pragma aux (bcproc) B_PCR8 "B$PCR8"
-void __far B_PCR8(Q8 v) { print_num(nbuf, fmt_float(nbuf, 8, &v), ','); }
+void __far B_PCR8(Q8 v) { num_item(8, &v, ','); }
 #pragma aux (bcproc) B_PER8 "B$PER8"
-void __far B_PER8(Q8 v) { print_num(nbuf, fmt_float(nbuf, 8, &v), 'E'); }
+void __far B_PER8(Q8 v) { num_item(8, &v, 'E'); }
 #pragma aux (bcproc) B_PSCY "B$PSCY"
-void __far B_PSCY(Q8 v) { print_num(nbuf, fmt_cy(nbuf, v.w), ';'); }
+void __far B_PSCY(Q8 v) { num_item(24, &v, ';'); }
 #pragma aux (bcproc) B_PCCY "B$PCCY"
-void __far B_PCCY(Q8 v) { print_num(nbuf, fmt_cy(nbuf, v.w), ','); }
+void __far B_PCCY(Q8 v) { num_item(24, &v, ','); }
 #pragma aux (bcproc) B_PECY "B$PECY"
-void __far B_PECY(Q8 v) { print_num(nbuf, fmt_cy(nbuf, v.w), 'E'); }
+void __far B_PECY(Q8 v) { num_item(24, &v, 'E'); }
 
 #pragma aux (bcproc) B_STR4 "B$STR4"
 SD *__far B_STR4(unsigned long v) { return str_make(nbuf, fmt_float(nbuf, 4, &v)); }

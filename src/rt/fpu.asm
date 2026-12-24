@@ -458,6 +458,31 @@ fm_chk:
 fp_make ENDP
 
 ; void fp_cy_double(const void *cy [si], double *out [di]): out = cy
+PUBLIC fp_long, fp_single, fp_double
+; DX:AX = the DOUBLE at SI, rounded
+fp_long PROC FAR
+    fld  qword ptr [si]
+    fistp dword ptr f_bcd
+    fwait
+    mov  ax, word ptr f_bcd
+    mov  dx, word ptr f_bcd+2
+    ret
+fp_long ENDP
+; the DOUBLE at SI as a SINGLE at DI
+fp_single PROC FAR
+    fld  qword ptr [si]
+    fstp dword ptr [di]
+    fwait
+    ret
+fp_single ENDP
+; the SINGLE at SI as a DOUBLE at DI
+fp_double PROC FAR
+    fld  dword ptr [si]
+    fstp qword ptr [di]
+    fwait
+    ret
+fp_double ENDP
+
 PUBLIC fp_cy_double
 fp_cy_double PROC FAR
     fild qword ptr [si]

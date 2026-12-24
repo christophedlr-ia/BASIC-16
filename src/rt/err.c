@@ -6,10 +6,23 @@
 void __far rt_restore(void);
 #pragma aux rt_restore "*" modify [ax dx]
 
+extern ushort b_seg;                /* DEF SEG */
+#pragma aux b_seg "b$seg"
+
+void (*files_close)(void);
+void (*rt_atexit)(void);
+void (*ev_leave)(void);             /* event.c: an error leaves a handler */
+
 #pragma aux (bcproc) rt_init "*"
 void __far rt_init(char *lo, char *hi)
 {
     str_init(lo, hi);
+    b_seg = rt_ds;
+    out_dev = &scr_dev;
+    out_hook = 0;
+    out_end = 0;
+    scr_dev.col = 0;
+    rt_vec_on();
 }
 
 static void dos_exit(uchar code);
@@ -17,6 +30,15 @@ static void dos_exit(uchar code);
 
 void __far rt_exit(int code)
 {
+    void (*p)(void) = files_close;
+    files_close = 0;                /* (an error there ends here) */
+    if (p)
+        p();
+    p = rt_atexit;
+    rt_atexit = 0;
+    if (p)
+        p();
+    rt_vec_off();
     rt_restore();
     dos_exit((uchar)code);
 }
@@ -42,6 +64,7 @@ static const char CODESEG messages[] =
     "\030Device timeout\0"
     "\031Device fault\0"
     "\033Out of paper\0"
+    "\034Out of stack space\0"
     "\050Variable required\0"
     "\062FIELD overflow\0"
     "\063Internal error\0"
@@ -195,6 +218,17 @@ static int handler_of(ushort cs)
 
 static void fatal(int code, ushort cs, ushort ip, int fault);
 
+/* CLEAR: no handlers, no error */
+void err_reset(void)
+{
+    int i;
+    for (i = 0; i < NHANDLER; ++i)
+        handlers[i].cs = handlers[i].ip = 0;
+    in_handler = 0;
+    err_num = 0;
+    err_line = 0;
+}
+
 /*
  * An error at cs:ip (k: the code offset to look up). The handler is the
  * local handler of the innermost procedure that has one (the error is
@@ -270,6 +304,8 @@ void __far rt_error(int code)
     extern ushort rt_errcs;
     int fault = rt_errcs != 0;
 #pragma aux rt_errcs "*"
+    input_end();
+    out_screen();
     trap(code, cs, fault ? ip + 1 : ip);
     fatal(code, cs, ip, fault);
 }
@@ -291,7 +327,9 @@ static void fatal(int code, ushort cs, ushort ip, int fault)
             ;
     }
     out_newline();
-    if (text)
+    if (!code)
+        out_text("\nSTOP");
+    else if (text)
         while (*text)
             out_char(*text++);
     else
@@ -317,7 +355,23 @@ static void fatal(int code, ushort cs, ushort ip, int fault)
     out_char(':');
     out_hex4(ip);
     out_newline();
-    rt_exit(255);
+    rt_exit(code ? 255 : 0);
+}
+
+#pragma aux (bcproc) B_STOP "B$STOP"
+void __far B_STOP(void)
+{
+    unsigned long at = rt_caller_at();
+    fatal(0, (ushort)at, (ushort)(at >> 16), 0);
+}
+
+/* ERR = n */
+#pragma aux (bcproc) B_ERRS "B$ERRS"
+void __far B_ERRS(ushort n)
+{
+    if (n > 255)
+        rt_error(E_FUNC);
+    err_num = n;
 }
 
 /* ON ERROR GOTO label (far address), 0 (FFFFh), RESUME NEXT (FFFEh) */

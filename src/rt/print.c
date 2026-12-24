@@ -9,11 +9,23 @@
  */
 #include "rt.h"
 
-#define WIDTH 80
 #define ZONE  14
 
-ushort out_col;
 static int con_state = -1;
+
+static void scr_write(Dev *d, const char *p, ushort n)
+{
+    (void)d;
+    if (con_out())
+        con_write(p, n);
+    else
+        dos_write(1, p, n);
+}
+
+Dev scr_dev = { scr_write, 0, 80 };
+Dev *out_dev = &scr_dev;
+void (*out_hook)(int kind, void *v, char sep);
+void (*out_end)(void);
 
 static ushort ioctl_info(ushort h);
 #pragma aux ioctl_info = "mov ax,4400h" "int 21h" "sbb ax,ax" "not ax" \
@@ -28,28 +40,46 @@ int con_out(void)
     return con_state;
 }
 
+/* the end of a statement: back to the screen */
+void out_screen(void)
+{
+    if (out_end)
+        out_end();
+    out_dev = &scr_dev;
+    out_hook = 0;
+    out_end = 0;
+}
+
 void out_bytes(const char *p, ushort n)
 {
+    Dev *d = out_dev;
     ushort i, start = 0;
+    if (d == &scr_dev && con_out()) {
+        con_write(p, n);            /* keeps the column itself */
+        return;
+    }
     for (i = 0; i < n; ++i) {
         char c = p[i];
-        if (c == '\r') {
+        if (c == '\r' && d != &scr_dev) {
+            d->col = 0;             /* (written as it is to a file) */
+        } else if (c == '\r') {
             if (i > start)
-                dos_write(1, p + start, i - start);
-            dos_write(1, "\r\n", 2);
+                d->write(d, p + start, i - start);
+            d->write(d, "\r\n", 2);
             start = i + 1;
-            out_col = 0;
+            d->col = 0;
         } else if (c == '\n') {
-            out_col = 0;
+            if (d == &scr_dev)
+                d->col = 0;
         } else if (c == '\b') {
-            if (out_col)
-                --out_col;
+            if (d->col)
+                --d->col;
         } else {
-            ++out_col;
+            d->col = (d->col + 1) & 0xFF;   /* a byte, as in QBX */
         }
     }
     if (n > start)
-        dos_write(1, p + start, n - start);
+        d->write(d, p + start, n - start);
 }
 
 void out_char(char c)
@@ -59,11 +89,12 @@ void out_char(char c)
 
 void out_newline(void)
 {
-    dos_write(1, "\r\n", 2);
-    out_col = 0;
+    out_dev->write(out_dev, "\r\n", 2);
+    if (out_dev != &scr_dev || !con_out())
+        out_dev->col = 0;
 }
 
-static void spaces(ushort n)
+void out_spaces(ushort n)
 {
     static const char sp[16] = "                ";
     while (n > 16) {
@@ -76,17 +107,20 @@ static void spaces(ushort n)
 /* an item of n characters, then the separator: ';', ',' or 'E' (end) */
 static void item(const char *p, ushort n, char sep)
 {
-    if (out_col && out_col + n > WIDTH)
+    Dev *d = out_dev;
+    int limit = d->width != 255;
+    if (limit && d->col && d->col + n > d->width)
         out_newline();
     out_bytes(p, n);
     if (sep == ',') {
-        ushort next = (out_col / ZONE + 1) * ZONE;
-        if (next + ZONE > WIDTH)
+        ushort next = (d->col / ZONE + 1) * ZONE;
+        if (limit && next + ZONE > d->width)
             out_newline();
         else
-            spaces(next - out_col);
+            out_spaces(next - d->col);
     } else if (sep == 'E') {
         out_newline();
+        out_screen();
     }
 }
 
@@ -115,14 +149,37 @@ void print_num(char *buf, int n, char sep)
     item(buf, n, sep);
 }
 
+/* a number of any kind (2: a long) */
+void num_item(int kind, void *v, char sep)
+{
+    char buf[40];
+    int n;
+    if (out_hook) {
+        out_hook(kind, v, sep);
+        return;
+    }
+    n = kind == 2 ? fmt_long(buf, *(long *)v)
+      : kind == 0x18 ? fmt_cy(buf, (const ushort *)v)
+      : fmt_float(buf, kind, v);
+    print_num(buf, n, sep);
+}
+
 static void number(long v, char sep)
 {
     char buf[14];
-    print_num(buf, fmt_long(buf, v), sep);
+    if (out_hook)
+        out_hook(2, &v, sep);
+    else
+        print_num(buf, fmt_long(buf, v), sep);
 }
 
 static void string(SD *s, char sep)
 {
+    if (out_hook) {
+        out_hook(3, s, sep);
+        str_done(s);
+        return;
+    }
     item(s->p, s->len, sep);
     str_done(s);
 }
@@ -151,6 +208,7 @@ void __far B_PESD(SD *s) { string(s, 'E'); }
 void __far B_PEOS(void)
 {
     input_end();
+    out_screen();
 }
 
 /* TAB(n) */
@@ -159,10 +217,10 @@ void __far B_FTAB(int n)
 {
     if (n < 1)
         n = 1;
-    n = (n - 1) % WIDTH;
-    if (out_col > (ushort)n)
+    n = (n - 1) % out_dev->width;
+    if (out_dev->col > (ushort)n)
         out_newline();
-    spaces(n - out_col);
+    out_spaces(n - out_dev->col);
 }
 
 /* SPC(n) */
@@ -171,5 +229,5 @@ void __far B_FSPC(int n)
 {
     if (n < 0)
         n = 0;
-    spaces(n % WIDTH);
+    out_spaces(n % out_dev->width);
 }

@@ -106,7 +106,7 @@ RT_CFLAGS := -zq -w4 -we -bt=dos -mm -0 -os -s -zl -zls -of+ \
 
 rt: $(RTDIR)/B16RT.LIB
 
-$(RTDIR)/%.obj: src/rt/%.c src/rt/rt.h | $(RTDIR)
+$(RTDIR)/%.obj: src/rt/%.c $(wildcard src/rt/*.h) | $(RTDIR)
 	wcc $(RT_CFLAGS) -fo=$@ $<
 $(RTDIR)/%.obj: src/rt/%.asm | $(RTDIR)
 	wasm -q -0 -fo=$@ $<

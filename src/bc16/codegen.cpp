@@ -4961,6 +4961,38 @@ void CodeGen::pushStr(Expr *e)
 }
 
 /*
+ * As BC: a name that may be a device (a literal that starts with one, or
+ * any expression) declares an external that makes LINK take the device
+ * drivers of the QBX runtime.
+ */
+void CodeGen::deviceName(Expr *e)
+{
+    static const char devs[] = "SCRN:CONS:KYBD:PIPE:LPT?:COM?:";
+    const char *d;
+    int i;
+    while (e->kind == E_PAREN)
+        e = e->a;
+    if (e->kind == E_STRING) {
+        if (e->ival < 5)
+            return;
+        for (d = devs; *d; d += 5) {
+            for (i = 0; i < 5; ++i) {
+                char c = e->name[i];
+                if (c >= 'a' && c <= 'z')
+                    c = (char)(c - 32);
+                if (c != d[i] && !(d[i] == '?' && c >= '1' && c <= '9'))
+                    break;
+            }
+            if (i == 5)
+                break;
+        }
+        if (!*d)
+            return;
+    }
+    ext("B$DEVUSED");
+}
+
+/*
  * OPEN f$ FOR ... AS n: B$OPEN(f$, n, LEN or FFFFh, mode word);
  * OPEN m$, n, f$[, len]: B$OOPN(m$, n, f$, len or FFFFh).
  */
@@ -4970,6 +5002,7 @@ void CodeGen::openStmt(Stmt *s)
         openIsam(s);
         return;
     }
+    deviceName(s->a);
     pushStr(s->d ? s->d : s->a);
     pushInt(s->b);
     if (s->d)
@@ -5801,6 +5834,7 @@ bool CodeGen::fileStmt(Stmt *s)
             return true;
         }
         if (a1 && a1->kind != E_NONE && kindOf(a1->type) == K_STR) {
+            deviceName(a1);
             pushStr(a1);
             pushInt(a2);
             callRt("B$DWID");

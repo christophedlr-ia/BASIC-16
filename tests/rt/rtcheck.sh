@@ -12,6 +12,7 @@
 #
 #   tests/rt/rtcheck.sh [HOSTDIR [RTLIB [DOSDIR]]]
 set -eu
+. "$(dirname "$0")/../shards.sh"
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 host=$(cd "${1:-$root/build/host}" && pwd)
@@ -44,6 +45,7 @@ names=
     printf 'SET LIB=D:\\LIB\r\n'
 } > "$work/RUN.BAT"
 for name in $(sed 's/#.*//' "$root/tests/rt/LIST"); do
+    shard_skip "$name" && continue
     src=$root/tests/cg/$name.BAS
     [ -f "$src" ] || { echo "FAIL $name: no $src"; fail=1; continue; }
     names="$names $name"
@@ -77,7 +79,12 @@ for name in $(sed 's/#.*//' "$root/tests/rt/LIST"); do
         [ -n "$qbc" ] && printf '%s\r\n' "$qbc"
         printf '%s /NOLOGO /NOD %s,%s,NUL,B16RT; > %s.LNK\r\n' "$linker" "$objs" "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
-        printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
+        if [ -f "${src%.*}.con" ]; then
+            # on the console: the program writes the file RES
+            printf '%s%s\r\nREN RES %s.OUT\r\n' "$name" "$redir" "$name"
+        else
+            printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
+        fi
         printf ':N%s\r\n' "$name"
     } >> "$work/RUN.BAT"
 done

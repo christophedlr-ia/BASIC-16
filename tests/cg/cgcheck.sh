@@ -22,6 +22,7 @@
 #
 #   tests/cg/cgcheck.sh [HOSTDIR [DOSDIR]]
 set -eu
+. "$(dirname "$0")/../shards.sh"
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 host=$(cd "${1:-$root/build/host}" && pwd)
@@ -54,6 +55,7 @@ names=
 } > "$work/RUN.BAT"
 for src in "$root"/tests/cg/*.BAS; do
     name=$(basename "$src" .BAS)
+    shard_skip "$name" && continue
     names="$names $name"
     cp "$src" "$work/$name.BAS"
     redir=
@@ -96,7 +98,12 @@ for src in "$root"/tests/cg/*.BAS; do
         isam=0
         grep -qi 'FOR *ISAM' "$src" && isam=1
         [ $isam = 1 ] && printf 'PROISAMD > NUL\r\n'
-        printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
+        if [ -f "${src%.*}.con" ]; then
+            # on the console: the program writes the file RES
+            printf '%s%s\r\nREN RES %s.OUT\r\n' "$name" "$redir" "$name"
+        else
+            printf '%s%s > %s.OUT\r\n' "$name" "$redir" "$name"
+        fi
         [ $isam = 1 ] && printf 'PROISAMD /D > NUL\r\n'
         printf ':N%s\r\n' "$name"
     } >> "$work/RUN.BAT"

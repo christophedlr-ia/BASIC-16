@@ -71,6 +71,8 @@ ushort __far rt_caller(void);
 #pragma aux rt_caller "*" value [ax] modify [bx cx dx]
 ushort __far rt_caller_ip(void);
 #pragma aux rt_caller_ip "*" value [ax] modify [bx cx dx]
+extern char stack_begin;
+#pragma aux stack_begin "*"
 extern ushort rt_psp;               /* PSP segment */
 extern ushort rt_first;             /* code segment of the main module */
 #pragma aux rt_psp "*"
@@ -88,11 +90,27 @@ void *near_alloc(ushort size);      /* a fixed block in DGROUP, or 0 */
 void near_free(void *p);
 void str_owner(SD *s);              /* s's block now belongs to s */
 
-/* print.c */
+void str_append(SD *s, const char *p, ushort len); /* p: not a string */
+
+/* print.c: an output device; out_dev is the one PRINT writes to */
+typedef struct Dev {
+    void (*write)(struct Dev *d, const char *p, ushort n);
+    ushort col;                     /* 0-based column */
+    ushort width;                   /* 255: no limit (files) */
+} Dev;
+extern Dev scr_dev;
+extern Dev *out_dev;
+void out_screen(void);              /* the next PRINT goes to the screen */
+void out_spaces(ushort n);
+/* WRITE and PRINT USING take the items: kind 2 (long), 3 (SD *), 4, 8,
+   0x18; sep ';', ',' or 'E' */
+extern void (*out_hook)(int kind, void *v, char sep);
+extern void (*out_end)(void);       /* end of the statement (USING) */
+void num_item(int kind, void *v, char sep);
+
 void out_bytes(const char *p, ushort n);
 void out_char(char c);
 void out_newline(void);
-extern ushort out_col;              /* 0-based column of the screen */
 int con_out(void);                  /* standard output is the console */
 
 /* number formatting (print.c): into buf, returns the length */
@@ -104,9 +122,44 @@ int fmt_float(char *buf, int kind, const void *v);
 int fmt_cy(char *buf, const ushort *cy);
 int num_parse(const char *p, ushort n, int type, void *out);
 
+int num_loose(const char *p, ushort n, int type, void *out); /* INPUT # */
+int num_digits(int kind, const void *v, char *d, int *nd, int *ie, int *neg);
+
 /* data.c */
 void input_end(void);
+/* INPUT #: the items of a file instead of DATA (file.c) */
+extern void (*in_num)(int type, void *v);
+extern void (*in_str)(char __far *p, ushort len);
+extern void (*in_line)(char __far *p, ushort len);
 int input_long(long *v);            /* reads a line: 0 or an error */
+
+/* screen.c: the console through the BIOS */
+void con_write(const char *p, ushort n);
+int con_in(void);                   /* standard input is the console */
+int con_key(int wait);
+ushort con_line(char *buf, ushort max);
+
+/* file.c */
+extern void (*files_close)(void);   /* closes the files, 0 without files */
+
+/* dosint.asm */
+typedef struct Regs {
+    ushort ax, bx, cx, dx, si, di, ds, es, bp;
+} Regs;
+int __far rt_intr(int n, Regs *r);  /* the carry flag (0 or 1) */
+#pragma aux rt_intr "*" parm [ax] [bx] value [ax] modify [ax bx cx dx es]
+extern ushort rt_ds;                /* DGROUP */
+#pragma aux rt_ds "*"
+void __far rt_vec_on(void);         /* INT 23h, 24h */
+void __far rt_vec_off(void);
+#pragma aux rt_vec_on "*" modify [ax dx]
+#pragma aux rt_vec_off "*" modify [ax dx]
+extern void (*rt_atexit)(void);     /* events, sound: undone at exit */
+/* dos_call: INT 21h with r's registers, DS and ES = DGROUP unless set;
+   returns 0 or the DOS error */
+int dos_call(Regs *r);
+int dos_err(int doserr);            /* DOS error -> BASIC error */
+char *path_z(SD *s);                /* a name as a C string (consumed) */
 
 /* DOS */
 void dos_write(ushort h, const char *p, ushort n);

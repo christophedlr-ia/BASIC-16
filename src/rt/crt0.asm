@@ -27,13 +27,17 @@ BC_SAE ENDS
 
 _DATA SEGMENT WORD PUBLIC 'DATA'
 ; data that BC's objects refer to (they pull runtime parts into a link)
+PUBLIC sa_begin, sa_end, stack_begin
+PUBLIC B$DEVUSED                    ; (QBX's drivers: nothing to pull here)
+B$DEVUSED EQU 0
 PUBLIC $AC, $DAC, b$seg, b$EVTFLG, B$mpsbps
 $AC      DW 4 DUP (0)
 $DAC     DW 4 DUP (0)
 b$seg    DW 0
 b$EVTFLG DW 0
 B$mpsbps DW 0
-PUBLIC rt_psp, rt_first, rt_errcs, rt_errip, rt_errsp, rt_frame, rt_csp
+PUBLIC rt_top, rt_psp, rt_first, rt_errcs, rt_errip, rt_errsp, rt_frame, rt_csp
+rt_top   DW 0           ; end of the stack, start of the string space
 rt_psp   DW 0           ; PSP segment
 rt_first DW 0           ; code segment of the main module
 rt_errcs DW 0           ; address of a fault (INT 0), else 0
@@ -42,6 +46,7 @@ rt_errsp DW 0           ; SP of the faulting code
 rt_frame DW 0           ; BP of the current procedure frame
 rt_csp   DW 0           ; rt_caller: SP of the BASIC code at its call
 rt_ret   DW 0, 0        ; return address of a frame routine
+rt_back  DW 0, 0        ; return address of CLEAR, STACK
 old_int0 DW 0, 0
 _DATA ENDS
 
@@ -79,6 +84,7 @@ start:
     cld
     rep  stosb
     mov  rt_psp, dx
+    mov  rt_top, OFFSET DGROUP:stack_top
     ; keep the PSP, the program and 64 KB of DGROUP; give the rest back
     ; to DOS for the far heap
     mov  es, dx
@@ -130,10 +136,25 @@ full:
     jae  no_module
     les  bx, [bx]
     mov  rt_first, es
-    mov  bp, sp
-    mov  cx, es:[bx+22h]            ; its temporaries
+    call main_frame
+    mov  ax, 30h
+    push es
+    push ax
+    retf
+no_module:
     xor  ax, ax
-    push ax                         ; the same frame as B$ENRA
+    push ax
+    call rt_exit
+
+; The frame of the module level, at the top of the stack (SP = the top on
+; entry, before the call): the same as B$ENRA's. ES = the main module
+main_frame:
+    pop  ax
+    mov  rt_ret, ax
+    mov  bp, sp
+    mov  cx, es:[22h]               ; its temporaries
+    xor  ax, ax
+    push ax
     push si
     push di
     push cx
@@ -151,14 +172,103 @@ full:
     shr  cx, 1
     rep  stosw
     pop  es
-    add  bx, 30h
-    push es
-    push bx
-    retf
-no_module:
+    jmp  WORD PTR rt_ret
+
+; CLEAR (B$SCLR(stack size, 1 if given)), RUN line (B$RUNL): the variables
+; are cleared, the files closed, and the module level goes on with a new
+; stack
+EXTRN sys_clear:FAR, sys_stack:FAR, sys_restart:FAR
+PUBLIC B$SCLR, B$RUNL, B$SSTK, B$RUN1
+B$SCLR PROC FAR
+    push bp
+    mov  bp, sp
+    push WORD PTR [bp+8]
+    push WORD PTR [bp+6]
+    call sys_clear
+    pop  bp
+    pop  rt_back
+    pop  rt_back+2
+clear_go:
+    cli
+    mov  sp, rt_top
+    sti
+    mov  es, rt_first
+    call main_frame
+    jmp  DWORD PTR rt_back
+B$SCLR ENDP
+B$RUNL PROC FAR
     xor  ax, ax
     push ax
-    call rt_exit
+    push ax
+    call sys_clear
+    pop  rt_back
+    pop  rt_back+2
+    jmp  clear_go
+B$RUNL ENDP
+
+; STACK n (a LONG, then 1): sys_stack moves the string space and gives the
+; distance the stack moves by (AX)
+B$SSTK PROC FAR
+    push bp
+    mov  bp, sp
+    push WORD PTR [bp+10]
+    push WORD PTR [bp+8]
+    call sys_stack
+    pop  bp
+    pop  rt_back
+    pop  rt_back+2
+    add  sp, 6
+    or   ax, ax
+    jz   st_done
+    ; move [sp, top) up by AX, or down when negative
+    push si
+    push di
+    push es
+    mov  bx, sp
+    push ds
+    pop  es
+    mov  cx, rt_top                 ; the new top
+    mov  si, cx
+    sub  si, ax                     ; the old one
+    mov  dx, si
+    sub  dx, bx                     ; bytes
+    mov  di, cx
+    cli
+    js   st_down
+    or   ax, ax
+    js   st_down
+    dec  si
+    dec  di
+    mov  cx, dx
+    std
+    rep  movsb
+    cld
+    jmp  st_moved
+st_down:
+    mov  si, bx
+    mov  di, bx
+    add  di, ax
+    mov  cx, dx
+    cld
+    rep  movsb
+st_moved:
+    add  sp, ax
+    sti
+    add  rt_frame, ax
+    add  bp, ax
+    pop  es
+    pop  di
+    pop  si
+st_done:
+    jmp  DWORD PTR rt_back
+B$SSTK ENDP
+
+; RUN: the program from its start
+B$RUN1 PROC FAR
+    call sys_restart
+    mov  es, rt_psp
+    jmp  start
+B$RUN1 ENDP
 
 ; INT 0: divide overflow
 int0:
@@ -191,10 +301,13 @@ rt_restore PROC FAR
 rt_restore ENDP
 
 ; AX = rt_caller(), DX = its IP: the CS:IP of the BASIC code that called
-; the runtime (or of a fault), and rt_csp = the SP of that code. The stack
-; is searched upward for the first far return address into a module's
-; code that follows a far call (9Ah) into the runtime's segment: this
-; finds it from C and assembly routines alike.
+; the runtime (or of a fault), and rt_csp = the SP of that code. The chain
+; of BP frames is followed (a far frame has an odd saved BP) up to a far
+; return address into a module's code that follows a far call (9Ah) into
+; the runtime's segment. An assembly routine without a frame breaks the
+; chain, which then goes straight to the BASIC frame: the stack is searched
+; from the last frame seen. (Searching all of it could find an old address
+; in a local variable that is not set yet.)
 PUBLIC rt_caller, rt_caller_ip
 rt_caller PROC FAR
     cmp  rt_errcs, 0
@@ -210,25 +323,39 @@ cl_scan:
     push es
     mov  si, sp
     add  si, 10
+    mov  di, bp
+cl_frame:
+    cmp  di, si
+    jb   cl_next                    ; not a frame above the last one
+    cmp  di, rt_frame
+    jae  cl_next
+    test WORD PTR [di], 1
+    jz   cl_near
+    lea  si, [di+2]
+    mov  di, [di]
+    and  di, 0FFFEh
+    push di
+    call is_call
+    pop  di
+    je   cl_done
+    add  si, 4
+    jmp  cl_frame
+cl_near:
+    lea  si, [di+2]                 ; (an assembly routine may have a far
+    push di                         ; frame with an even BP)
+    call is_call
+    pop  di
+    je   cl_done
+    lea  si, [di+4]
+    mov  di, [di]
+    jmp  cl_frame
 cl_next:
-    cmp  si, OFFSET DGROUP:stack_top - 4
+    mov  ax, rt_top
+    sub  ax, 4
+    cmp  si, ax
     ja   cl_lost
-    mov  ax, [si+2]
-    call is_module
-    jne  cl_skip
-    mov  dx, [si]
-    cmp  dx, 5
-    jb   cl_skip
-    mov  es, ax
-    mov  di, dx
-    cmp  BYTE PTR es:[di-5], 9Ah
-    jne  cl_skip
-    mov  bx, cs
-    cmp  es:[di-2], bx
-    jne  cl_skip
-    lea  bx, [si+4]
-    mov  rt_csp, bx
-    jmp  cl_done
+    call is_call
+    je   cl_done
 cl_skip:
     add  si, 2
     jmp  cl_next
@@ -242,6 +369,30 @@ cl_done:
     pop  si
     ret
 rt_caller ENDP
+; ZF set if the far address at SI is in a module's code, after a far call
+; into the runtime: then AX:DX = it, rt_csp = SI + 4
+is_call:
+    mov  ax, [si+2]
+    call is_module
+    jne  ic_no
+    mov  dx, [si]
+    cmp  dx, 5
+    jb   ic_not
+    mov  es, ax
+    mov  di, dx
+    cmp  BYTE PTR es:[di-5], 9Ah
+    jne  ic_no
+    mov  bx, cs
+    cmp  es:[di-2], bx
+    jne  ic_no
+    lea  bx, [si+4]
+    mov  rt_csp, bx
+    cmp  ax, ax
+ic_no:
+    ret
+ic_not:
+    or   sp, sp                     ; ZF clear
+    ret
 ; ZF set if AX is the code segment of a module (in the BC_SA list)
 is_module:
     push bx

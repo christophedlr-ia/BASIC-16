@@ -30,6 +30,10 @@ static struct {
 static int n_items, next_item;
 static int input_mode;
 
+void (*in_num)(int type, void *v);
+void (*in_str)(char __far *p, ushort len);
+void (*in_line)(char __far *p, ushort len);
+
 static const char *module_start(ushort cs)
 {
     return (const char *)*(const ushort __far *)MK_FP(cs, MH_DATA);
@@ -49,6 +53,14 @@ static int module_slot(ushort cs)
         }
     rt_error(E_MEMORY);
     return 0;
+}
+
+/* CLEAR, RUN: RESTORE for every module */
+void data_reset(void)
+{
+    int i;
+    for (i = 0; i < NMOD; ++i)
+        mods[i].cs = 0;
 }
 
 #define AT_END(p) (*(const ushort *)((p) - 2) == 0xFFFFu)
@@ -267,7 +279,13 @@ static long read_number(void)
 #pragma aux (bcproc) B_RDI2 "B$RDI2"
 void __far B_RDI2(int __far *p)
 {
-    long v = read_number();
+    long v;
+    if (in_num) {
+        in_num(2, &v);
+        *p = (int)v;
+        return;
+    }
+    v = read_number();
     if (v < -32768L || v > 32767L)
         rt_error(E_OVERFLOW);
     *p = (int)v;
@@ -276,7 +294,12 @@ void __far B_RDI2(int __far *p)
 #pragma aux (bcproc) B_RDI4 "B$RDI4"
 void __far B_RDI4(long __far *p)
 {
-    *p = read_number();
+    long v;
+    if (in_num)
+        in_num(0x14, &v);
+    else
+        v = read_number();
+    *p = v;
 }
 
 /* SINGLE, DOUBLE, CURRENCY (type codes as in the INPUT table) */
@@ -286,12 +309,16 @@ static void read_typed(void __far *p, int type, ushort size)
     ushort n, i;
     int quoted, r;
     uchar v[8];
-    get_item(&s, &n, &quoted);
-    if (quoted)
-        rt_error(E_SYNTAX);
-    r = num_parse(s, n, type, v);
-    if (r)
-        rt_error(r);
+    if (in_num) {
+        in_num(type, v);
+    } else {
+        get_item(&s, &n, &quoted);
+        if (quoted)
+            rt_error(E_SYNTAX);
+        r = num_parse(s, n, type, v);
+        if (r)
+            rt_error(r);
+    }
     for (i = 0; i < size; ++i)
         ((uchar __far *)p)[i] = v[i];
 }
@@ -310,6 +337,10 @@ void __far B_RDSD(char __far *p, ushort len)
     const char *s;
     ushort n, i;
     int quoted;
+    if (in_str) {
+        in_str(p, len);
+        return;
+    }
     get_item(&s, &n, &quoted);
     if (!len) {
         str_set((SD *)(ushort)(unsigned long)p, s, n);
@@ -322,20 +353,19 @@ void __far B_RDSD(char __far *p, ushort len)
 /* ------------------------------------------------------------------ */
 /* INPUT */
 
-static int input_console = -1;
-
-static ushort ioctl_info(ushort h);
-#pragma aux ioctl_info = "mov ax,4400h" "int 21h" "sbb ax,ax" "not ax" \
-    "and ax,dx" parm [bx] value [ax] modify [dx]
-
 /* reads a line from standard input (without CR LF); echoes it when the
    input is not the console */
 static void read_line(int newline)
 {
     char c;
-    if (input_console < 0)
-        input_console = (ioctl_info(0) & 0x81) == 0x81;
     line_len = 0;
+    if (con_in() && con_out()) {
+        line_len = con_line(line, LINE_MAX);
+        line[line_len] = 0;
+        if (newline)
+            out_newline();
+        return;
+    }
     for (;;) {
         if (dos_read(0, &c, 1) != 1) {
             if (!line_len)
@@ -346,7 +376,7 @@ static void read_line(int newline)
             continue;
         if (c == '\n')
             break;
-        if (c == 26 && !input_console) {
+        if (c == 26 && !con_in()) {
             if (!line_len)
                 rt_error(62);
             break;
@@ -355,7 +385,7 @@ static void read_line(int newline)
             line[line_len++] = c;
     }
     line[line_len] = 0;
-    if (!input_console)
+    if (!con_in())
         out_bytes(line, line_len);
     if (newline)
         out_newline();
@@ -456,6 +486,9 @@ void __far B_INPP(SD *prompt, const uchar __far *table)
 void input_end(void)
 {
     input_mode = 0;
+    in_num = 0;
+    in_str = 0;
+    in_line = 0;
 }
 
 int input_long(long *v)
@@ -469,6 +502,12 @@ int input_long(long *v)
 void __far B_LNIN(SD *prompt, char __far *p, ushort len, ushort flags)
 {
     ushort i;
+    if (in_line) {
+        str_done(prompt);
+        in_line(p, len);
+        input_end();
+        return;
+    }
     prompt_out(prompt, 0);
     str_done(prompt);
     read_line(!(flags & 2));

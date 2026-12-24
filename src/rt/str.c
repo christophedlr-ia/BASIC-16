@@ -34,8 +34,24 @@ static uchar t_used[NTEMP];
 
 void str_init(char *lo, char *hi)
 {
+    int i;
     s_lo = s_top = lo;
     n_lo = n_hi = (char *)((ushort)hi & ~1u);
+    for (i = 0; i < NTEMP; ++i)
+        t_used[i] = 0;
+}
+
+char *str_limit(void)
+{
+    return n_hi;
+}
+
+/* free bytes, after a compaction */
+static void compact(void);
+ushort str_free_space(void)
+{
+    compact();
+    return n_lo - s_top;
 }
 
 static void mem_copy(char *d, const char *s, ushort n)
@@ -59,6 +75,36 @@ static void compact(void)
         p += size;
     }
     s_top = d;
+}
+
+/* STACK: the string space now starts at lo; owners in the stack (from
+   st up to its start) move with it. Returns 0 if there is no room */
+int str_shift(char *lo, char *st)
+{
+    int delta = lo - s_lo;
+    ushort n;
+    char *p, *d;
+    compact();
+    n = s_top - s_lo;
+    if (delta > 0 && (ushort)(n_lo - s_top) < (ushort)delta + 512)
+        return 0;
+    for (p = s_lo; p < s_top; p += ((Blk *)p)->size) {
+        Blk *b = (Blk *)p;
+        b->owner->p += delta;
+        if ((char *)b->owner >= st && (char *)b->owner < s_lo)
+            b->owner = (SD *)((char *)b->owner + delta);
+    }
+    p = s_lo;
+    d = lo;
+    if (delta > 0)
+        while (n--)
+            d[n] = p[n];
+    else
+        while (n--)
+            *d++ = *p++;
+    s_top += delta;
+    s_lo = lo;
+    return 1;
 }
 
 /* Gives s new characters (not initialized): its old ones must be freed */
@@ -150,6 +196,33 @@ void str_set(SD *d, const char *p, ushort len)
     str_free(d);
     str_alloc(d, len);
     mem_copy(d->p, p, len);
+}
+
+/* s = s + p[0..len), p not in the string space; s owns its characters */
+void str_append(SD *s, const char *p, ushort len)
+{
+    Blk *b = block_of(s);
+    ushort n = s->len + len, size = sizeof(Blk) + ((n + 1) & ~1u);
+    SD t;
+    if (!len)
+        return;
+    if (n > 32767)
+        rt_error(E_STRSPACE);
+    if (b && (char *)b + b->size == s_top && (ushort)(n_lo - (char *)b) >= size) {
+        b->size = size;
+        s_top = (char *)b + size;
+        mem_copy(s->p + s->len, p, len);
+        s->len = n;
+        return;
+    }
+    t.len = 0;
+    t.p = 0;
+    str_alloc(&t, n);               /* may move s's characters */
+    mem_copy(t.p, s->p, s->len);
+    mem_copy(t.p + s->len, p, len);
+    str_free(s);
+    *s = t;
+    str_owner(s);
 }
 
 SD *str_make(const char *p, ushort len)

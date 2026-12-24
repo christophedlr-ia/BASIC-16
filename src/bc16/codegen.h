@@ -279,6 +279,7 @@ private:
     void restoreStmt(Stmt *s);
     void inputStmt(Stmt *s);
     void lineInput(Stmt *s);
+    void deviceName(Expr *e);
     void openStmt(Stmt *s);
     void getPut(Stmt *s);
     unsigned isamDesc(const Symbol *r);
