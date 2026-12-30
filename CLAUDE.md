@@ -23,6 +23,7 @@ Long-term goal (after the above): an **IDE** like QBX's, but more complete, that
 - **Language/toolchain**: C++ compiled with **Open Watcom** (installed in `/opt/owatcom`, `WATCOM=/opt/owatcom`; tools in `binl64`: `wpp` = 16-bit C++, `wpp386`/`owcc` = 32-bit/host, `wlink`, `wlib`; 16-bit libs in `lib286/`).
 - **Two builds of the tools themselves**:
   - primary target: native **16-bit DOS** executables (`wpp`, large memory model) — the compiler/linker must fit in conventional memory (640 KB), so avoid designs that hold whole programs/ASTs in memory unnecessarily and avoid heavy STL use;
+  - decided for phase 6, not started: **32-bit DOS builds** (DOS extender, code in extended memory, about 60 KB of conventional memory) of BC16 and LINK16 become the main version, the 16-bit ones stay available; the design of the IDE is being discussed with the user (wiki "IDE Design"): do not start step 6.0 before they say so;
   - secondary: a **Linux host build** of the same sources for fast development and testing. Keep the code portable between both (no DOS-only APIs outside an isolated platform layer, watch `int` = 16 bits under `wpp`).
 - **Object format**: **OMF** `.OBJ` / `.LIB`, to interoperate with C and ASM libraries (Open Watcom, MASM/TASM) and with QBX-produced objects/libraries. Calls into QBX libraries must follow the BASIC calling convention used by QBX.
 - **QBX compatibility artifacts**: `.BI` (include files), `.LIB` (OMF libraries), `.QLB` (Quick Libraries — a linked image, not a plain OMF library; written by `LINK16 /QU`, only usable by QBX.EXE).
