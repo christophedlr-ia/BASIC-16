@@ -142,6 +142,7 @@ int con_key(int wait);
 ushort con_line(char *buf, ushort max);
 
 /* file.c */
+extern void (*scr_wait)(void);      /* a key after a fatal error, or 0 */
 extern void (*files_close)(void);   /* closes the files, 0 without files */
 
 /* dosint.asm */

@@ -10,9 +10,10 @@ extern ushort b_seg;                /* DEF SEG */
 #pragma aux b_seg "b$seg"
 
 void (*files_close)(void);
+void (*scr_wait)(void);
 
-/* what events, sound, graphics and B_OnExit undo at the end */
-#define NEXIT 5
+/* what events, sound, the screen and B_OnExit undo at the end */
+#define NEXIT 6
 static void (*exits[NEXIT])(void);
 
 void rt_on_exit(void (*f)(void))
@@ -384,6 +385,8 @@ static void fatal(int code, ushort cs, ushort ip, int fault)
     out_char(':');
     out_hex4(ip);
     out_newline();
+    if (scr_wait)
+        scr_wait();
     rt_exit(code ? 255 : 0);
 }
 

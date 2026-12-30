@@ -32,12 +32,55 @@ ushort bios(ushort ax, ushort bx, ushort cx, ushort dx)
 
 #define BDA(o) (*(uchar __far *)MK_FP(0x40, o))
 
+static uchar at_mode, at_rows, started; /* the screen before the program */
+
+static int changed(void)
+{
+    return BDA(0x49) != at_mode || BDA(0x84) != at_rows;
+}
+
+/* The end of the program (observed with QBX): when the mode or the number
+   of rows is not the one it started with, that mode is set again, which
+   clears the screen; else the screen is left as it is */
+static void con_end(void)
+{
+    started = 0;
+    if (!changed())
+        return;
+    bios(at_mode, 0, 0, 0);
+    if (at_rows > 24 && at_mode != 7)
+        bios(0x1112, 0, 0, 0);          /* 8 x 8 letters */
+}
+
+/* after a fatal error's message, which con_end would clear at once */
+static void con_wait(void)
+{
+    static const char __based(__segname("B16_TEXT")) text[] =
+        "Hit any key to return to system";
+    const char __far *p = text;
+    if (changed() && con_in()) {
+        out_newline();
+        while (*p)
+            out_char(*p++);
+        con_key(1);
+    }
+}
+
 /* what the BIOS says of the screen, at the first use */
 void con_init(void)
 {
     if (con.init)
         return;
     con.init = 1;
+    if (!started) {
+        started = 1;
+        if (BDA(0x49) > 3 && BDA(0x49) != 7)
+            bios(3, 0, 0, 0);           /* left by another program */
+        at_mode = BDA(0x49);
+        at_rows = BDA(0x84);
+        rt_on_exit(con_end);
+        scr_wait = con_wait;
+    }
     con.cols = BDA(0x4A);
     con.rows = BDA(0x84) >= 24 && BDA(0x84) < 60 ? BDA(0x84) + 1 : 25;
     con.page = BDA(0x62);

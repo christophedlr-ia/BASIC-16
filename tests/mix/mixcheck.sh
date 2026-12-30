@@ -10,6 +10,8 @@
 #   qbxrt  BC16's object and the QBX runtime
 #   ourrt  BC16's object and B16RT.LIB
 #   bcobj  (NAME.bc: BC switches) the real BC's object and B16RT.LIB
+# With NAME.con the program runs on the console and writes its results to
+# the file RES.
 # With NAME.bc only bcobj is done. The host LINK16 must write the same
 # executables. -r records NAME.out with the real BC, LINK and runtime.
 # B16_ONLY="NAME ..." restricts the programs; B16_KEEP=1 keeps the files.
@@ -41,18 +43,21 @@ for src in "$here"/*.BAS; do
     names="$names $n"
 done
 
-# build KIND: the programs of one build, in their own DOSBox
+# build KIND: the programs of one build, in their own DOSBox; those of the
+# graphics and window libraries (NAME.con) are slower: in another one
 build() {
     kind=$1
-    dir=$work/$kind
+    slow=$2
+    dir=$work/$kind$slow
     mkdir "$dir" "$dir/HOST"
     cp "$rtlib" "$dir/B16RT.LIB"
-    cp "$qbx"/SRC/*.BI "$dir/"
+    cp "$qbx"/SRC/*.BI "$qbx/SRC/TMSRE.FON" "$dir/"
     {
         printf '@ECHO OFF\r\nSET PATH=D:\\BINB;D:\\BIN\r\n'
         printf 'SET LIB=D:\\LIB\r\n'
     } > "$dir/RUN.BAT"
     for n in $names; do
+        if [ -f "$here/$n.con" ]; then [ $slow = 1 ]; else [ $slow = 0 ]; fi || continue
         case $kind in
         qbxrt|ourrt) [ -f "$here/$n.bc" ] && continue ;;
         bcobj) [ -f "$here/$n.bc" ] || continue ;;
@@ -88,7 +93,12 @@ build() {
             printf '%s /NOLOGO%s %s,%s,NUL,%s; > %s.LNK\r\n' \
                 "$link" "$opt" "$objs" "$n" "$libs" "$n"
             printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$n"
-            printf '%s > %s.OUT\r\n:N%s\r\n' "$n" "$n" "$n"
+            if [ -f "$here/$n.con" ]; then
+                printf '%s\r\nREN RES %s.OUT\r\n' "$n" "$n"
+            else
+                printf '%s > %s.OUT\r\n' "$n" "$n"
+            fi
+            printf ':N%s\r\n' "$n"
         } >> "$dir/RUN.BAT"
     done
     printf 'EXIT\r\n' >> "$dir/RUN.BAT"
@@ -99,26 +109,30 @@ build() {
 }
 
 if [ $record = 1 ]; then
-    build oracle
+    build oracle 0 & build oracle 1 &
+    wait
     for n in $names; do
-        if [ -f "$work/oracle/$n.OUT" ]; then
-            tr -d '\r' < "$work/oracle/$n.OUT" > "$here/$n.out"
+        s=0; [ -f "$here/$n.con" ] && s=1
+        if [ -f "$work/oracle$s/$n.OUT" ]; then
+            tr -d '\r' < "$work/oracle$s/$n.OUT" > "$here/$n.out"
             echo "recorded $n"
         else
             echo "FAIL $n"
-            cat "$work/oracle/$n.BC" "$work/oracle/$n.LNK" | tr -d '\r'
+            cat "$work/oracle$s/$n.BC" "$work/oracle$s/$n.LNK" | tr -d '\r'
         fi
     done
     exit 0
 fi
 
-for kind in qbxrt ourrt bcobj; do build $kind & done
+for kind in qbxrt ourrt; do build $kind 0 & build $kind 1 & done
+build bcobj 0 &
 wait
 
 pass=0
 fail=0
 for kind in qbxrt ourrt bcobj; do
-    dir=$work/$kind
+  for dir in "$work/$kind"[01]; do
+    [ -d "$dir" ] || continue
     for n in $names; do
         [ -f "$dir/$n.BAS" ] || continue
         nod=
@@ -131,7 +145,7 @@ for kind in qbxrt ourrt bcobj; do
             fail=1
         elif ! tr -d '\r' < "$dir/$n.OUT" | cmp -s - "$here/$n.out"; then
             echo "FAIL $n ($kind): output differs from QBX"
-            tr -d '\r' < "$dir/$n.OUT" | diff "$here/$n.out" - || true
+            tr -d '\r' < "$dir/$n.OUT" | diff -a "$here/$n.out" - || true
             fail=1
         elif ! (cd "$dir" && LIB="$qbx/LIB" "$host/link16" -NOLOGO $nod \
                 "$(cat $n.objs),HOST/$n.EXE,NUL,$(cat $n.libs);" \
@@ -143,6 +157,7 @@ for kind in qbxrt ourrt bcobj; do
             pass=$((pass + 1))
         fi
     done
+  done
 done
 echo "mixed-language programs: $pass passed"
 exit $fail
