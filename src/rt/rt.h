@@ -37,6 +37,7 @@ typedef struct AD {
     ushort dims[1];     /* 0E per dimension, last first: count, lower */
 } AD;
 #define AF_FAR    0x01
+#define AF_HUGE   0x02      /* BC /AH: may exceed 64 KB (res: size's high word) */
 #define AF_STATIC 0x40
 #define AF_STRING 0x80
 

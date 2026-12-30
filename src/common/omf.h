@@ -347,6 +347,7 @@ public:
     unsigned long getDword();
     /* 16-bit, or 32-bit in a 32-bit record */
     unsigned long getOffset();
+    unsigned long getComLength();   /* COMDEF: a variable-size number */
     unsigned getIndex();
     /* Length-prefixed name into out (size bytes); returns its length. */
     int getName(char *out, int size);

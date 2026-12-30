@@ -178,6 +178,71 @@ void Linker::reference(Symbol *s, unsigned module)
     }
 }
 
+/*
+ * A communal variable (COMDEF, an uninitialized global of a C module): the
+ * largest size wins, and a public definition wins over all of them.
+ */
+void Linker::communal(const char *name, unsigned module, bool isFar,
+                      unsigned long size)
+{
+    Symbol *s = lookup(name, module, true);
+    if (s->kind == SYM_UNDEF) {
+        s->kind = SYM_COMMUNAL;
+        s->off = size;
+        s->farData = isFar;
+    } else if (s->kind == SYM_COMMUNAL) {
+        if (size > s->off)
+            s->off = size;
+        if (!isFar)
+            s->farData = 0;
+    }
+}
+
+/*
+ * Allocates the communal variables, in order of reference: the near ones
+ * in segment c_common, class BSS, of DGROUP, the far ones in FAR_BSS (names
+ * of MS LINK). A far one that would cross the end of a 64 KB segment
+ * starts another segment.
+ */
+bool Linker::placeCommunals()
+{
+    Segment *nearSeg = 0, *farSeg = 0;
+    for (Symbol *s = undefFirst_; s; s = s->nextUndef) {
+        if (s->kind != SYM_COMMUNAL)
+            continue;
+        unsigned long size = s->off;
+        Segment *seg;
+        if (size > 0x10000UL) {
+            error(0, "error L2041: '%s' : communal variable over 64 KB",
+                  s->name);
+            return false;
+        }
+        if (s->farData) {
+            if (!farSeg || alignUp(farSeg->size, OMF_ALIGN_WORD) + size >
+                               0x10000UL) {
+                farSeg = findSegment("FAR_BSS", "FAR_BSS", OMF_COMB_PRIVATE);
+                farSeg->align = OMF_ALIGN_PARA;
+            }
+            seg = farSeg;
+        } else {
+            if (!nearSeg) {
+                nearSeg = findSegment("c_common", "BSS", OMF_COMB_PUBLIC);
+                if (nearSeg->align == OMF_ALIGN_BYTE)
+                    nearSeg->align = OMF_ALIGN_WORD;
+                if (!nearSeg->group)
+                    nearSeg->group = findGroup("DGROUP");
+            }
+            seg = nearSeg;
+        }
+        s->kind = SYM_PUBLIC;
+        s->seg = seg;
+        s->group = seg->group;
+        s->off = alignUp(seg->size, OMF_ALIGN_WORD);
+        seg->size = s->off + size;
+    }
+    return true;
+}
+
 Segment *Linker::findSegment(const char *name, const char *cls, int combine)
 {
     if (combine != OMF_COMB_PRIVATE)
@@ -621,9 +686,10 @@ bool Linker::readModule(Module *m, bool pass2)
         case OMF_SEGDEF: {
             unsigned acbp = r.getByte();
             int align = acbp >> 5, comb = (acbp >> 2) & 7;
+            unsigned long at = 0;
             if (align == OMF_ALIGN_ABS) {
-                r.getWord();
-                r.getByte();
+                at = (unsigned long)r.getWord() << 4;
+                at += r.getByte();
             }
             unsigned long len = r.getOffset();
             if ((acbp & 2) && len == 0)
@@ -633,11 +699,6 @@ bool Linker::readModule(Module *m, bool pass2)
             ++nsegdefs_;
             if (pass2)
                 break;
-            if (align == OMF_ALIGN_ABS) {
-                error(m, "error L2000: absolute segments are not supported", 0);
-                ok = false;
-                break;
-            }
             if (!ni || ni > nlnames_ || ci > nlnames_) {
                 error(m, "fatal error L1101: invalid object module", 0);
                 ok = false;
@@ -645,12 +706,15 @@ bool Linker::readModule(Module *m, bool pass2)
             }
             if (comb == 4 || comb == 7)
                 comb = OMF_COMB_PUBLIC;
-            Segment *s = findSegment(lnames_[ni - 1],
+            Segment *s = align == OMF_ALIGN_ABS ? 0 :
+                         findSegment(lnames_[ni - 1],
                                      ci ? lnames_[ci - 1] : "", comb);
             unsigned long off;
-            if (alignRank(align) > alignRank(s->align))
+            if (s && alignRank(align) > alignRank(s->align))
                 s->align = (unsigned char)align;
-            if (comb == OMF_COMB_COMMON) {
+            if (!s) {
+                off = at;                   /* not in the program */
+            } else if (comb == OMF_COMB_COMMON) {
                 off = 0;
                 if (len > s->size)
                     s->size = len;
@@ -692,7 +756,7 @@ bool Linker::readModule(Module *m, bool pass2)
                 if (type != 0xFF || !si || si > nsegdefs_)
                     continue;
                 Segment *s = contribs_[m->firstContrib + si - 1].seg;
-                if (!pass2 && !s->group)
+                if (!pass2 && s && !s->group)
                     s->group = g;
             }
             break;
@@ -733,7 +797,7 @@ bool Linker::readModule(Module *m, bool pass2)
                 if (pass2)
                     continue;
                 Symbol *s = lookup(name, t == OMF_LPUBDEF ? m->id : 0, true);
-                if (s->kind != SYM_UNDEF) {
+                if (s->kind != SYM_UNDEF && s->kind != SYM_COMMUNAL) {
                     error(m, "error L2025: '%s' : symbol defined more than once",
                           name);
                     continue;
@@ -745,6 +809,12 @@ bool Linker::readModule(Module *m, bool pass2)
                         break;
                     }
                     const Contrib &c = contribs_[m->firstContrib + si - 1];
+                    if (!c.seg) {
+                        s->kind = SYM_ABS;
+                        s->frame = (unsigned)(c.off >> 4);
+                        s->off = (c.off & 15) + off;
+                        continue;
+                    }
                     s->kind = SYM_PUBLIC;
                     s->seg = c.seg;
                     s->off = c.off + off;
@@ -759,10 +829,29 @@ bool Linker::readModule(Module *m, bool pass2)
         }
         case OMF_COMDEF:
         case OMF_LCOMDEF:
-            if (!pass2) {
-                error(m, "error L2000: communal variables (COMDEF) are not "
-                         "supported yet", 0);
-                ok = false;
+            while (!r.atEnd() && !r.bad()) {
+                r.getName(name, sizeof name);
+                r.getIndex();               /* type */
+                unsigned kind = r.getByte();
+                unsigned long size = r.getComLength();
+                if (kind == 0x61)           /* far: count, element size */
+                    size *= r.getComLength();
+                else if (kind != 0x62) {
+                    error(m, "fatal error L1101: invalid object module", 0);
+                    ok = false;
+                    break;
+                }
+                if (nlexterns_ >= MAX_LOCAL) {
+                    error(m, "fatal error L1050: too many externals", 0);
+                    ok = false;
+                    break;
+                }
+                unsigned id = t == OMF_LCOMDEF ? m->id : 0;
+                if (!pass2)
+                    communal(name, id, kind == 0x61, size);
+                /* it has an external index too */
+                lweak_[nlexterns_] = 0;
+                lexterns_[nlexterns_++] = lookup(name, id, true);
             }
             break;
         case OMF_COMENT: {
@@ -802,6 +891,11 @@ bool Linker::readModule(Module *m, bool pass2)
                 break;
             }
             const Contrib &c = contribs_[m->firstContrib + si - 1];
+            if (!c.seg) {
+                error(m, "error L2000: data in an absolute segment", 0);
+                ok = false;
+                break;
+            }
             if (!pass2) {
                 unsigned long end = c.off + off + n;
                 if (end > c.seg->initEnd)
@@ -833,6 +927,11 @@ bool Linker::readModule(Module *m, bool pass2)
                 break;
             }
             const Contrib &c = contribs_[m->firstContrib + si - 1];
+            if (!c.seg) {
+                error(m, "error L2000: data in an absolute segment", 0);
+                ok = false;
+                break;
+            }
             if (!pass2) {
                 unsigned long n = 0;
                 unsigned i = r.offset();
@@ -969,6 +1068,9 @@ static Segment *appendOrder(Segment *last, Segment *s, Segment **first)
 
 bool Linker::layout()
 {
+    if (!placeCommunals())
+        return false;
+
     /* the order: by class (order of first appearance), or DOSSEG */
     Segment *last = 0;
     Group *dgroup = 0;

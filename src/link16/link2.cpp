@@ -143,6 +143,12 @@ bool Linker::target(const OmfFixup &f, unsigned long &linear,
             break;
         {
             const Contrib &c = contribs_[cur_->firstContrib + i - 1];
+            if (!c.seg) {
+                linear = c.off;
+                frame = c.off >> 4;
+                absolute = true;
+                return true;
+            }
             linear = c.seg->addr + c.off;
             frame = segFrame(c.seg);
         }
@@ -189,7 +195,11 @@ bool Linker::applyFixup(const OmfFixup &f, unsigned at)
     case OMF_M_SEGMENT:
         if (!i || i > cur_->ncontrib)
             goto bad;
-        frame = segFrame(contribs_[cur_->firstContrib + i - 1].seg);
+        {
+            const Contrib &c = contribs_[cur_->firstContrib + i - 1];
+            fabs = !c.seg;
+            frame = c.seg ? segFrame(c.seg) : c.off >> 4;
+        }
         break;
     case OMF_M_GROUP:
         if (!i || i > nlgroups_)
@@ -243,8 +253,12 @@ bool Linker::applyFixup(const OmfFixup &f, unsigned at)
             off = (long)tlin - (long)(loc + size);
         else
             off = (long)tlin - (long)base;
+        /* the symbol must be within reach of the frame; the displacement
+           wraps around, as with MS LINK (the address of element 0 of an
+           array (1 TO n) at the start of DGROUP is negative) */
+        long sym = off - disp;
         if (!constant && !f.selfRelative && f.loc != OMF_LOC_BASE &&
-            (off < 0 || off > 0xFFFFL)) {
+            (sym < 0 || sym > 0x10000L)) {
             char msg[80];
             sprintf(msg, "error L2002: fixup overflow at %04lX:%04lX",
                     segFrame(dataContrib_.seg),

@@ -174,3 +174,108 @@ TEST(link_two_objects)
     remove("B16LT2.OBJ");
     remove("B16LT.EXE");
 }
+
+/* an OMF record: type, length, contents, checksum */
+static void record(FILE *f, int type, const void *p, unsigned n)
+{
+    const unsigned char *c = (const unsigned char *)p;
+    unsigned sum = type + ((n + 1) & 0xFF) + ((n + 1) >> 8);
+    fputc(type, f);
+    fputc((n + 1) & 0xFF, f);
+    fputc((n + 1) >> 8, f);
+    for (unsigned i = 0; i < n; ++i) {
+        fputc(c[i], f);
+        sum += c[i];
+    }
+    fputc((0x100 - (sum & 0xFF)) & 0xFF, f);
+}
+
+/*
+ * Communal variables (COMDEF): the largest size, a public definition wins,
+ * near ones in DGROUP; and an absolute segment (SEGMENT AT 40h).
+ */
+TEST(link_communal_absolute)
+{
+    static const char names[] = "\0\5_TEXT\4CODE\4BIOS\6DGROUP\5_DATA\4DATA";
+    static const unsigned char text[] = { 0x28, 14, 0, 2, 3, 1 };
+    static const unsigned char bios[] = { 0x00, 0x40, 0, 0, 0, 0, 4, 1, 1 };
+    static const unsigned char dseg[] = { 0x48, 2, 0, 6, 7, 1 };
+    static const unsigned char grp[] = { 5, 0xFF, 3 };
+    /* V1 near 2, V2 near 300, V3 far 3 x 4 (the first module) */
+    static const unsigned char com1[] = { 2, 'V', '1', 0, 0x62, 2,
+                                          2, 'V', '2', 0, 0x62, 0x81, 44, 1,
+                                          2, 'V', '3', 0, 0x61, 3, 4 };
+    /* V1 near 6; V2 is defined by the second module */
+    static const unsigned char com2[] = { 2, 'V', '1', 0, 0x62, 6 };
+    static const unsigned char pub2[] = { 1, 3, 2, 'V', '2', 0, 0, 0 };
+    /* 5 offsets or segments: V1, V2, V3 (far pointer), BIOS:17h, BIOS */
+    static const unsigned char data[] = { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                          0x17, 0, 0, 0 };
+    static const unsigned char fixes[] = {
+        0xC4, 0, 0x16, 1, 1,                /* offset, group 1, extern 1 */
+        0xC4, 2, 0x16, 1, 2,
+        0xCC, 4, 0x56, 3,                   /* pointer, target's frame */
+        0xC4, 8, 0x54, 2,                   /* offset, segment 2 */
+        0xC8, 10, 0x54, 2 };                /* its segment */
+    static const unsigned char modend[] = { 0xC1, 0x50, 1, 0, 0 };
+    static const unsigned char modend2[] = { 0 };
+    static const char *files[2] = { "B16LC1.OBJ", "B16LC2.OBJ" };
+    for (int k = 0; k < 2; ++k) {
+        FILE *f = fopen(files[k], "wb");
+        CHECK(f != 0);
+        if (!f)
+            return;
+        record(f, 0x80, "\1M", 2);
+        record(f, 0x96, names, sizeof names - 1);
+        record(f, 0x98, text, sizeof text);
+        record(f, 0x98, bios, sizeof bios);
+        record(f, 0x98, dseg, sizeof dseg);
+        record(f, 0x9A, grp, sizeof grp);
+        if (k == 0) {
+            unsigned char le[sizeof data + 2];
+            record(f, 0xB0, com1, sizeof com1);
+            memcpy(le, data, sizeof data);
+            le[1] = le[2] = 0;
+            record(f, 0xA0, le, sizeof data);
+            record(f, 0x9C, fixes, sizeof fixes);
+            record(f, 0x8A, modend, sizeof modend);
+        } else {
+            record(f, 0xB0, com2, sizeof com2);
+            record(f, 0x90, pub2, sizeof pub2);
+            record(f, 0x8A, modend2, sizeof modend2);
+        }
+        fclose(f);
+    }
+    Linker *lk = new Linker;
+    lk->addObject(files[0]);
+    lk->addObject(files[1]);
+    CHECK(lk->load());
+    lk->dosseg = true;
+    CHECK(lk->layout());
+    CHECK(lk->writeExe("B16LC.EXE"));
+    delete lk;
+    unsigned char *exe = (unsigned char *)malloc(1024);
+    FILE *f = fopen("B16LC.EXE", "rb");
+    CHECK(f != 0);
+    if (f) {
+        memset(exe, 0, 1024);
+        fread(exe, 1, 1024, f);
+        fclose(f);
+        /* _TEXT 2 x 14 bytes, FAR_BSS at 20h (12 bytes), then DGROUP:
+           _DATA at 2Ch (frame 2), 2 bytes of each module, c_common at 30h */
+        const unsigned char *p = exe + 512;
+        CHECK_INT(p[0] | p[1] << 8, 0x10);          /* V1: 30h - 20h */
+        CHECK_INT(p[2] | p[3] << 8, 0x0E);          /* V2, public */
+        CHECK_INT(p[4] | p[5] << 8, 0);             /* V3: 0002:0000 */
+        CHECK_INT(p[6] | p[7] << 8, 2);
+        CHECK_INT(p[8] | p[9] << 8, 0x17);          /* 0040:0017 */
+        CHECK_INT(p[10] | p[11] << 8, 0x40);
+        CHECK_INT(exe[6] | exe[7] << 8, 1);         /* only V3's segment */
+        /* the file ends with the last initialized bytes */
+        CHECK_INT(exe[2] | exe[3] << 8, 0x0C);
+    }
+    free(exe);
+    remove("B16LC1.OBJ");
+    remove("B16LC2.OBJ");
+    remove("B16LC.EXE");
+}

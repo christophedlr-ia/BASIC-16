@@ -59,7 +59,8 @@ struct Group {
     bool placed;
 };
 
-/* A module's part of a segment */
+/* A module's part of a segment; an absolute segment (SEGMENT AT) has no
+   seg, and its linear address in off */
 struct Contrib {
     Segment *seg;
     unsigned long off;
@@ -68,7 +69,8 @@ struct Contrib {
 enum SymKind {
     SYM_UNDEF,
     SYM_PUBLIC,                 /* seg + off, group or 0 */
-    SYM_ABS                     /* frame:off */
+    SYM_ABS,                    /* frame:off */
+    SYM_COMMUNAL                /* COMDEF: off = size, until the layout */
 };
 
 struct Symbol {
@@ -78,6 +80,7 @@ struct Symbol {
     unsigned module;            /* 0, or the module of a local symbol */
     unsigned char kind;
     unsigned char strong;       /* referenced by a (non-weak) EXTDEF */
+    unsigned char farData;      /* SYM_COMMUNAL: outside DGROUP */
     Segment *seg;
     Group *group;
     unsigned long off;
@@ -151,6 +154,9 @@ private:
     bool readModule(Module *m, bool pass2);
     bool libraryLookup(Library *lib, const char *name, long &pos);
     bool searchLibraries();
+    void communal(const char *name, unsigned module, bool isFar,
+                  unsigned long size);
+    bool placeCommunals();
     bool findFile(const char *name, const char *ext, char *out);
 
     /* pass 2 */

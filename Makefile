@@ -50,7 +50,7 @@ objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
-.PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck linkcheck \
+.PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck linkcheck mixcheck \
         check clean
 
 all: dos host rt
@@ -140,7 +140,11 @@ rtcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/LINK16.EXE $(RTDIR)/B16RT.L
 linkcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE
 	B16_LINK16=1 tests/cg/cgcheck.sh $(HOSTDIR) $(DOSDIR)
 
-check: test dostest omfcheck cgcheck rtcheck linkcheck
+# mixed-language programs: C, assembly, QBX's add-on libraries, BC objects
+mixcheck: host dos rt
+	tests/mix/mixcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
+
+check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck
 
 clean:
 	rm -rf build

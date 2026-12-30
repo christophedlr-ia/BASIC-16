@@ -46,7 +46,7 @@ PUBLIC ev_level, ev_back, ev_left, rt_top, rt_psp, rt_first, rt_errcs, rt_errip,
 rt_top   DW 0           ; end of the stack, start of the string space
 rt_psp   DW 0           ; PSP segment
 rt_first DW 0           ; code segment of the main module
-rt_errcs DW 0           ; address of a fault (INT 0), else 0
+rt_errcs DW 0           ; address of a fault (INT 0, INT 4), else 0
 rt_errip DW 0
 rt_errsp DW 0           ; SP of the faulting code
 rt_frame DW 0           ; BP of the current procedure frame
@@ -58,6 +58,7 @@ ev_back  DW 0, 0        ; evrun.asm: RETURN from an event handler
 ev_left  DW 0, 0        ; the same with RETURN label
 rt_back  DW 0, 0        ; return address of CLEAR, STACK
 old_int0 DW 0, 0
+old_int4 DW 0, 0
 _DATA ENDS
 
 _BSS SEGMENT WORD PUBLIC 'BSS'
@@ -127,12 +128,19 @@ full:
     int  21h
     mov  old_int0, bx
     mov  old_int0+2, es
+    mov  ax, 3504h                  ; INTO, in BC's code with /D: "Overflow"
+    int  21h
+    mov  old_int4, bx
+    mov  old_int4+2, es
     pop  es
     push ds
     push cs
     pop  ds
     mov  dx, OFFSET int0
     mov  ax, 2500h
+    int  21h
+    mov  dx, OFFSET int4
+    mov  ax, 2504h
     int  21h
     pop  ds
     call fp_init                    ; coprocessor, INT 34h-3Dh
@@ -281,10 +289,19 @@ B$RUN1 PROC FAR
     jmp  start
 B$RUN1 ENDP
 
+; INT 4: INTO with the overflow flag set; as after a call, the address is
+; the one after it
+int4:
+    push bp
+    mov  bp, sp
+    mov  bx, 6                      ; Overflow
+    jmp  SHORT fault
 ; INT 0: divide overflow
 int0:
     push bp
     mov  bp, sp
+    mov  bx, 11                     ; Division by zero
+fault:
     mov  ax, DGROUP
     mov  ds, ax
     mov  ax, [bp+2]
@@ -294,11 +311,10 @@ int0:
     lea  ax, [bp+8]
     mov  rt_errsp, ax
     sti
-    mov  ax, 11                     ; Division by zero
-    push ax
+    push bx
     call rt_error
 
-; void rt_restore(void): puts INT 0 back (at exit)
+; void rt_restore(void): puts INT 0 and INT 4 back (at exit)
 PUBLIC rt_restore
 rt_restore PROC FAR
     call fp_term
@@ -306,6 +322,12 @@ rt_restore PROC FAR
     mov  dx, old_int0
     mov  ds, old_int0+2
     mov  ax, 2500h
+    int  21h
+    pop  ds
+    push ds
+    mov  dx, old_int4
+    mov  ds, old_int4+2
+    mov  ax, 2504h
     int  21h
     pop  ds
     ret
@@ -447,11 +469,13 @@ rt_jump ENDP
 ; [bp-6] DI, [bp-8] the size of the locals, [bp-0Ah..-12h] 0 (error and
 ; GOSUB state); the locals follow, cleared (not for a STATIC procedure).
 
-PUBLIC B$ENRA, B$ENSA, B$ENFA, B$EXSA, B$EXFA
+PUBLIC B$ENRA, B$ENSA, B$ENFA, B$EXSA, B$EXFA, B$EXCY
+PUBLIC B$ENRD, B$ENSD               ; BC /D: the same frames
 ; DEF FN: the frame of a procedure without locals
 B$ENFA PROC FAR
     xor  cx, cx
 B$ENFA ENDP
+B$ENRD LABEL FAR
 B$ENRA PROC FAR
     pop  rt_ret
     pop  rt_ret+2
@@ -479,6 +503,7 @@ B$ENRA PROC FAR
     jmp  DWORD PTR rt_ret
 B$ENRA ENDP
 
+B$ENSD LABEL FAR
 B$ENSA PROC FAR
     pop  rt_ret
     pop  rt_ret+2
@@ -518,6 +543,28 @@ B$EXFA PROC FAR
     pop  bp
     ret
 B$EXFA ENDP
+
+; the same for a CURRENCY DEF FN: its result, on the stack, is left on the
+; stack of the caller
+B$EXCY PROC FAR
+    add  sp, 4
+    pop  $AC
+    pop  $AC+2
+    pop  $AC+4
+    pop  $AC+6
+    lea  sp, [bp-2]
+    pop  rt_frame
+    pop  bp
+    pop  cx
+    pop  dx
+    push $AC+6
+    push $AC+4
+    push $AC+2
+    push $AC
+    push dx
+    push cx
+    ret
+B$EXCY ENDP
 
 ; ---------------------------------------------------------------------
 ; End of the program

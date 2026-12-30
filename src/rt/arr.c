@@ -25,6 +25,26 @@ static void free_strings(SD *s, ushort count)
         str_free(s++);
 }
 
+/* clears or copies up to 1 MB, from paragraph boundaries */
+static void huge_clear(ushort seg, ulong n)
+{
+    for (; n > 0x8000UL; n -= 0x8000UL, seg += 0x800)
+        far_set(seg, 0, 0, 0x8000U);
+    far_set(seg, 0, 0, (ushort)n);
+}
+
+static void huge_copy(ushort to, ushort from, ulong n)
+{
+    for (; n > 0x8000UL; n -= 0x8000UL, to += 0x800, from += 0x800)
+        far_copy(to, 0, from, 0, 0x8000U);
+    far_copy(to, 0, from, 0, (ushort)n);
+}
+
+static ulong total_size(const AD *d)
+{
+    return d->size | (d->flags & AF_HUGE ? (ulong)d->res << 16 : 0);
+}
+
 static void release(AD *d)
 {
     if (!d->seg)
@@ -36,7 +56,7 @@ static void release(AD *d)
         dos_free(d->seg);
     }
     d->off = d->seg = 0;
-    d->size = 0;
+    d->size = d->res = 0;
 }
 
 /*
@@ -54,6 +74,7 @@ void __far arr_dim(ushort *args, int mode)
     unsigned long count = 1;
     long lin = 0;
     ushort size, off, seg;
+    ulong most = flags & AF_HUGE ? 0xFFFFFUL : 65535UL;
     AD old;
     int i;
 
@@ -62,12 +83,18 @@ void __far arr_dim(ushort *args, int mode)
         int lower = (int)args[4 + 2 * i];
         if (upper < lower)
             rt_error(E_SUBSCRIPT);
-        count *= (unsigned long)(upper - lower + 1);
-        if (count > 65535L)
-            rt_error(E_SUBSCRIPT);
+        {
+            ulong n = (ushort)(upper - lower) + 1UL;
+            if (count > most / n)
+                rt_error(flags & AF_HUGE ? E_MEMORY : E_SUBSCRIPT);
+            count *= n;
+        }
     }
+    if (count > most / esize)
+        rt_error(flags & AF_HUGE ? E_MEMORY : E_SUBSCRIPT);
     count *= esize;
-    if (count > 65535L)
+    /* as QBX: over 128 KB only when no element crosses a 64 KB limit */
+    if (count > 0x20000UL && (esize & (esize - 1)))
         rt_error(E_SUBSCRIPT);
     size = (ushort)count;
 
@@ -88,12 +115,13 @@ void __far arr_dim(ushort *args, int mode)
         if (!seg)
             rt_error(E_MEMORY);
         off = 0;
-        far_set(seg, 0, 0, size);
+        huge_clear(seg, count);
     }
 
     if (mode == 2 && old.seg) {
         /* REDIM PRESERVE: the data as it was, up to the new size */
-        ushort n = old.size < size ? old.size : size;
+        ulong was = total_size(&old);
+        ushort n = was < count ? (ushort)was : size;
         if (flags & AF_STRING) {
             SD *from = (SD *)old.off, *to = (SD *)off;
             ushort k, m = n / sizeof(SD);
@@ -104,7 +132,7 @@ void __far arr_dim(ushort *args, int mode)
                 from[k].p = 0;
             }
         } else {
-            far_copy(seg, off, old.seg, old.off, n);
+            huge_copy(seg, old.seg, was < count ? was : count);
         }
         release(d);
     }
@@ -112,7 +140,7 @@ void __far arr_dim(ushort *args, int mode)
     d->off = off;
     d->seg = seg;
     d->size = size;
-    d->res = 0;
+    d->res = (ushort)(count >> 16);
     d->ndims = (uchar)nd;
     d->flags = flags;
     d->esize = esize;
@@ -126,6 +154,31 @@ void __far arr_dim(ushort *args, int mode)
     for (i = 0; i < nd; ++i)
         lin = (int)d->dims[2 * i + 1] + (long)d->dims[2 * i] * lin;
     d->base = (ushort)(off - (ushort)lin * esize);
+}
+
+/*
+ * arr_elem(d, subs), from B$HARY (qbxobj.asm): the address of an element;
+ * the subscripts from the last one, as the dimensions. Checked, as by QBX.
+ * In an array over 64 KB the offset returned is below 16, so that no
+ * element crosses the end of a segment.
+ */
+#pragma aux (bcproc) arr_elem "*"
+void __far *__far arr_elem(AD *d, const int *subs, int n)
+{
+    ulong at = 0;
+    int i;
+    if ((!d->seg && !(d->flags & AF_STATIC)) || n != d->ndims)
+        rt_error(E_SUBSCRIPT);
+    for (i = 0; i < n; ++i) {
+        ushort k = (ushort)(subs[i] - (int)d->dims[2 * i + 1]);
+        if (subs[i] < (int)d->dims[2 * i + 1] || k >= d->dims[2 * i])
+            rt_error(E_SUBSCRIPT);
+        at = at * d->dims[2 * i] + k;
+    }
+    at *= d->esize;
+    if ((d->flags & AF_HUGE) && d->res)
+        return MK_FP(d->seg + (ushort)(at >> 4), (ushort)at & 15);
+    return MK_FP(d->seg, d->off + (ushort)at);
 }
 
 /* ERASE: frees a dynamic array, clears a static one */

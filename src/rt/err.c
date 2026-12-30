@@ -11,8 +11,8 @@ extern ushort b_seg;                /* DEF SEG */
 
 void (*files_close)(void);
 
-/* what events, sound and graphics undo at the end */
-#define NEXIT 4
+/* what events, sound, graphics and B_OnExit undo at the end */
+#define NEXIT 5
 static void (*exits[NEXIT])(void);
 
 void rt_on_exit(void (*f)(void))
@@ -329,7 +329,9 @@ void __far rt_error(int code)
     unsigned long at = rt_caller_at();
     ushort cs = (ushort)at, ip = (ushort)(at >> 16);
     extern ushort rt_errcs;
-    int fault = rt_errcs != 0;
+    /* a division fault gives the address of the instruction; INTO
+       (Overflow) the one after it, as a call does */
+    int fault = rt_errcs != 0 && code != E_OVERFLOW;
 #pragma aux rt_errcs "*"
     input_end();
     out_screen();

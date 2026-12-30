@@ -1,0 +1,12 @@
+err 6 line 10 
+-32768 after
+err 6 line 20 
+err 9 line 30 
+err 6 line 40 
+err 6 line 50 
+ 55 
+stat 1 
+stat 2 
+ 4.25  7.5  0 
+-1 
+end

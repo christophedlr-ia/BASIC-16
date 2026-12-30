@@ -596,6 +596,21 @@ unsigned long OmfReader::getDword()
     return lo | ((unsigned long)getWord() << 16);
 }
 
+unsigned long OmfReader::getComLength()
+{
+    unsigned b = getByte();
+    unsigned long v = 0;
+    int n = b == 0x81 ? 2 : b == 0x84 ? 3 : b == 0x88 ? 4 : 0;
+    if (!n) {
+        if (b > 0x80)
+            bad_ = true;
+        return b;
+    }
+    for (int i = 0; i < n; ++i)
+        v |= (unsigned long)getByte() << (8 * i);
+    return v;
+}
+
 unsigned long OmfReader::getOffset()
 {
     return is32() ? getDword() : getWord();

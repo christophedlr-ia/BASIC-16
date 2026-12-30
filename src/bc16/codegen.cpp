@@ -3923,13 +3923,10 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
         bytes += 2;
     }
     int rk = p->kind == SK_FUNCTION ? kindOf(p->type) : -1;
-    if (rk >= 0 && onFpu(rk)) {
-        /* the address of the result: a hidden last argument */
-        if (isCdecl) {
-            unsupported(line, col, "CDECL functions of this type");
-            return;
-        }
+    if (rk >= 0 && onFpu(rk))
         callResult_ = tempMem(kindSize(rk), false);
+    if (rk >= 0 && onFpu(rk) && !isCdecl) {
+        /* the address of the result: a hidden last argument */
         code_->loadAddr(R_AX, callResult_);
         code_->push(R_AX);
         bytes += 2;
@@ -3939,6 +3936,17 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
     callRt(name);
     if (isCdecl && bytes)
         code_->aluRegImm(A_ADD, R_SP, (int)bytes);
+    if (isCdecl && rk >= 0 && onFpu(rk)) {
+        /* AX = the near address of the result, in the callee's data (it
+           may be overwritten by the next call) */
+        Mem r;
+        r.base = Mem::BX;
+        r.seg = 0;
+        r.disp = 0;
+        r.off = 0;
+        code_->movRegReg(R_BX, R_AX);
+        copyWords(callResult_, r, kindSize(rk));
+    }
     if (nstr || ncopies) {
         if (rk == K_LONG)
             code_->push(R_DX);

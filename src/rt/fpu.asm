@@ -557,6 +557,15 @@ B$FIST PROC FAR
     ret
 B$FIST ENDP
 
+; B$FUST: AX = the low word of ST0 rounded (popped): an address (PEEK)
+PUBLIC B$FUST
+B$FUST PROC FAR
+    fistp dword ptr f_q
+    fwait
+    mov  ax, word ptr f_q
+    ret
+B$FUST ENDP
+
 ; INT and FIX on ST0
 PUBLIC B$INT4, B$INT8, B$FIX4, B$FIX8
 B$INT4 PROC FAR
@@ -900,7 +909,8 @@ pw_ovf:
 ; CURRENCY on the CPU stack
 
 ; __aFcyld: pushes the 8 bytes at DS:BX; __aFcylde: at ES:BX
-PUBLIC __aFcyld, __aFcylde
+PUBLIC __aFcyld, __aFcylde, __cyld
+__cyld LABEL FAR
 __aFcyld PROC FAR
     pop  cx
     pop  dx
