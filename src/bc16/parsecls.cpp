@@ -1,9 +1,12 @@
 /*
  * BASIC-16 - parser: classes and TRY (see parser.h).
  *
- *   CLASS name
+ *   [MUSTINHERIT] CLASS name
+ *     [INHERITS class]
  *     [PUBLIC | PRIVATE | DIM] field [(bounds)] AS type {, field...}
  *     [PUBLIC | PRIVATE] SUB | FUNCTION ... END SUB | END FUNCTION
+ *     (also PROTECTED; OVERRIDABLE, OVERRIDES, MUSTOVERRIDE before SUB,
+ *     FUNCTION and PROPERTY)
  *     [PUBLIC | PRIVATE] [READONLY | WRITEONLY] PROPERTY name [(params)] AS type
  *       GET ... END GET
  *       SET [(value AS type)] ... END SET
@@ -66,9 +69,21 @@ int Parser::accessor() const
     return 0;
 }
 
+/* [MUSTINHERIT] CLASS name */
+bool Parser::classHeading()
+{
+    TokKind next = lx_.peek().kind;
+    return (word("CLASS") && (next == T_IDENT || next == T_KEYWORD)) ||
+           (word("MUSTINHERIT") && isWord(lx_.peek(), "CLASS"));
+}
+
 Stmt *Parser::classStmt(bool declare)
 {
     Stmt *s = newStmt(S_CLASS);
+    if (word("MUSTINHERIT")) {
+        s->flags = SF_MUSTOVERRIDE;
+        advance();
+    }
     if (depth_ > 0) {
         error(D_CLASS_NESTED);
         return 0;
@@ -81,33 +96,94 @@ Stmt *Parser::classStmt(bool declare)
     }
     s->name = copyText(tok());
     s->op = declare;
-    s->flags = SF_SCAN;
+    s->flags |= SF_SCAN;
     advance();
-    if (!atEndOfStatement() || is(T_COLON)) {
+    bool inherits = is(T_COLON) && isWord(lx_.peek(), "INHERITS");
+    if (!atEndOfStatement() || (is(T_COLON) && !inherits)) {
         error(D_SYNTAX);
         return 0;
     }
     addSub(s->name, N_CLASS);
+    const SubName *n = findName(s->name, (int)strlen(s->name), 1 << N_CLASS);
+    if (!n)
+        return 0;
+    class_ = n->cls;
     push(B_CLASS);
     inClass_ = true;
     scan_ = declare ? SCAN_DECLARE : SCAN_START;
     scanBody_ = false;
+    if (inherits) {
+        /* CLASS name: INHERITS class; only read once */
+        advance();
+        if (lx_.peek().kind != T_IDENT) {
+            error(D_IDENT_EXPECTED);
+            return s;
+        }
+        s->next = inheritsStmt();
+        s->next->op = 1;
+        if (!atEndOfStatement() || is(T_COLON))
+            error(D_SYNTAX);
+    }
     return s;
 }
 
-/* The methods of a class are only SUBs for its own code. */
-void Parser::forgetMethods()
+Parser::SubName *Parser::classNumber(int number) const
 {
-    SubName **pp = &subs_;
-    while (*pp) {
-        SubName *n = *pp;
-        if (n->kind == N_METHOD) {
-            *pp = n->next;
-            free(n);
-        } else {
-            pp = &n->next;
-        }
+    SubName *n = subs_;
+    while (n && (n->kind != N_CLASS || n->cls != number))
+        n = n->next;
+    return n;
+}
+
+/* The methods of a class are only SUBs for its own code and for that of the
+   classes that inherit it. */
+bool Parser::knowsMethod(const SubName *m) const
+{
+    if (!inClass_)
+        return false;
+    if (m->cls == class_)
+        return true;
+    if (m->hidden)
+        return false;
+    int c = class_;
+    while (c && c != m->cls) {
+        const SubName *n = classNumber(c);
+        c = n ? n->base : 0;
     }
+    return c != 0;
+}
+
+/* INHERITS class */
+Stmt *Parser::inheritsStmt()
+{
+    Stmt *s = newStmt(S_INHERITS);
+    advance();
+    s->name = copyText(tok());
+    if (scan_ != SCAN_NONE)
+        s->flags = SF_SCAN;
+    const SubName *b = findName(tok().text, tok().len, 1 << N_CLASS);
+    SubName *n = classNumber(class_);
+    if (b && n && b->cls < class_)          /* no circle */
+        n->base = b->cls;
+    advance();
+    return s;
+}
+
+/* TYPEOF object IS class */
+Expr *Parser::typeOf()
+{
+    Expr *e = newExpr(E_TYPEOF);
+    advance();
+    e->a = primary();
+    if (err_)
+        return 0;
+    if (!acceptKw(KW_IS) || !is(T_IDENT) || tok().suffix) {
+        error(D_SYNTAX);
+        return 0;
+    }
+    e->typeName = copyText(tok());
+    advance();
+    return e;
 }
 
 /* First reading: skips the line, in the body of a method, up to its END */
@@ -178,11 +254,31 @@ Stmt *Parser::member()
         error(D_STMT_UNRECOGNIZABLE);
         return 0;
     }
-    if (word("PUBLIC") || word("PRIVATE")) {
-        access = true;
-        if (word("PRIVATE"))
-            flags = SF_PRIVATE;
+    if (word("INHERITS") && lx_.peek().kind == T_IDENT)
+        return inheritsStmt();
+    static const struct {
+        const char *word;
+        unsigned flag;
+    } modifiers[] = {
+        { "PUBLIC", 0 }, { "PRIVATE", SF_PRIVATE },
+        { "PROTECTED", SF_PROTECTED }, { "OVERRIDABLE", SF_OVERRIDABLE },
+        { "OVERRIDES", SF_OVERRIDES }, { "MUSTOVERRIDE", SF_MUSTOVERRIDE }
+    };
+    for (int i = 0; i < 6; ++i) {
+        const Token &next = lx_.peek();
+        if (!word(modifiers[i].word) || (next.kind != T_IDENT &&
+            (next.kind != T_KEYWORD || next.keyword == KW_AS)))
+            continue;                       /* else a field may have it */
+        if (i < 3 && access)
+            break;
+        access = access || i < 3;
+        flags |= modifiers[i].flag;
         advance();
+        i = -1;
+    }
+    if ((flags & SF_VIRTUAL) && (flags & SF_PRIVATE)) {
+        error(D_SYNTAX);
+        return 0;
     }
     if (isKw(KW_SUB))
         return procStmt(S_SUB, flags);
@@ -191,6 +287,10 @@ Stmt *Parser::member()
     if ((word("PROPERTY") || word("READONLY") || word("WRITEONLY")) &&
         (lx_.peek().kind == T_IDENT || lx_.peek().kind == T_KEYWORD))
         return propertyStmt(flags);
+    if (flags & SF_VIRTUAL) {
+        error(D_SYNTAX);
+        return 0;
+    }
     if (isKw(KW_CONST) && !access)
         return scan_ == SCAN_ON ? (skipBody(), (Stmt *)0) : constStmt();
     if (acceptKw(KW_DIM))
@@ -246,7 +346,6 @@ Stmt *Parser::endMember()
     scan_ = SCAN_NONE;
     inClass_ = false;
     --depth_;
-    forgetMethods();
     return s;
 }
 
@@ -280,8 +379,14 @@ Expr *Parser::cloneDecls(Arena &to, const Expr *list)
 /* [READONLY | WRITEONLY] PROPERTY name [(params)] AS type */
 Stmt *Parser::propertyStmt(unsigned flags)
 {
-    while (word("READONLY") || word("WRITEONLY"))
-        advance();                  /* GET and SET tell it as well */
+    bool get = true, set = true;
+    while (word("READONLY") || word("WRITEONLY")) {
+        if (word("READONLY"))       /* GET and SET tell it as well */
+            set = false;
+        else
+            get = false;
+        advance();
+    }
     if (!word("PROPERTY")) {
         error(D_SYNTAX);
         return 0;
@@ -316,18 +421,44 @@ Stmt *Parser::propertyStmt(unsigned flags)
     if (err_)
         return 0;
     propName_ = propType_->name;
+    if (flags & SF_MUSTOVERRIDE) {
+        /* no GET ... END GET: only their declarations */
+        Stmt *g = get ? accessorDecl(false) : 0;
+        Stmt *t = set && !err_ ? accessorDecl(true) : 0;
+        if (g)
+            g->next = t;
+        return err_ ? 0 : g ? g : t;
+    }
     push(B_PROP);
     return 0;
 }
 
 /*
  * GET of a property P is the FUNCTION "GET@P", SET the SUB "SET@P" with the
- * value as last parameter (VALUE, BYVAL, when it is not written).
+ * value as last parameter, BYVAL (VALUE when it is not written).
  */
 Stmt *Parser::accessorStmt(bool set)
 {
-    Stmt *s = newStmt(set ? S_SUB : S_FUNCTION);
+    int line = tok().line, col = tok().col;
     advance();
+    Stmt *s = accessorDecl(set);
+    if (!s)
+        return 0;
+    s->line = line;
+    s->col = col;
+    if (scan_ != SCAN_NONE) {
+        s->flags |= SF_SCAN;
+        scanBody_ = scan_ == SCAN_ON;
+        return s;
+    }
+    push(set ? B_SUB : B_FUNCTION);
+    blocks_[depth_ - 1].sawElse = true;
+    return s;
+}
+
+Stmt *Parser::accessorDecl(bool set)
+{
+    Stmt *s = newStmt(set ? S_SUB : S_FUNCTION);
     char name[NAME_SIZE + 4];
     strcpy(name, set ? "SET@" : "GET@");
     strcat(name, propName_);
@@ -355,8 +486,8 @@ Stmt *Parser::accessorStmt(bool set)
         } else {
             v = type;
             v->name = "VALUE";
-            v->flags |= DF_BYVAL;
         }
+        v->flags |= DF_BYVAL;               /* written or not */
         if (s->list) {
             Expr *last = s->list;
             while (last->next)
@@ -366,13 +497,8 @@ Stmt *Parser::accessorStmt(bool set)
             s->list = v;
         }
     }
-    if (scan_ != SCAN_NONE) {
+    if (propFlags_ & SF_MUSTOVERRIDE)
         s->flags |= SF_SCAN;
-        scanBody_ = scan_ == SCAN_ON;
-        return s;
-    }
-    push(set ? B_SUB : B_FUNCTION);
-    blocks_[depth_ - 1].sawElse = true;
     return s;
 }
 

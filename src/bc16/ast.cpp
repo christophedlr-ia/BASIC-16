@@ -252,6 +252,13 @@ void expr(Out &o, const Expr *e)
         typeOf(o, e);
         o.putc(')');
         break;
+    case E_TYPEOF:
+        o.put("(typeof ");
+        expr(o, e->a);
+        o.space();
+        o.put(e->typeName);
+        o.putc(')');
+        break;
     case E_NEW:
         o.put("(new ");
         o.put(e->typeName);
@@ -574,9 +581,16 @@ void stmt(Out &o, const Stmt *s)
     case S_CLASS:
         open(o, s->op ? "declare class " : "class ");
         o.put(s->name);
+        if (s->flags & SF_MUSTOVERRIDE)
+            o.put(" mustinherit");
+        break;
+    case S_INHERITS:
+        open(o, "inherits ");
+        o.put(s->name);
         break;
     case S_MEMBERS:
-        open(o, s->flags & SF_PRIVATE ? "private" : "public");
+        open(o, s->flags & SF_PRIVATE ? "private" :
+                s->flags & SF_PROTECTED ? "protected" : "public");
         list(o, s->list);
         break;
     case S_END_CLASS:

@@ -168,15 +168,9 @@ void CodeGen::catchStmt(Stmt *s)
             internal(s->line, s->col);
             return;
         }
-        char name[96];
-        strcpy(name, c->name);
-        strcat(name, "@");
         code_->loadAddr(R_AX, b->var);
         code_->push(R_AX);
-        code_->ensure(8);
-        code_->byte(0xB8);                  /* mov ax, offset CLASS@ */
-        code_->extOffset(ext(name));
-        code_->push(R_AX);
+        pushClass(c);
         callRt("B$TRYK");
         code_->aluRegReg(A_OR, R_AX, R_AX);
         code_->jcc(CC_E, b->next);

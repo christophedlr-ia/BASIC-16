@@ -1,0 +1,102 @@
+' Inheritance: errors, FINALIZE, memory, results of all types
+DEFINT A-Z
+TYPE Pt
+  X AS INTEGER
+  Y AS DOUBLE
+END TYPE
+CLASS Base0
+  PROTECTED k
+  PUBLIC S AS STRING
+  OVERRIDABLE FUNCTION FL AS LONG: FL = 100000: END FUNCTION
+  OVERRIDABLE FUNCTION FD AS DOUBLE: FD = 1.5: END FUNCTION
+  OVERRIDABLE FUNCTION FC AS CURRENCY: FC = 2.25: END FUNCTION
+  OVERRIDABLE FUNCTION FP (a, b AS STRING) AS Pt
+    DIM p AS Pt
+    p.X = a: p.Y = LEN(b): FP = p
+  END FUNCTION
+  OVERRIDABLE FUNCTION FO AS Base0: FO = ME: END FUNCTION
+  OVERRIDABLE SUB Boom (n)
+    IF n = 0 THEN ERROR 77
+    Boom n - 1
+  END SUB
+  SUB FINALIZE: PRINT "B"; S; " "; : ERROR 60: END SUB
+END CLASS
+CLASS Mid: INHERITS Base0
+  PRIVATE a(1 TO 50) AS STRING, o(1 TO 3) AS Base0
+  SUB NEW
+    k = 5
+    FOR i = 1 TO 50: a(i) = STRING$(20, "m"): NEXT i
+  END SUB
+  PROTECTED FUNCTION Get5: Get5 = k: END FUNCTION
+END CLASS
+CLASS Last: INHERITS Mid
+  PUBLIC Keep AS Last
+  OVERRIDES FUNCTION FL AS LONG: FL = MYBASE.FL + Get5: END FUNCTION
+  OVERRIDES FUNCTION FD AS DOUBLE: FD = MYBASE.FD * 2 + FL: END FUNCTION
+  OVERRIDES FUNCTION FC AS CURRENCY: FC = MYBASE.FC + MYBASE.FC: END FUNCTION
+  OVERRIDES FUNCTION FP (a, b AS STRING) AS Pt
+    DIM p AS Pt
+    p = MYBASE.FP(a + 1, b + "!"): a = 99: FP = p
+  END FUNCTION
+  OVERRIDES FUNCTION FO AS Base0
+    DIM l AS Last
+    l = ME: l.S = "o": FO = l
+  END FUNCTION
+  OVERRIDES SUB Boom (n)
+    TRY
+      MYBASE.Boom n
+    FINALLY
+      PRINT "f"; n;
+    END TRY
+  END SUB
+  SUB Arr (v() AS Base0): PRINT TYPEOF v(1) IS Last: END SUB
+END CLASS
+DECLARE SUB Reuse (v() AS Base0)
+DIM b AS Base0, l AS Last, p AS Pt, m0 AS LONG, x(1 TO 2) AS Base0
+b = NEW Last
+l = b
+PRINT b.FL; b.FD; b.FC; b.FL + b.FD * b.FL
+q = 3: p = b.FP(q, "abc"): PRINT p.X; p.Y; q; b.FP(1, "").Y
+PRINT TYPEOF b.FO IS Last; b.FO.S; b.FO IS l; b.FO.FO.FL
+TRY
+  b.Boom 2
+CATCH
+  PRINT "boom"; ERR
+END TRY
+x(1) = b: x(2) = NEW Base0: Reuse x()
+l.Arr x()
+TRY
+  l = x(2)
+CATCH
+  PRINT "type"; ERR
+END TRY
+TRY
+  l = NOTHING: x(1) = NOTHING: b = NOTHING
+CATCH
+  PRINT "fin"; ERR
+END TRY
+TRY
+  ERASE x
+CATCH
+  PRINT "fin"; ERR
+END TRY
+DIM w AS Mid
+FOR j = 1 TO 2
+  IF j = 2 THEN m0 = FRE("")
+  FOR i = 1 TO 30
+    w = NEW Mid
+    TRY
+      w = NOTHING
+    CATCH
+      n = n + 1
+    END TRY
+  NEXT i
+NEXT j
+PRINT : PRINT n; m0 - FRE("")
+b = w
+PRINT b IS NOTHING; TYPEOF b IS Mid
+b.Boom 1
+END
+SUB Reuse (v() AS Base0)
+  PRINT v(1).FL; v(2).FL
+END SUB

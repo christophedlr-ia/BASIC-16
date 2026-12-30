@@ -59,11 +59,14 @@ private:
         char suffix;
     };
 
-    /* METHOD: a SUB of the class being compiled */
+    /* METHOD: a SUB of a class, only seen from it and derived ones */
     enum NameKind { N_SUB, N_CLASS, N_METHOD };
     struct SubName {
         SubName *next;
         unsigned char kind;
+        bool hidden;           /* a PRIVATE method */
+        unsigned char cls;     /* CLASS: its number; METHOD: its class */
+        unsigned char base;    /* CLASS: the number of its base or 0 */
         char name[NAME_SIZE];
     };
 
@@ -153,15 +156,21 @@ private:
     bool inClassBody() const;
     int accessor() const;
     Stmt *classStmt(bool declare);
+    bool classHeading();
     void classLine(Stmt *&head, Stmt *&tail);
     Stmt *member();
     Stmt *memberList(unsigned flags);
     Stmt *endMember();
     Stmt *propertyStmt(unsigned flags);
     Stmt *accessorStmt(bool set);
+    Stmt *accessorDecl(bool set);
     Expr *cloneDecls(Arena &to, const Expr *list);
     void skipBody();
-    void forgetMethods();
+    SubName *findName(const char *name, int len, int kinds) const;
+    SubName *classNumber(int number) const;
+    bool knowsMethod(const SubName *m) const;
+    Stmt *inheritsStmt();
+    Expr *typeOf();
     Expr *newObject();
     Stmt *methodCall(Stmt *s);
 
@@ -198,7 +207,8 @@ private:
     bool inProc() const;
     void closeProc(BlockKind kind, DiagCode without);
     void reportOpen(const Block &b);
-    void addSub(const char *name, NameKind kind = N_SUB);
+    void addSub(const char *name, NameKind kind = N_SUB,
+                bool hidden = false);
     bool isName(const char *name, int len, int kinds) const;
 
     Lexer &lx_;
@@ -218,6 +228,8 @@ private:
     int scan_;                /* first reading of a CLASS, DECLARE CLASS */
     bool scanBody_;           /* ... in the body of a method */
     bool inClass_;
+    int class_;               /* its number (SubName::cls) */
+    int nclasses_;
     /* PROPERTY being parsed, in its own arena (its line is gone when GET
        and SET come) */
     Arena *propArena_;

@@ -49,7 +49,11 @@ enum {
     SYF_PRIVATE = 8192,
     SYF_FIELD = 16384,  /* field of a class: number = its offset; params =
                            the constant bounds of an array (Bounds) or 0 */
+    SYF_PROTECTED = SYF_SHARED,             /* members of a class */
     SYF_METHOD = 32768U
+    /* A class (SK_CLASS): target = its base class, seg = number of virtual
+       methods, dims = CF_ bits. A method: number = its place among them,
+       from 1, or 0; dims = 1 if it is MUSTOVERRIDE. */
 };
 
 /* Parameter of a procedure: DF_ARRAY, DF_BYVAL, DF_SEG flags (ast.h). */

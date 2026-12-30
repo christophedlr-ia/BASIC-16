@@ -434,7 +434,9 @@ private:
     void callStmt(Stmt *s);
     /* Calls procedure p; a FUNCTION leaves its result as value() does */
     void call(Symbol *p, Expr *args, int line, int col, bool farAddr = false,
-              const Mem *self = 0);
+              const Mem *self = 0, bool overridden = false);
+    void pushClass(const Symbol *c);
+    void objTypeOf(Expr *e);
 
     /* TRY (cgtry.cpp) */
     void addRange(Range **list, unsigned from, unsigned to, unsigned pad);

@@ -276,6 +276,12 @@ static void caller_of(ushort f, ushort *cs, ushort *ip)
     *cs = p[2];
     if (is_module(*cs))
         return;
+    if (*cs == (ushort)((unsigned long)(void __far *)rt_error >> 16)) {
+        /* FINALIZE: call_fin() in obj.c left the address above ME */
+        *ip = p[4];
+        *cs = p[5];
+        return;
+    }
     for (p += 3; p < end; ++p)
         if (is_module(p[1]) && p[0] > 5 &&
             *(const uchar __far *)MK_FP(p[1], p[0] - 5) == 0x9A) {

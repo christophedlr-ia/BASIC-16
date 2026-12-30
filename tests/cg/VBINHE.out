@@ -1,0 +1,15 @@
+ 100005  100008  4.5  10001400045 
+ 4  4  99  1 
+-1 o-1  100005 
+f 0 f 1 f 2 boom 77 
+ 100005  100000 
+-1 
+type 13 
+Bo fin 60 
+B fin 60 
+B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B 
+B B B B B B B B B B B B B B B B B B B B 
+ 60  0 
+-1  0 
+
+Object variable not set in line 0 of module VBINHE   at address 01A4:0E73

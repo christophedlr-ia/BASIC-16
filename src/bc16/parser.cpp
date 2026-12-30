@@ -91,6 +91,7 @@ Parser::Parser(Lexer &lx, Diag &diag)
     : lx_(lx), diag_(diag), err_(false), lineIf_(0), selectPending_(false),
       inType_(false), typeSkip_(false), depth_(0), subs_(0), include_(0),
       pending_(0), scan_(SCAN_NONE), scanBody_(false), inClass_(false),
+      class_(0), nclasses_(0),
       propArena_(0), propName_(0), propList_(0), propType_(0), propFlags_(0)
 {
 }
@@ -268,7 +269,7 @@ void Parser::closeProc(BlockKind kind, DiagCode without)
     --depth_;
 }
 
-void Parser::addSub(const char *name, NameKind kind)
+void Parser::addSub(const char *name, NameKind kind, bool hidden)
 {
     if (isName(name, (int)strlen(name), 1 << kind))
         return;
@@ -280,6 +281,10 @@ void Parser::addSub(const char *name, NameKind kind)
     strncpy(n->name, name, NAME_SIZE - 1);
     n->name[NAME_SIZE - 1] = '\0';
     n->kind = (unsigned char)kind;
+    n->hidden = hidden;
+    n->cls = (unsigned char)(kind == N_CLASS ? ++nclasses_ :
+                             kind == N_METHOD ? class_ : 0);
+    n->base = 0;
     n->next = subs_;
     subs_ = n;
 }
@@ -292,16 +297,22 @@ bool Parser::isSub(const char *name, int len) const
 /* A name of one of the kinds (bits 1 << NameKind) */
 bool Parser::isName(const char *name, int len, int kinds) const
 {
-    for (const SubName *n = subs_; n; n = n->next) {
+    return findName(name, len, kinds) != 0;
+}
+
+Parser::SubName *Parser::findName(const char *name, int len, int kinds) const
+{
+    for (SubName *n = subs_; n; n = n->next) {
         if (!(kinds & (1 << n->kind)))
             continue;
         int i = 0;
         while (i < len && n->name[i] && upper(n->name[i]) == upper(name[i]))
             ++i;
-        if (i == len && n->name[i] == '\0')
-            return true;
+        if (i == len && n->name[i] == '\0' &&
+            (n->kind != N_METHOD || knowsMethod(n)))
+            return n;
     }
-    return false;
+    return 0;
 }
 
 /* ---------------------------------------------------------------- */
@@ -576,8 +587,7 @@ Stmt *Parser::statement()
             lx_.peek().kind != T_EQ)
             return implicitCall();
         /* new words, only where BC gives an error */
-        if (word("CLASS") && lineIf_ == 0 &&
-            (lx_.peek().kind == T_IDENT || lx_.peek().kind == T_KEYWORD))
+        if (lineIf_ == 0 && classHeading())
             return classStmt(false);
         if (word("SET") && lx_.peek().kind == T_IDENT) {
             advance();
@@ -2466,7 +2476,12 @@ Stmt *Parser::procStmt(StmtKind kind, unsigned flags)
     if (err_)
         return 0;
     if (kind == S_SUB)
-        addSub(s->name, inClass_ ? N_METHOD : N_SUB);
+        addSub(s->name, inClass_ ? N_METHOD : N_SUB,
+               (flags & SF_PRIVATE) != 0);
+    if (inClass_ && (flags & SF_MUSTOVERRIDE)) {
+        s->flags |= SF_SCAN;                /* no body */
+        return s;
+    }
     if (scan_ != SCAN_NONE) {
         /* only the declaration */
         s->flags |= SF_SCAN;
@@ -2482,7 +2497,7 @@ Stmt *Parser::declareStmt()
 {
     Stmt *s = newStmt(S_DECLARE);
     advance();
-    if (word("CLASS") && lx_.peek().kind == T_IDENT)
+    if (classHeading())
         return classStmt(true);
     if (!isKw(KW_SUB) && !isKw(KW_FUNCTION)) {
         error(D_SYNTAX);
@@ -2907,6 +2922,8 @@ Expr *Parser::primaryItem()
             advance();
             return newObject();
         }
+        if (nclasses_ && word("TYPEOF") && lx_.peek().kind == T_IDENT)
+            return typeOf();
         e = newExpr(E_VAR);
         e->name = copyText(t);
         e->suffix = t.suffix;

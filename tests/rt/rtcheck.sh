@@ -70,13 +70,14 @@ for name in $(sed 's/#.*//' "$root/tests/rt/LIST"); do
         objs="QBMAIN+$name"
     elif [ -f "${src%.*}.B16" ]; then
         cp "${src%.*}.B16" "$work/$name.B16"
-        if ! (cd "$work" && "$host/bc16" $opts "$name.B16,B16MOD.OBJ;" > "$name.BC" 2>&1); then
+        nb16=$((${nb16:-0} + 1))            # linked later: its own object
+        if ! (cd "$work" && "$host/bc16" $opts "$name.B16,B16MOD$nb16.OBJ;" > "$name.BC" 2>&1); then
             echo "FAIL $name: BC16 errors in $name.B16"
             tr -d '\r' < "$work/$name.BC"
             fail=1
             continue
         fi
-        objs="$name+B16MOD"
+        objs="$name+B16MOD$nb16"
     fi
     eval "objs_$name=\$objs"
     if ! (cd "$work" && "$host/bc16" $opts "$name.BAS" > "$name.BC" 2>&1); then

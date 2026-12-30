@@ -67,6 +67,8 @@ public:
 
     /* The class of an object type, 0 for that of NOTHING */
     Symbol *classType(TypeRef t) const { return classOf(t); }
+    /* The virtual methods of a class: cls->seg entries */
+    Symbol **slots(const Symbol *cls) const { return slots_[cls->number]; }
 
 private:
     enum {
@@ -187,10 +189,17 @@ private:
 
     /* Classes (semacls.cpp) */
     void classStmt(Stmt *s);
+    void inheritsStmt(Stmt *s);
     void endClass(Stmt *s);
     void membersStmt(Stmt *s);
     void addField(Expr *d, unsigned flags);
     void methodDecl(Stmt *s);
+    bool addSlot(Symbol *cls, Symbol *m);
+    void checkOverride(const Stmt *s, const char *name, SymKind kind,
+                       TypeRef t, const Param *p, unsigned count,
+                       Symbol *&base);
+    bool isBaseNew(const Stmt *s) const;
+    void baseNew(Stmt *s);
     void methodStmt(Stmt *s);
     bool methodCall(Stmt *s);
     /* the name of a procedure: CLASS@NAME in a class */
@@ -201,6 +210,14 @@ private:
     Symbol *method(const Symbol *cls, const char *prefix,
                    const char *name) const;
     Symbol *field(const Symbol *cls, const char *name) const;
+    Symbol *member(Symbol *cls, const char *name, int how, bool hide,
+                   Symbol *&owner) const;
+    Symbol *inherited(const char *name) const;
+    Symbol *ownField(const char *name) const;
+    bool visible(const Symbol *m, const Symbol *owner) const;
+    static bool derives(const Symbol *cls, const Symbol *base);
+    static bool compatible(TypeRef to, TypeRef from);
+    bool fits(TypeRef to, Expr *from, TypeRef ft);
     bool isMember(const char *name) const;
     bool isLocal(const char *name) const;
     bool objectRoot(const char *name);
@@ -264,6 +281,9 @@ private:
     bool classScan_;            /* its first reading, or DECLARE CLASS */
     unsigned nclasses_;
     Symbol *classes_[MAX_CLASSES + 1];
+    Symbol **slots_[MAX_CLASSES + 1];
+    bool needBase_;             /* SUB NEW: MYBASE.NEW comes first */
+    bool inBaseNew_;
     Arena *nodes_;              /* expressions made here, for one line */
     enum { REF_VALUE, REF_SET, REF_CALL };
     int how_;                   /* what the next member is wanted for */

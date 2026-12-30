@@ -1,0 +1,40 @@
+new dog/animal rex
+rex fetches stick bone
+rex says woof; 
+rex says woof; rex says woof; 
+rex says woof; 
+-1 rex 4 12.5 70000 dog/animal 8 animaldog
+ 12  12.5 
+show woof 12.5  rex says woof; 
+v woof
+show woof 12.5  rex says woof; 
+new dog/animal pup
+never 9 
+ 1 pup 3 12.5 70000 0 
+show yip 12.5  tiny: pup says yip; pup says yip; 
+new animal tom
+-1  0 -1 rex says woof; 
+-1 -1 -1 tiny: pup says yip; pup says yip; 
+ 0  0 -1 cattom says meow; 
+ 0  0  0 
+-1 yip
+not a puppy 13 -1 
+new animal bad
+~animal bad
+not a dog 13 
+new dog/animal made
+dog/animalnew dog/animal pup
+-1 
+~dog ~animal pup
+new animal x
+meow
+meowwoof
+new dog/animal pup
+caught yip
+~dog ~animal rex
+~animal tom
+~dog ~animal made
+~dog ~animal pup
+~dog ~animal pup
+~animal x
+end

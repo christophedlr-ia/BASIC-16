@@ -164,6 +164,15 @@ void CodeGen::objValue(Expr *e, bool &owned)
         objNew(e);
         owned = true;
         return;
+    case E_CAST:
+        /* AX again, or "Type mismatch" (which drops an owned one) */
+        objValue(e->a, owned);
+        code_->push(R_AX);
+        pushClass(sema_.classType(e->type));
+        code_->movRegImm(R_AX, owned);
+        code_->push(R_AX);
+        callRt("B$OBJK");
+        return;
     default:
         break;
     }
@@ -263,6 +272,39 @@ void CodeGen::objCompare(Expr *e)
     code_->aluRegReg(A_CMP, R_AX, R_CX);
 }
 
+/* Pushes the address of a class (CLASS@). */
+void CodeGen::pushClass(const Symbol *c)
+{
+    char name[96];
+    if (!c) {
+        internal(0, 0);
+        return;
+    }
+    strcpy(name, c->name);
+    strcat(name, "@");
+    code_->ensure(8);
+    code_->byte(0xB8);                      /* mov ax, offset CLASS@ */
+    code_->extOffset(ext(name));
+    code_->push(R_AX);
+}
+
+/* AX = TYPEOF a IS class */
+void CodeGen::objTypeOf(Expr *e)
+{
+    char name[96];
+    bool owned;
+    upperName(name, sizeof name, e->typeName, (int)strlen(e->typeName));
+    objValue(e->a, owned);
+    if (owned) {
+        Mem m = objSlot();
+        objSet(m, true);
+        code_->movRegMem(R_AX, m);
+    }
+    code_->push(R_AX);
+    pushClass(sema_.global(name, SK_CLASS));
+    callRt("B$OBJI");
+}
+
 /* AX = NEW class(args), owned */
 void CodeGen::objNew(Expr *e)
 {
@@ -274,11 +316,7 @@ void CodeGen::objNew(Expr *e)
         internal(e->line, e->col);
         return;
     }
-    strcat(name, "@");
-    code_->ensure(8);
-    code_->byte(0xB8);                      /* mov ax, offset CLASS@ */
-    code_->extOffset(ext(name));
-    code_->push(R_AX);
+    pushClass(c);
     callRt("B$OBJN");
     if (!e->sym)
         return;
@@ -296,9 +334,10 @@ void CodeGen::objNew(Expr *e)
  */
 void CodeGen::methodCall(Expr *e)
 {
+    bool over = e->sym->number && !(e->flags & EF_BASE);
     if (isMe(e->a)) {
         Mem me = meMem();
-        call(e->sym, e->args, e->line, e->col, false, &me);
+        call(e->sym, e->args, e->line, e->col, false, &me, over);
         return;
     }
     Mem slot;
@@ -314,7 +353,7 @@ void CodeGen::methodCall(Expr *e)
     if (!active())
         return;
     objCheck(slot);
-    call(e->sym, e->args, e->line, e->col, false, &slot);
+    call(e->sym, e->args, e->line, e->col, false, &slot, over);
     if (!drop)
         return;
     int k = e->sym->kind == SK_FUNCTION ? kindOf(e->sym->type) : K_BAD;
@@ -365,13 +404,15 @@ void CodeGen::freeFieldArrays()
 /*
  * END CLASS: the description of the class, CLASS@ in BC_CN, for the
  * runtime (words):
- *   size of an object, 0 (reserved: base class),
- *   far address of SUB FINALIZE or 0,
- *   for each field that needs care: its kind, its offset, and for an array
+ *   size of an object, address of the base class or 0,
+ *   far address of its own SUB FINALIZE or 0,
+ *   for each field of its own that needs care: its kind, its offset, and for an array
  *   (kind 3) what its elements are (0 numbers, 1 strings, 2 objects), its
  *   flags << 8 | dimensions as given to B$DDIM (0: made by REDIM), the
  *   element size, then for each dimension the upper and lower bounds;
  *   0.
+ * Before CLASS@, the far addresses of the virtual methods (OVERRIDABLE), the
+ * first one last: number n is at CLASS@ - 4 * n in all derived classes too.
  */
 void CodeGen::classEnd(Stmt *s)
 {
@@ -395,25 +436,50 @@ void CodeGen::classEnd(Stmt *s)
     unsigned finExt = fin ? ext(name) : 0;
     cnSize_ = (cnSize_ + 1) & ~1u;
     unsigned at = cnSize_;
+    unsigned char b[2 * (5 + 2 * 8)];
+    memset(b, 0, sizeof b);
+    OmfFixup f;
+    f.loc = OMF_LOC_POINTER;
+    f.selfRelative = false;
+    f.frameMethod = OMF_M_TARGET;
+    f.frameIndex = 0;
+    f.targetMethod = OMF_M_EXTERNAL;
+    f.displacement = 0;
+    for (unsigned i = c->seg; i-- > 0; at += 4) {
+        const Symbol *m = sema_.slots(c)[i];
+        if (m->dims) {
+            w_->data(SEG_CN, at, b, 4);     /* MUSTOVERRIDE */
+            continue;
+        }
+        f.targetIndex = ext(m->name);
+        w_->data(SEG_CN, at, b, 4, &f);
+    }
+    unsigned baseExt = 0;
+    if (c->target) {
+        strcpy(name, c->target->name);
+        strcat(name, "@");
+        baseExt = ext(name);
+    }
     strcpy(name, c->name);
     strcat(name, "@");
     w_->publicSym(name, GRP_DGROUP, SEG_CN, at);
-    unsigned char b[2 * (5 + 2 * 8)];
-    memset(b, 0, sizeof b);
     b[0] = (unsigned char)(c->size & 0xFF);
     b[1] = (unsigned char)(c->size >> 8);
-    w_->data(SEG_CN, at, b, 4);
+    w_->data(SEG_CN, at, b, 2);
     b[0] = b[1] = 0;
+    if (c->target) {
+        OmfFixup o = f;
+        o.loc = OMF_LOC_OFFSET;
+        o.frameMethod = OMF_M_GROUP;
+        o.frameIndex = GRP_DGROUP;
+        o.targetIndex = baseExt;
+        w_->data(SEG_CN, at + 2, b, 2, &o);
+    } else {
+        w_->data(SEG_CN, at + 2, b, 2);
+    }
     at += 4;
     if (fin) {
-        OmfFixup f;
-        f.loc = OMF_LOC_POINTER;
-        f.selfRelative = false;
-        f.frameMethod = OMF_M_TARGET;
-        f.frameIndex = 0;
-        f.targetMethod = OMF_M_EXTERNAL;
         f.targetIndex = finExt;
-        f.displacement = 0;
         w_->data(SEG_CN, at, b, 4, &f);
     } else {
         w_->data(SEG_CN, at, b, 4);

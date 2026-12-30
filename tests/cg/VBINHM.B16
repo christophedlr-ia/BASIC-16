@@ -1,0 +1,37 @@
+MUSTINHERIT CLASS Shape
+  PRIVATE id AS INTEGER, pts() AS SINGLE
+  PROTECTED Label AS STRING, n AS INTEGER
+  SUB NEW
+    Label = "shape": id = 7
+    REDIM pts(1 TO 10)
+  END SUB
+  MUSTOVERRIDE FUNCTION Area AS DOUBLE
+  OVERRIDABLE FUNCTION Text AS STRING
+    Text = "[" + Label + STR$(Area) + STR$(id) + "]"
+  END FUNCTION
+  PROTECTED SUB AddPoint (x AS SINGLE)
+    n = n + 1: pts(n) = x
+  END SUB
+  FUNCTION Total AS SINGLE
+    DIM i AS INTEGER, t AS SINGLE
+    FOR i = 1 TO n: t = t + pts(i): NEXT i
+    Total = t
+  END FUNCTION
+  PRIVATE SUB Hidden: PRINT "hidden": END SUB
+  SUB FINALIZE: Label = "": END SUB
+END CLASS
+CLASS Square
+  INHERITS Shape
+  PROTECTED Side AS DOUBLE
+  SUB NEW (s AS DOUBLE)
+    Side = s: AddPoint (s)
+  END SUB
+  OVERRIDES FUNCTION Area AS DOUBLE: Area = Side * Side: END FUNCTION
+  OVERRIDABLE PROPERTY Size AS DOUBLE
+    GET: Size = Side: END GET
+    SET: Side = VALUE: END SET
+  END PROPERTY
+END CLASS
+FUNCTION Biggest (a AS Shape, b AS Shape) AS Shape
+  IF a.Area > b.Area THEN Biggest = a ELSE Biggest = b
+END FUNCTION

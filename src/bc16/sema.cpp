@@ -176,7 +176,7 @@ static int countList(const Expr *e)
 }
 
 /* An assignment or a BYREF argument may convert between these. */
-static bool compatible(TypeRef to, TypeRef from)
+bool Sema::compatible(TypeRef to, TypeRef from)
 {
     if (isNumeric(to.base))
         return isNumeric(from.base);
@@ -256,7 +256,7 @@ Sema::Sema(Diag &diag)
     : diag_(diag), sink_(0), depth_(0), endPending_(false), globals_(new SymTable), locals_(new SymTable), proc_(0),
       fn_(0), procId_(0), optE_(false), optX_(false), optV_(false), nextProcId_(0), dynamic_(false), err_(false),
       lhsField_(false), allowNew_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
-      class_(0), classScan_(false), nclasses_(0), nodes_(0),
+      class_(0), classScan_(false), nclasses_(0), needBase_(false), inBaseNew_(false), nodes_(0),
       regions_(0), nregions_(0), maxRegions_(0), region_(0), leaves_(0), how_(REF_VALUE),
       nselect_(0)
 {
@@ -264,6 +264,8 @@ Sema::Sema(Diag &diag)
         defTypes_[i] = TB_SINGLE;
     for (unsigned r = 0; r <= MAX_RECORDS; ++r)
         records_[r] = 0;
+    for (unsigned c = 0; c <= MAX_CLASSES; ++c)
+        slots_[c] = 0;
     for (int b = 0; b < LABEL_BUCKETS; ++b) {
         labels_[b] = 0;
         refs_[b] = 0;
@@ -277,6 +279,8 @@ Sema::~Sema()
     delete locals_;
     delete globals_;
     delete nodes_;
+    for (unsigned c = 0; c <= MAX_CLASSES; ++c)
+        free(slots_[c]);
     free(regions_);
     while (leaves_) {
         Leave *n = leaves_->next;
@@ -419,7 +423,7 @@ Symbol *Sema::variable(const char *name, char suffix, SymKind kind,
     TypeBase st = suffixType(suffix);
     if (kind == SK_ARRAY && inMethod() && !isLocal(name)) {
         /* an array field of the class */
-        Symbol *f = field(class_, name);
+        Symbol *f = ownField(name);
         if (f && f->kind == SK_ARRAY) {
             if (st != TB_NONE && !suffixMatches(f->type.base, st)) {
                 error(at, D_DUP_DEF);
@@ -979,8 +983,20 @@ TypeRef Sema::operand(Expr *e)
     case E_NEW:
         t = newObject(e);
         break;
+    case E_TYPEOF: {
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, e->typeName, (int)strlen(e->typeName));
+        t = operand(e->a);
+        if (!err_ && t.base != TB_OBJECT)
+            error(e->a, D_OBJECT_REQUIRED);
+        else if (!globals_->find(name, SK_CLASS))
+            error(e, D_TYPE_NOT_DEF);
+        t = makeType(err_ ? TB_NONE : TB_INTEGER);
+        break;
+    }
     case E_ME:
     case E_NOTHING:
+    case E_CAST:
     case E_OBJFLD:
     case E_METHOD:
         return e->type;             /* done */
@@ -1353,7 +1369,8 @@ TypeRef Sema::binaryOp(Expr *e)
         TypeRef x = operand(e->a);
         TypeRef y = err_ ? noType() : operand(e->b);
         if (!err_ && (x.base != TB_OBJECT || y.base != TB_OBJECT ||
-                      (x.arg && y.arg && x.arg != y.arg)))
+                      (x.arg && y.arg && !derives(classOf(x), classOf(y)) &&
+                       !derives(classOf(y), classOf(x)))))
             error(e, D_OBJECT_REQUIRED);
         return makeType(err_ ? TB_NONE : TB_INTEGER);
     }
@@ -1511,7 +1528,9 @@ void Sema::callArgs(Symbol *proc, Expr *args, int line, int col, bool calls)
             continue;
         if (!(p->flags & DF_BYVAL) && isVariable(a) &&
             proc->kind != SK_DEFFN) {
+            /* a variable of another class is passed by value */
             bool same = sameType(p->type, t) ||
+                        (p->type.base == TB_OBJECT && fits(p->type, a, t)) ||
                         (p->type.base == TB_STRING && t.base == TB_FIXSTR);
             if (!same) {
                 error(a, D_PARAM_TYPE);
@@ -1519,7 +1538,7 @@ void Sema::callArgs(Symbol *proc, Expr *args, int line, int col, bool calls)
             }
             continue;
         }
-        if (!compatible(p->type, t)) {
+        if (!fits(p->type, a, t)) {
             error(a, D_TYPE_MISMATCH);
             return;
         }
@@ -1650,7 +1669,7 @@ void Sema::checkAssign(TypeRef to, Expr *from, TypeRef ft)
 {
     if (err_ || to.base == TB_NONE)
         return;
-    if (!compatible(to, ft)) {
+    if (!fits(to, from, ft)) {
         error(from, D_TYPE_MISMATCH);
         return;
     }
@@ -1679,7 +1698,10 @@ void Sema::statements(Stmt *s)
     for (; s; s = s->next) {
         err_ = false;
         how_ = REF_VALUE;
+        if (needBase_ && depth_ == 1)
+            baseNew(s);
         statement(s);
+        inBaseNew_ = false;
         if (depth_ == 1) {
             if (sink_)
                 sink_->statement(s);
@@ -1715,6 +1737,9 @@ void Sema::statement(Stmt *s)
         break;
     case S_CLASS:
         classStmt(s);
+        break;
+    case S_INHERITS:
+        inheritsStmt(s);
         break;
     case S_MEMBERS:
         membersStmt(s);
@@ -2328,7 +2353,7 @@ void Sema::dimStmt(Stmt *s)
                 return;
             }
             if (!old && redim && inMethod() && !isLocal(name)) {
-                old = field(class_, name);
+                old = ownField(name);
                 if (old && old->kind != SK_ARRAY)
                     old = 0;
                 if (old && (as || d->suffix) && !sameType(old->type, t)) {
@@ -2808,10 +2833,20 @@ void Sema::procStmt(Stmt *s)
             error(s->line, s->col, D_DUP_DEF);
         else if (ok && (sym->flags & SYF_PARAMS))
             sameParams(sym, p, count, s->line, s->col);
+        else if (class_ && ((s->flags & SF_VIRTUAL) != 0) !=
+                               (sym->number != 0))
+            error(s->line, s->col, D_DUP_DEF);  /* not as DECLAREd */
         if (err_)
             sym = 0;
     } else {
-        sym = globals_->add(name, kind);
+        if (class_) {
+            /* the first reading did not take it: why? */
+            Symbol *base;
+            checkOverride(s, strchr(name, '@') + 1, kind, t, p, count, base);
+            if (s->flags & SF_VIRTUAL)
+                error(s->line, s->col, D_DUP_DEF);
+        }
+        sym = err_ ? 0 : globals_->add(name, kind);
         if (sym)
             sym->type = t;
     }
@@ -2837,6 +2872,8 @@ void Sema::procStmt(Stmt *s)
     if (class_) {
         sym->flags |= SYF_METHOD;
         s->name = sym->name;                /* for the code generator */
+        needBase_ = class_->target && kind == SK_SUB &&
+                    strcmp(strchr(name, '@'), "@NEW") == 0;
     }
     addParamLocals(s->list, p);
 }

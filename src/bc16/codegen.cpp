@@ -628,7 +628,7 @@ void CodeGen::statement(Stmt *s)
         usesTry_ = true;
     if (s->flags & SF_SCAN)
         return;                             /* a class: only declarations */
-    if (s->kind == S_MEMBERS)
+    if (s->kind == S_MEMBERS || s->kind == S_INHERITS)
         return;
     if (s->kind == S_END_CLASS) {
         classEnd(s);
@@ -2606,6 +2606,8 @@ void CodeGen::hoistCalls(Expr *e)
         case E_PAREN:
         case E_FIELD:
         case E_OBJFLD:
+        case E_CAST:
+        case E_TYPEOF:
             hoistCalls(e->a);
             break;
         case E_BUILTIN:
@@ -2767,6 +2769,9 @@ void CodeGen::gen(Expr *e, int k)
             return;
         }
         binary(e, k);
+        return;
+    case E_TYPEOF:
+        objTypeOf(e);
         return;
     case E_BUILTIN:
         builtin(e, k);
@@ -4102,7 +4107,7 @@ void CodeGen::callStmt(Stmt *s)
  * self (a method): where the address of its object is, pushed last.
  */
 void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr,
-                   const Mem *self)
+                   const Mem *self, bool overridden)
 {
     Expr *argv[MAX_ARGS];
     int n = 0;
@@ -4306,9 +4311,25 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr,
         code_->pushMem(*self);
         bytes += 2;
     }
-    char name[96];
-    publicName(p, name, sizeof name);
-    callRt(name);
+    if (self && overridden) {
+        /* the method of the object's own class: see classEnd() */
+        if (fpDirty_) {
+            code_->fwait();
+            fpDirty_ = false;
+        }
+        unsigned at = 0u - 4 * p->number;
+        code_->movRegMem(R_BX, *self);
+        code_->ensure(8);
+        code_->byte(0x8B);                  /* mov bx, [bx] */
+        code_->byte(0x1F);
+        code_->byte(0xFF);                  /* call far [bx - 4 * number] */
+        code_->byte(0x9F);
+        code_->word(at & 0xFFFFu);
+    } else {
+        char name[96];
+        publicName(p, name, sizeof name);
+        callRt(name);
+    }
     if (isCdecl && bytes)
         code_->aluRegImm(A_ADD, R_SP, (int)bytes);
     if (isCdecl && rk >= 0 && onFpu(rk)) {

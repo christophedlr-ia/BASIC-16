@@ -72,10 +72,12 @@ enum ExprKind {
     E_LABEL,      /* name: line number or label */
     E_LETTERS,    /* DEFxxx range: ival = first letter, op = last */
     E_COORD,      /* graphics point (a, b); flags & 1: STEP */
+    E_TYPEOF,     /* TYPEOF a IS typeName */
     E_NEW,        /* NEW typeName(args); sym: its SUB NEW or 0 */
     /* Made by semantic analysis (classes); a = the object, 0 for ME */
     E_ME,
     E_NOTHING,
+    E_CAST,       /* a, checked when it runs to be of class type */
     E_OBJFLD,     /* a field of an object: ival = offset (sym) */
     E_METHOD      /* a call of method sym with args */
 };
@@ -87,7 +89,8 @@ enum ExprKind {
  * returns a record: a call, or, with EF_RESULT, the result of the function
  * being defined (F = r, F.X = 1 inside F).
  */
-enum { EF_ELEMENT = 0x40, EF_RESULT = 0x20 };
+enum { EF_ELEMENT = 0x40, EF_RESULT = 0x20,
+       EF_BASE = 0x10 };    /* E_ME, E_METHOD: MYBASE, not overridden */
 
 /* E_DECL flags */
 enum {
@@ -230,7 +233,9 @@ enum StmtKind {
                        ROLLBACK ALL: op = 1 */
     S_METHOD,       /* a = call of a method; line, col: where BC would want
                        the = of an assignment */
-    S_CLASS,        /* name; op = 1: DECLARE CLASS */
+    S_CLASS,        /* name; op = 1: DECLARE CLASS; SF_MUSTOVERRIDE for
+                       MUSTINHERIT */
+    S_INHERITS,     /* name; op = 1: on the line of CLASS */
     S_MEMBERS,      /* fields of a class: list = E_DECL, SF_PRIVATE */
     S_END_CLASS,    /* op as S_CLASS */
     S_TRY,
@@ -260,7 +265,13 @@ enum {
     SF_SCAN = 4096,     /* classes: a declaration only (first reading of the
                            class, or DECLARE CLASS) */
     SF_PRIVATE = 8192,
-    SF_SET = 16384      /* SET a = b */
+    SF_SET = 16384,     /* SET a = b */
+    /* S_SUB, S_FUNCTION, S_MEMBERS in a class */
+    SF_OVERRIDABLE = 1,
+    SF_OVERRIDES = 2,
+    SF_MUSTOVERRIDE = 4,
+    SF_PROTECTED = 8,
+    SF_VIRTUAL = 7
 };
 
 struct Stmt {

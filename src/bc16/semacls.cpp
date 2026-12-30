@@ -15,6 +15,13 @@
 
 namespace b16 {
 
+/* Symbol::dims of a class */
+enum {
+    CF_ABSTRACT = 1,        /* MUSTINHERIT */
+    CF_INHERITS = 2,        /* INHERITS met by the second reading */
+    CF_MEMBERS = 4          /* it has methods */
+};
+
 static TypeRef noType()
 {
     return makeType(TB_NONE);
@@ -44,6 +51,100 @@ Symbol *Sema::field(const Symbol *cls, const char *name) const
     return findElement((Symbol *)cls, name);
 }
 
+/* cls is base or inherits it */
+bool Sema::derives(const Symbol *cls, const Symbol *base)
+{
+    while (cls && cls != base)
+        cls = cls->target;
+    return cls != 0;
+}
+
+/* The code being analyzed may use m, a member of owner. */
+bool Sema::visible(const Symbol *m, const Symbol *owner) const
+{
+    if (m->flags & SYF_PRIVATE)
+        return owner == class_;
+    return !(m->flags & SYF_PROTECTED) || derives(class_, owner);
+}
+
+/*
+ * The member name of an object of class cls, its own or inherited from
+ * owner. how = REF_SET: the SET of a property, else its GET. hide: only
+ * what the current code may use.
+ */
+Symbol *Sema::member(Symbol *cls, const char *name, int how, bool hide,
+                     Symbol *&owner) const
+{
+    for (Symbol *c = cls; c; c = c->target) {
+        Symbol *m = field(c, name);
+        if (!m)
+            m = method(c, "", name);
+        if (!m)
+            m = method(c, how == REF_SET ? "SET@" : "GET@", name);
+        if (m && (!hide || visible(m, c))) {
+            owner = c;
+            return m;
+        }
+    }
+    return 0;
+}
+
+/* The field name of the current class */
+Symbol *Sema::ownField(const char *name) const
+{
+    Symbol *owner;
+    Symbol *m = member(class_, name, REF_VALUE, true, owner);
+    return m && (m->flags & SYF_FIELD) ? m : 0;
+}
+
+/* What a new member name (or GET@NAME, SET@NAME) of the current class would
+   hide or override */
+Symbol *Sema::inherited(const char *name) const
+{
+    const char *plain = strchr(name, '@');
+    plain = plain ? plain + 1 : name;
+    for (Symbol *c = class_->target; c; c = c->target) {
+        Symbol *m = method(c, "", name);
+        if (!m)
+            m = field(c, plain);
+        if (!m && plain != name)
+            m = method(c, "", plain);
+        if (!m && plain == name)
+            m = method(c, "GET@", name);
+        if (!m && plain == name)
+            m = method(c, "SET@", name);
+        if (m && visible(m, c))
+            return m;
+    }
+    return 0;
+}
+
+/* from, of type ft, may be given to a variable of type to. An object of a
+   base class is checked when the program runs. */
+bool Sema::fits(TypeRef to, Expr *from, TypeRef ft)
+{
+    const Symbol *a = classOf(to), *b = classOf(ft);
+    if (!a || !b || a == b || derives(b, a))
+        return a && b ? true : compatible(to, ft);
+    if (!derives(a, b))
+        return false;
+    Expr *e = node(E_CAST, from);
+    if (!e)
+        return true;
+    Expr *next = from->next;
+    *e = *from;
+    e->next = 0;
+    from->kind = E_CAST;
+    from->flags = 0;
+    from->sym = 0;
+    from->args = 0;
+    from->b = 0;
+    from->a = e;
+    from->next = next;
+    from->type = to;
+    return true;
+}
+
 void Sema::procName(char *out, const char *name) const
 {
     /* at most 40 + 1 + 4 + 40 characters */
@@ -71,8 +172,9 @@ bool Sema::isLocal(const char *name) const
 
 bool Sema::isMember(const char *name) const
 {
-    return field(class_, name) || method(class_, "", name) ||
-           method(class_, "GET@", name) || method(class_, "SET@", name);
+    Symbol *owner;
+    return member(class_, name, REF_VALUE, true, owner) ||
+           member(class_, name, REF_SET, true, owner);
 }
 
 /* An expression made by the analysis; it lives as long as the line. */
@@ -129,6 +231,61 @@ void Sema::classStmt(Stmt *s)
     class_ = c;
     if (!s->op)
         c->flags |= SYF_DEFINED;
+    if ((c->flags & SYF_PARAMS) && !err_ &&
+        ((s->flags & SF_MUSTOVERRIDE) != 0) != ((c->dims & CF_ABSTRACT) != 0))
+        diag_.report(s->line, s->col, D_DUP_DEF);
+    if (s->flags & SF_MUSTOVERRIDE)
+        c->dims |= CF_ABSTRACT;
+}
+
+/* INHERITS class: the fields and virtual methods of the base come first. */
+void Sema::inheritsStmt(Stmt *s)
+{
+    char name[NAME_SIZE];
+    if (!class_)
+        return;
+    upperName(name, sizeof name, s->name, (int)strlen(s->name));
+    Symbol *b = globals_->find(name, SK_CLASS);
+    if (!b || b == class_ || !(b->flags & SYF_PARAMS)) {
+        error(s->line, s->col, D_TYPE_NOT_DEF);
+        return;
+    }
+    if (class_->flags & SYF_PARAMS) {
+        /* second reading, or a class DECLAREd before */
+        if (class_->target != b || (class_->dims & CF_INHERITS))
+            error(s->line, s->col, class_->target ? D_DUP_DEF
+                                                  : D_INHERITS_FIRST);
+        else if (!classScan_ || s->op)
+            class_->dims |= CF_INHERITS;
+        return;
+    }
+    if (class_->target || class_->elems || (class_->dims & CF_MEMBERS)) {
+        error(s->line, s->col, D_INHERITS_FIRST);
+        return;
+    }
+    class_->target = b;
+    if (s->op)                              /* on the line of CLASS */
+        class_->dims |= CF_INHERITS;
+    class_->size = b->size;
+    for (unsigned i = 0; i < b->seg; ++i)
+        if (!addSlot(class_, slots_[b->number][i]))
+            return;
+}
+
+/* One more virtual method in cls */
+bool Sema::addSlot(Symbol *cls, Symbol *m)
+{
+    Symbol **&t = slots_[cls->number];
+    if (cls->seg % 8 == 0) {
+        Symbol **n = (Symbol **)realloc(t, (cls->seg + 8) * sizeof(Symbol *));
+        if (!n) {
+            error(0, 0, D_OUT_OF_MEMORY);
+            return false;
+        }
+        t = n;
+    }
+    t[cls->seg++] = m;
+    return true;
 }
 
 void Sema::endClass(Stmt *s)
@@ -136,6 +293,14 @@ void Sema::endClass(Stmt *s)
     if (!class_)
         return;
     class_->flags |= SYF_PARAMS;            /* its fields are known */
+    if (!(s->flags & SF_SCAN) || s->op) {
+        if (!s->op && class_->target && !(class_->dims & CF_INHERITS))
+            error(s->line, s->col, D_DUP_DEF);  /* not as DECLAREd */
+        if (!(class_->dims & CF_ABSTRACT))
+            for (unsigned i = 0; i < class_->seg; ++i)
+                if (slots_[class_->number][i]->dims)
+                    error(s->line, s->col, D_MUST_OVERRIDE);
+    }
     if ((s->flags & SF_SCAN) && !s->op) {
         classScan_ = false;                 /* now the code */
         return;
@@ -150,7 +315,8 @@ void Sema::membersStmt(Stmt *s)
     if (!class_)
         return;
     for (Expr *d = s->list; d; d = d->next) {
-        addField(d, (s->flags & SF_PRIVATE) ? SYF_PRIVATE : 0);
+        addField(d, (s->flags & SF_PRIVATE) ? SYF_PRIVATE :
+                    (s->flags & SF_PROTECTED) ? SYF_PROTECTED : 0);
         if (!classScan_ && err_)
             return;
         err_ = false;
@@ -187,7 +353,7 @@ void Sema::addField(Expr *d, unsigned flags)
     }
     if (class_->flags & SYF_PARAMS) {
         if (f && !f->addr && sameType(f->type, t) && f->dims == dims &&
-            (f->flags & SYF_PRIVATE) == flags) {
+            (f->flags & (SYF_PRIVATE | SYF_PROTECTED)) == flags) {
             f->addr = (unsigned)d->line;
             f->seg = (unsigned short)d->col;
             return;
@@ -195,7 +361,7 @@ void Sema::addField(Expr *d, unsigned flags)
         error(d, D_DUP_DEF);
         return;
     }
-    if (f) {
+    if (f || inherited(name)) {
         error(d, D_DUP_DEF);
         return;
     }
@@ -261,15 +427,73 @@ void Sema::addField(Expr *d, unsigned flags)
     ++class_->count;
 }
 
-/* The heading of a method, before the code of the class is read */
+/*
+ * The rules of a method called name (or GET@NAME, SET@NAME), of kind, t and
+ * p, that hides or overrides an inherited member; base = the overridden one.
+ */
+void Sema::checkOverride(const Stmt *s, const char *name, SymKind kind,
+                         TypeRef t, const Param *p, unsigned count,
+                         Symbol *&base)
+{
+    base = 0;
+    if (err_)
+        return;
+    bool special = strcmp(name, "NEW") == 0 || strcmp(name, "FINALIZE") == 0;
+    if ((s->flags & SF_MUSTOVERRIDE) && !(class_->dims & CF_ABSTRACT)) {
+        error(s->line, s->col, D_NEEDS_INHERIT);
+        return;
+    }
+    if (special) {
+        if (s->flags & SF_VIRTUAL)
+            error(s->line, s->col, D_NO_OVERRIDE);
+        return;
+    }
+    Symbol *m = inherited(name);
+    bool same = m && m->number && !(m->flags & SYF_FIELD) &&
+                strcmp(strchr(m->name, '@') + 1, name) == 0;
+    if (!(s->flags & SF_OVERRIDES)) {
+        if (m)
+            error(s->line, s->col, same ? D_NEEDS_OVERRIDES : D_DUP_DEF);
+        return;
+    }
+    if (!same) {
+        error(s->line, s->col, D_NO_OVERRIDE);
+        return;
+    }
+    if (m->kind != kind || !sameType(m->type, t)) {
+        error(s->line, s->col, D_DUP_DEF);
+        return;
+    }
+    if (!sameParams(m, p, count, s->line, s->col))
+        return;
+    for (unsigned i = 0; i < count; ++i)
+        if ((p[i].flags ^ m->params[i].flags) & (DF_BYVAL | DF_SEG)) {
+            error(s->line, s->col, D_PARAM_TYPE);
+            return;
+        }
+    base = m;
+}
+
+/* The heading of a method, before the code of the class is read, or a
+   MUSTOVERRIDE one */
 void Sema::methodDecl(Stmt *s)
 {
     char name[NAME_SIZE];
     if (!class_)
         return;
     procName(name, s->name);
-    if (findProc(name))
-        return;                             /* reported by procStmt() */
+    class_->dims |= CF_MEMBERS;
+    Symbol *m = findProc(name);
+    bool must = (s->flags & SF_MUSTOVERRIDE) != 0;
+    if (m) {
+        if (classScan_)
+            return;                         /* reported by procStmt() */
+        /* MUSTOVERRIDE, second reading */
+        if ((m->flags & SYF_DEFINED) || !m->dims)
+            error(s->line, s->col, D_FN_ALREADY_DEF);
+        m->flags |= SYF_DEFINED;
+        return;
+    }
     SymKind kind = s->kind == S_SUB ? SK_SUB : SK_FUNCTION;
     TypeRef t = noType();
     if (kind == SK_FUNCTION && !resultType(s, s->name, t))
@@ -277,7 +501,14 @@ void Sema::methodDecl(Stmt *s)
     unsigned count;
     bool ok;
     Param *p = params(s->list, count, ok);
-    Symbol *m = ok ? globals_->add(name, kind) : 0;
+    Symbol *base = 0;
+    if (ok) {
+        checkOverride(s, strchr(name, '@') + 1, kind, t, p, count, base);
+        /* a DECLAREd class has all its virtual methods */
+        if ((s->flags & SF_VIRTUAL) && (class_->flags & SYF_PARAMS))
+            error(s->line, s->col, D_DUP_DEF);
+    }
+    m = ok && !err_ ? globals_->add(name, kind) : 0;
     if (!m) {
         free(p);
         return;
@@ -286,7 +517,80 @@ void Sema::methodDecl(Stmt *s)
     m->params = p;
     m->count = (unsigned short)count;
     m->flags = (unsigned short)(SYF_PARAMS | SYF_METHOD |
-                                ((s->flags & SF_PRIVATE) ? SYF_PRIVATE : 0));
+                                ((s->flags & SF_PRIVATE) ? SYF_PRIVATE : 0) |
+                                ((s->flags & SF_PROTECTED) ? SYF_PROTECTED
+                                                           : 0));
+    m->dims = must;
+    if (base) {
+        m->number = base->number;
+        slots_[class_->number][base->number - 1] = m;
+    } else if ((s->flags & SF_VIRTUAL) && addSlot(class_, m)) {
+        m->number = class_->seg;
+    }
+}
+
+/* MYBASE.NEW ... */
+bool Sema::isBaseNew(const Stmt *s) const
+{
+    const char *name = s->name;
+    if (s->kind == S_METHOD)
+        name = s->a->name;
+    else if (s->kind != S_CALL && s->kind != S_LABEL)
+        return false;
+    return name && equalNames(name, "MYBASE.NEW");
+}
+
+/*
+ * s is the first statement of a SUB NEW of a class with a base: the SUB NEW
+ * of the base is called here, if s does not do it.
+ */
+void Sema::baseNew(Stmt *s)
+{
+    if (s->kind == S_META || (s->kind == S_LABEL && !isBaseNew(s) &&
+                              s->next && isBaseNew(s->next)))
+        return;
+    needBase_ = false;
+    Symbol *owner;
+    Symbol *m = member(class_->target, "NEW", REF_CALL, false, owner);
+    if (m && m->kind != SK_SUB)
+        m = 0;
+    if (isBaseNew(s)) {
+        inBaseNew_ = true;
+        if (m)
+            return;
+        /* the base has none: nothing to do */
+        const Expr *args = s->kind == S_METHOD ? s->a->args : s->list;
+        if (args)
+            error(s->line, s->col, D_ARG_COUNT);
+        s->kind = S_MEMBERS;
+        s->list = 0;
+        return;
+    }
+    if (!m)
+        return;
+    if (m->count) {
+        diag_.report(s->line, s->col, D_BASE_NEW);
+        return;
+    }
+    static Expr at;
+    static Stmt call;
+    at.line = s->line;
+    at.col = s->col;
+    memset(&call, 0, sizeof call);
+    call.kind = S_METHOD;
+    call.line = s->line;
+    call.col = s->col;
+    call.a = node(E_VAR, &at);
+    if (!call.a)
+        return;
+    call.a->name = "MYBASE.NEW";
+    inBaseNew_ = true;
+    statement(&call);
+    inBaseNew_ = false;
+    if (sink_ && !err_)
+        sink_->statement(&call);
+    err_ = false;
+    how_ = REF_VALUE;
 }
 
 /* ---------------------------------------------------------------- */
@@ -305,7 +609,8 @@ bool Sema::objectRoot(const char *name)
         }
     }
     if (inMethod()) {
-        if (strcmp(name, "ME") == 0)
+        if (strcmp(name, "ME") == 0 ||
+            (class_->target && strcmp(name, "MYBASE") == 0))
             return true;
         if (isResult(name))
             return proc_->type.base == TB_OBJECT;
@@ -355,6 +660,8 @@ bool Sema::objectRef(Expr *e, char *name, bool index, TypeRef &t)
     *dot = '\0';
     bool object = objectRoot(name);
     bool result = object && isResult(name) && !isLocal(name);
+    bool mybase = object && inMethod() && class_->target &&
+                  strcmp(name, "MYBASE") == 0 && !isLocal(name);
     *dot = '.';
     if (!object)
         return false;
@@ -372,6 +679,11 @@ bool Sema::objectRef(Expr *e, char *name, bool index, TypeRef &t)
         }
         if (!obj && result)
             n->flags |= EF_RESULT;
+        if (!obj && mybase) {
+            n->kind = E_ME;
+            n->flags |= EF_BASE;
+            n->type = class_->target->type;
+        }
         n->a = obj;
         n->name = nodes_->copy(p, (int)(q - p));
         if (!n->name) {
@@ -400,25 +712,31 @@ TypeRef Sema::memberRef(Expr *e, Expr *obj, Symbol *cls, const char *name,
                         int how)
 {
     TypeBase st = suffixType(e->suffix);
-    Symbol *m = field(cls, name);
-    if (!m)
-        m = method(cls, "", name);
+    Symbol *owner = cls;
+    Symbol *m = member(cls, name, how, true, owner);
+    bool base = obj && obj->kind == E_ME && (obj->flags & EF_BASE);
+    if (base && strcmp(name, "FINALIZE") == 0) {
+        error(e, D_BASE_FINALIZE);
+        return noType();
+    }
     if (!m) {
-        Symbol *get = method(cls, "GET@", name);
-        Symbol *set = method(cls, "SET@", name);
-        m = how == REF_SET ? set : get;
-        if (!m && (get || set)) {
+        m = member(cls, name, how, false, owner);
+        if (m)
+            error(e, (m->flags & SYF_PRIVATE) ? D_PRIVATE : D_PROTECTED);
+        else if (member(cls, name, how == REF_SET ? REF_VALUE : REF_SET,
+                        false, owner))
             error(e, how == REF_SET ? D_READ_ONLY : D_WRITE_ONLY);
+        else
+            error(e, D_ELEM_NOT_DEF);
+        return noType();
+    }
+    if (base && !(m->flags & SYF_FIELD)) {
+        if (strcmp(name, "NEW") == 0 && !inBaseNew_)
+            error(e, D_BASE_NEW);
+        else if (m->dims)
+            error(e, D_NO_CODE);
+        if (err_)
             return noType();
-        }
-    }
-    if (!m) {
-        error(e, D_ELEM_NOT_DEF);
-        return noType();
-    }
-    if ((m->flags & SYF_PRIVATE) && cls != class_) {
-        error(e, D_PRIVATE);
-        return noType();
     }
     if (obj && obj->kind == E_ME)
         obj = 0;
@@ -450,7 +768,7 @@ TypeRef Sema::memberRef(Expr *e, Expr *obj, Symbol *cls, const char *name,
         e->ival = (long)m->number;
         return m->type;
     }
-    bool setter = m->kind == SK_SUB && strncmp(m->name + strlen(cls->name),
+    bool setter = m->kind == SK_SUB && strncmp(m->name + strlen(owner->name),
                                                "@SET@", 5) == 0;
     if (m->kind == SK_SUB && how != REF_CALL && !setter) {
         error(e, D_SYNTAX);
@@ -466,6 +784,8 @@ TypeRef Sema::memberRef(Expr *e, Expr *obj, Symbol *cls, const char *name,
     if (err_)
         return noType();
     e->kind = E_METHOD;
+    if (base)
+        e->flags |= EF_BASE;
     e->a = obj;
     e->sym = m;
     return t;
@@ -481,10 +801,15 @@ TypeRef Sema::newObject(Expr *e)
         error(e, D_TYPE_NOT_DEF);
         return noType();
     }
-    Symbol *m = method(c, "", "NEW");
+    if (c->dims & CF_ABSTRACT) {
+        error(e, D_MUST_INHERIT);
+        return noType();
+    }
+    Symbol *owner;
+    Symbol *m = member(c, "NEW", REF_CALL, false, owner);
     if (m && m->kind == SK_SUB) {
-        if ((m->flags & SYF_PRIVATE) && c != class_) {
-            error(e, D_PRIVATE);
+        if (!visible(m, owner)) {
+            error(e, (m->flags & SYF_PRIVATE) ? D_PRIVATE : D_PROTECTED);
             return noType();
         }
         callArgs(m, e->args, e->line, e->col);
@@ -507,8 +832,14 @@ bool Sema::methodCall(Stmt *s)
         bool object = objectRoot(name);
         if (!object)
             return false;
-    } else if (!inMethod() || !method(class_, "", name)) {
+    } else if (!inMethod()) {
         return false;
+    } else {
+        Symbol *owner;
+        Symbol *m = member(class_, name, REF_CALL, true, owner);
+        if (!m || (m->flags & SYF_FIELD) ||
+            strcmp(strchr(m->name, '@') + 1, name) != 0)
+            return false;
     }
     static Expr at;
     at.line = s->line;

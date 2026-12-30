@@ -1,0 +1,8 @@
+module SUB 3 
+[shape+circle 12 7] 6 [shape 9 7] 3 
+tile red  [shape 25 7]
+-1  12 
+-1  25 tile red  [shape 25 7]
+ 700  49 
+module SUB 3 
+[shape+circle 3 7]
