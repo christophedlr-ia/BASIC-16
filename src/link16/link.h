@@ -23,7 +23,7 @@
 
 namespace b16 {
 
-enum { LINK_NAME_MAX = 128 };
+enum { LINK_NAME_MAX = 128, HASH_SIZE = 1024 };
 
 /* Library dictionary hashes of a name (MS LIB / wlib): starting block and
    its step (modulo nblocks), starting bucket and its step (modulo 37) */
@@ -42,6 +42,9 @@ unsigned long lidataCopies(const unsigned char *p, unsigned len, bool is32,
                            unsigned &i, unsigned at, int depth);
 
 struct Group;
+
+/* A class that ends in CODE */
+bool isCodeClass(const char *cls);
 
 struct Segment {
     Segment *next;              /* in order of first appearance */
@@ -65,7 +68,9 @@ struct Group {
 };
 
 /* A module's part of a segment; an absolute segment (SEGMENT AT) has no
-   seg, and its linear address in off */
+   seg, and its linear address in off; CodeView's segments (classes DEBSYM,
+   DEBTYP) are not linked: DEBUG_SEG in off */
+static const unsigned long DEBUG_SEG = 0xFFFFFFFFUL;
 struct Contrib {
     Segment *seg;
     unsigned long off;
@@ -140,6 +145,7 @@ public:
     bool ignoreCase;            /* default, as MS LINK; /NOI clears it */
     bool noDefaultLibs;         /* /NOD */
     bool dosseg;                /* /DOSSEG (also a COMENT 9Eh) */
+    bool quick;                 /* /QU: a Quick Library, for QBX.EXE */
     long stackSize;             /* /STACK:n, -1 if not given */
     bool askLibraries;          /* ask for a library not found (not /BATCH) */
 
@@ -188,6 +194,15 @@ private:
                   bool is32, unsigned long &size);
     bool findFile(const char *name, const char *ext, char *out);
 
+    /* Quick Libraries (quick.cpp) */
+    bool quickLayout();
+    bool quickSymbols();
+    bool quickPack(const char *path);
+    bool quickReloc(unsigned long at);
+    bool quickEntry(unsigned long &at, unsigned long &name, int type,
+                    const char *text, unsigned long seg, unsigned long off);
+    const Group *dgroup() const;
+
     /* pass 2 */
     bool flushData();
     bool addFixup(const OmfFixup &f, unsigned at);
@@ -220,7 +235,7 @@ private:
     const char *classes_[64];
     Group *groups_;
     Module *modules_, *modulesLast_;
-    unsigned nmodules_;
+    unsigned nmodules_, nobjects_;
     Library *libs_, *libsLast_;
     Contrib *contribs_;
     unsigned ncontribs_, capContribs_;
@@ -258,7 +273,9 @@ private:
     /* pass 2 */
     FILE *out_;
     unsigned long headerSize_;
-    unsigned long nrelocs_;
+    unsigned long nrelocs_, relocRoom_;
+    unsigned long quickAddr_, quickSize_;   /* SYMBOL, its tables */
+    unsigned long quickCode_, quickData_, quickSegs_, quickNames_;
     enum { MAX_DATA = 8192 };
     unsigned char *data_;       /* the last LEDATA, LIDATA or COMDAT */
     unsigned dataLen_;

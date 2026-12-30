@@ -43,6 +43,8 @@ static void usage()
            "  /NOI          names are case-sensitive\n"
            "  /DOSSEG       DOS segment order (also set by an object)\n"
            "  /STACK:n      stack size in bytes\n"
+           "  /QU           make a Quick Library (.QLB) for QBX.EXE, with\n"
+           "                QBXQLB.LIB\n"
            "  /BATCH        do not ask for a library not found\n"
            "  /NOLOGO       no banner\n"
            "  /?            show this help\n");
@@ -114,6 +116,8 @@ int main(int argc, char **argv)
             lk->ignoreCase = false;
         } else if (isSwitch(s.name, "DOSSEG", 2)) {
             lk->dosseg = true;
+        } else if (isSwitch(s.name, "QUICKLIB", 1)) {
+            lk->quick = true;
         } else if (isSwitch(s.name, "MAP", 1)) {
             map = true;
         } else if (isSwitch(s.name, "STACK", 2)) {
@@ -143,9 +147,15 @@ int main(int argc, char **argv)
                cmd.first(4));
 
     char exe[LINK_NAME_MAX], mapName[LINK_NAME_MAX];
-    if (cmd.first(1) ? !defaultExt(cmd.first(1), ".EXE", exe, LINK_NAME_MAX)
-                     : !replaceExt(cmd.first(0), ".EXE", exe, LINK_NAME_MAX))
-        goto too_long;
+    {
+        const char *ext = lk->quick ? ".QLB" : ".EXE";
+        if (cmd.first(1) ? !defaultExt(cmd.first(1), ext, exe, LINK_NAME_MAX)
+                         : !replaceExt(cmd.first(0), ext, exe, LINK_NAME_MAX))
+            goto too_long;
+        if (lk->quick && (!cmd.first(1) || !findExt(cmd.first(1))))
+            printf("LINK16 : warning L4045: name of output file is '%s'\n",
+                   exe);
+    }
     if (cmd.first(2) && !isNul(cmd.first(2))) {
         if (!defaultExt(cmd.first(2), ".MAP", mapName, LINK_NAME_MAX))
             goto too_long;

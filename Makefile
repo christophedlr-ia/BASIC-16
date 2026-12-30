@@ -11,6 +11,7 @@
 #   make cgcheck    compile, link (QBX runtime) and run tests/cg programs
 #   make rtcheck    the same with the BASIC-16 runtime (tests/rt/LIST),
 #                   linked by LINK16
+#   make qlbcheck   Quick Libraries loaded by QBX.EXE
 #   make linkcheck  cgcheck linked by LINK16 instead of the QBX LINK
 #   make check      test + dostest + omfcheck + cgcheck + rtcheck + linkcheck
 #   make clean
@@ -41,17 +42,17 @@ BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/codegen.cpp src/bc16/cgarr.cpp \
                 src/bc16/cgio.cpp src/bc16/x86.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
-LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp
+LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp
 UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC) \
-              src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp
+              src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 
 objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 
 DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
-.PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck linkcheck mixcheck \
+.PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck \
         check clean
 
 all: dos host rt
@@ -145,7 +146,11 @@ linkcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16
 mixcheck: host dos rt
 	tests/mix/mixcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
-check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck
+# Quick Libraries made by LINK16, loaded by QBX.EXE
+qlbcheck: host $(DOSDIR)/LINK16.EXE
+	tests/qlb/qlbcheck.sh $(HOSTDIR) $(DOSDIR)
+
+check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck
 
 clean:
 	rm -rf build

@@ -144,15 +144,18 @@ void LinkCmd::prompt()
         const char *base = f == 2 && line_.first(1) ? line_.first(1)
                                                     : line_.first(0);
         bool map = f == 2 && !advance_ && line_.field(2).byComma;
+        bool quick = false;
         for (int i = 0; i < line_.switchCount(); ++i) {
             const char *s = line_.switchAt(i).name;
+            if (*s == 'Q' || *s == 'q')
+                quick = true;
             if (f == 2 && (stricmp_a(s, "M") == 0 || stricmp_a(s, "MA") == 0 ||
                            stricmp_a(s, "MAP") == 0))
                 map = true;
         }
         if (f == 2 && !map)
             printf(" [NUL.MAP]");
-        else if (replaceExt(base, f == 1 ? ".exe" : ".map", name,
+        else if (replaceExt(base, f == 2 ? ".map" : quick ? ".qlb" : ".exe", name,
                             LINK_NAME_MAX))
             printf(" [%s]", name);
     }

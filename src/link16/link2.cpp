@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "link.h"
+#include "../common/path.h"
 
 namespace b16 {
 
@@ -437,7 +438,7 @@ bool Linker::applyFixup(const OmfFixup &f, unsigned char *p, unsigned room,
             }
             put16(sp, get16(sp) + frame);
             if (!fabs) {
-                if (nrelocs_ >= MAX_RELOCS) {
+                if (nrelocs_ >= relocRoom_) {
                     error(0, "fatal error L1053: too many relocations", 0);
                     return false;
                 }
@@ -464,6 +465,17 @@ bad:
 bool Linker::writeExe(const char *path)
 {
     unsigned long nr = maxRelocs_ < MAX_RELOCS ? maxRelocs_ : MAX_RELOCS;
+    const char *final = path;
+    char temp[LINK_NAME_MAX];
+    if (quick) {
+        /* the complete file first, then packed */
+        if (!replaceExt(path, ".$$$", temp, LINK_NAME_MAX)) {
+            error(0, "fatal error L1083: cannot open run file", 0);
+            return false;
+        }
+        path = temp;
+    }
+    relocRoom_ = nr;
     relocs_ = (unsigned long *)malloc((size_t)(nr ? nr : 1) *
                                       sizeof(unsigned long));
     if (!relocs_) {
@@ -491,6 +503,8 @@ bool Linker::writeExe(const char *path)
 
     for (Module *m = modules_; m && ok; m = m->next)
         ok = readModule(m, true);
+    if (ok && quick)
+        ok = quickSymbols();
 
     if (ok) {
         unsigned char h[MZ_HEADER];
@@ -521,12 +535,14 @@ bool Linker::writeExe(const char *path)
         if (!ok)
             error(0, "fatal error L1085: cannot write the executable", 0);
     }
+    if (ok && quick)
+        ok = fflush(out_) == 0 && quickPack(final);
     if (fclose(out_) != 0 && ok) {
         error(0, "fatal error L1085: cannot write the executable", 0);
         ok = false;
     }
     out_ = 0;
-    if (!ok)
+    if (!ok || quick)
         remove(path);
     return ok;
 }
@@ -567,7 +583,7 @@ bool Linker::writeMap(const char *path)
 
     /* publics, sorted by address */
     unsigned count = 0;
-    for (unsigned h = 0; h < 1024; ++h)
+    for (unsigned h = 0; h < HASH_SIZE; ++h)
         for (Symbol *s = table_[h]; s; s = s->next)
             if (!s->module && (s->kind == SYM_PUBLIC || s->kind == SYM_ABS))
                 ++count;
@@ -575,7 +591,7 @@ bool Linker::writeMap(const char *path)
                                    sizeof(Symbol *));
     if (v) {
         unsigned k = 0;
-        for (unsigned h = 0; h < 1024; ++h)
+        for (unsigned h = 0; h < HASH_SIZE; ++h)
             for (Symbol *s = table_[h]; s; s = s->next)
                 if (!s->module && (s->kind == SYM_PUBLIC || s->kind == SYM_ABS))
                     v[k++] = s;

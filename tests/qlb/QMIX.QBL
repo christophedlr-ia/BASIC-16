@@ -1,0 +1,6 @@
+' Library module that calls the C module QMIX.C
+DECLARE FUNCTION addfar& CDECL (BYVAL x AS LONG)
+DECLARE SUB BasTotal (x&)
+SUB BasTotal (x&) STATIC
+  x& = addfar&(x&) + addfar&(1)
+END SUB

@@ -19,6 +19,8 @@ Switches (may be abbreviated as in MS LINK):
   /NOI          names are case-sensitive
   /DOSSEG       DOS segment order (also set by an object)
   /STACK:n      stack size in bytes
+  /QU           make a Quick Library (.QLB) for QBX.EXE, with
+                QBXQLB.LIB
   /BATCH        do not ask for a library not found
   /NOLOGO       no banner
   /?            show this help

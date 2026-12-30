@@ -566,3 +566,82 @@ TEST(link_response_file)
     delete c;
     remove("B16LR.RSP");
 }
+
+/*
+ * A Quick Library (/QU): MS LINK 5.10 writes this layout (its own tables
+ * are in another order). tests/qlb runs real ones with QBX.EXE.
+ */
+TEST(link_quick)
+{
+    static const char names[] = "\0\5_TEXT\4CODE\5_DATA\4DATA\6DGROUP"
+                                "\11$$SYMBOLS\6DEBSYM";
+    static const unsigned char text[] = { 0x28, 2, 0, 2, 3, 1 };
+    static const unsigned char dseg[] = { 0x68, 40, 0, 4, 5, 1 };
+    static const unsigned char debug[] = { 0x28, 1, 0, 7, 8, 1 };
+    static const unsigned char grp[] = { 6, 0xFF, 2 };
+    static const unsigned char pub[] = { 0, 1, 10, '_', '_', 'a', 'u', 'l',
+                                         's', 't', 'a', 'r', 't', 0, 0, 0,
+                                         3, 'B', '$', 'X', 1, 0, 0 };
+    static const unsigned char pubd[] = { 1, 2, 2, 'D', 'V', 20, 0, 0 };
+    static const unsigned char code[] = { 1, 0, 0, 0x90, 0xCB };
+    static const unsigned char data[] = { 2, 20, 0, 'A', 'B' };
+    static const unsigned char dbg[] = { 3, 0, 0, 'X' };
+    static const unsigned char end[] = { 0 };
+    FILE *f = fopen("B16LQ.OBJ", "wb");
+    record(f, 0x80, "\1M", 2);
+    record(f, 0x96, names, sizeof names - 1);
+    record(f, 0x98, text, sizeof text);
+    record(f, 0x98, dseg, sizeof dseg);
+    record(f, 0x98, debug, sizeof debug);
+    record(f, 0x9A, grp, sizeof grp);
+    record(f, 0x90, pub, sizeof pub);
+    record(f, 0x90, pubd, sizeof pubd);
+    record(f, 0xA0, code, sizeof code);
+    record(f, 0xA0, data, sizeof data);
+    record(f, 0xA0, dbg, sizeof dbg);
+    record(f, 0x8A, end, sizeof end);
+    fclose(f);
+    Linker *lk = new Linker;
+    lk->quick = true;
+    lk->addObject("B16LQ");
+    CHECK(lk->load());
+    CHECK(lk->layout());
+    CHECK(lk->writeExe("B16LQ.QLB"));
+    delete lk;
+    unsigned char *q = (unsigned char *)malloc(1024);
+    memset(q, 0, 1024);
+    f = fopen("B16LQ.QLB", "rb");
+    CHECK(f != 0);
+    if (f) {
+        fread(q, 1, 1024, f);
+        fclose(f);
+    }
+    /* _TEXT: 16 zeros, 2 bytes; DGROUP at 20h, 40 bytes; SYMBOL at 50h.
+       In the file: 2 + (32 - 16) + 2 + (48 - 20) = 48 */
+    const unsigned char *p = q + 512;
+    CHECK_INT(p[0], 16);
+    CHECK_INT(p[2], 0x90);
+    CHECK_INT(p[18], 20);
+    CHECK_INT(p[20], 'A');
+    CHECK_INT(q[0x14] | q[0x15] << 8, 0);
+    CHECK_INT(q[0x16] | q[0x17] << 8, 3);
+    CHECK_INT(q[0x0A] & q[0x0B], 0xFF);
+    p += 48;
+    CHECK_INT(p[0], 0xEA);
+    CHECK_INT(p[1], 0x10);
+    CHECK(p[5] == 2 && p[6] == 'u' && p[7] == 'l');
+    CHECK_INT(p[0x10], 2);                  /* DGROUP */
+    CHECK_INT(p[0x12], 5);                  /* SYMBOL */
+    /* one code symbol (not B$X), then the data symbols */
+    CHECK_INT(p[8], 0x22);
+    CHECK_INT(p[0x0A], 0x22 + 8 + 2);
+    CHECK_INT(p[0x22], 1);
+    CHECK_INT(memcmp(p + (p[0x24] | p[0x25] << 8), "__aulstart", 11), 0);
+    CHECK_INT(p[0x0C], 0x2C + 8 + 2);
+    CHECK_INT(p[0x2C], 2);
+    CHECK_INT(p[0x30], 20);
+    CHECK_INT(p[0x32], 2);
+    free(q);
+    remove("B16LQ.OBJ");
+    remove("B16LQ.QLB");
+}

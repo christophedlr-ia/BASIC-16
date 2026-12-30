@@ -10,7 +10,7 @@
 
 namespace b16 {
 
-enum { HASH_SIZE = 1024, POOL_CHUNK = 4096 };
+enum { POOL_CHUNK = 4096 };
 
 static char upc(char c)
 {
@@ -56,17 +56,32 @@ static bool endsWith(const char *s, const char *tail)
     return n >= m && eqNoCase(s + n - m, tail);
 }
 
+bool isCodeClass(const char *cls)
+{
+    return endsWith(cls, "CODE");
+}
+
+const Group *Linker::dgroup() const
+{
+    const Group *g = groups_;
+    while (g && !eqNoCase(g->name, "DGROUP"))
+        g = g->next;
+    return g;
+}
+
 Linker::Linker()
-    : ignoreCase(true), noDefaultLibs(false), dosseg(false), stackSize(-1),
+    : ignoreCase(true), noDefaultLibs(false), dosseg(false), quick(false), stackSize(-1),
       askLibraries(false),
       errors_(0), pools_(0), pool_(0), poolLeft_(0), undefFirst_(0), undefLast_(0),
       segs_(0), segsLast_(0), nsegs_(0), nclasses_(0), groups_(0),
-      modules_(0), modulesLast_(0), nmodules_(0), libs_(0), libsLast_(0),
+      modules_(0), modulesLast_(0), nmodules_(0), nobjects_(0), libs_(0), libsLast_(0),
       contribs_(0), ncontribs_(0), capContribs_(0), maxRelocs_(0), relocs_(0), cur_(0),
       nameUsed_(0), nlnames_(0), nsegdefs_(0), nlgroups_(0), nlexterns_(0),
       hasStart_(false), startSym_(0), startDisp_(0), startGroup_(0),
       order_(0), stackSeg_(0), imageEnd_(0), total_(0), csip_(0), sssp_(0),
-      out_(0), headerSize_(0), nrelocs_(0), dataLen_(0), dataOff_(0),
+      out_(0), headerSize_(0), nrelocs_(0), relocRoom_(0), quickAddr_(0),
+      quickSize_(0), quickCode_(0), quickData_(0), quickSegs_(0),
+      quickNames_(0), dataLen_(0), dataOff_(0),
       dataPending_(false), dataIter_(false),
       dataIs32_(false), iterFix_(0), niterFix_(0), capIterFix_(0),
       dataSkipped_(false), comdats_(0), comdatsLast_(0), comdatRank_(0),
@@ -469,6 +484,9 @@ Segment *Linker::findSegment(const char *name, const char *cls, int combine)
     s->cls = intern(cls);
     s->combine = (unsigned char)combine;
     s->align = OMF_ALIGN_BYTE;
+    /* MS LINK: with /DOSSEG, 16 zero bytes start _TEXT */
+    if (quick && eqNoCase(name, "_TEXT"))
+        s->size = 16;
     unsigned i;
     for (i = 0; i < nclasses_; ++i)
         if (eqNoCase(classes_[i], cls))
@@ -619,8 +637,32 @@ bool Linker::addObject(const char *name)
         ++errors_;
         return false;
     }
-    Module *m = newModule(intern(path), 0);
-    m->shown = intern(shownName(name, ".obj", path));
+    const char *file = intern(path);
+    const char *shown = intern(shownName(name, ".obj", path));
+    FILE *f = fopen(file, "rb");
+    if (f && getc(f) == OMF_LIBHDR) {
+        /* a library: all its modules */
+        OmfFileIn in(f);
+        in.seek(0);
+        OmfReader r(in);
+        r.next();
+        long page = (long)r.length() + 4;
+        bool first = true;
+        while (r.next() && r.type() != OMF_LIBEND) {
+            if (first)
+                newModule(file, r.position())->shown = shown;
+            first = r.baseType() == OMF_MODEND;
+            if (first) {
+                long end = in.tell();
+                in.seek((end + page - 1) / page * page);
+            }
+        }
+    } else {
+        newModule(file, 0)->shown = shown;
+    }
+    if (f)
+        fclose(f);
+    nobjects_ = nmodules_;
     return true;
 }
 
@@ -654,10 +696,13 @@ bool Linker::addLibrary(const char *name, bool fromObject)
             return true;
     FILE *f = fopen(path, "rb");
     unsigned char h[10];
+    h[0] = 0;
     if (!f || fread(h, 1, 10, f) != 10 || h[0] != OMF_LIBHDR) {
         if (f)
             fclose(f);
         printf("LINK16 : fatal error L1104: %s : not valid library\n", path);
+        if (h[0] == 'M' && h[1] == 'Z')
+            printf("(a Quick Library is only for QBX.EXE: use its .LIB)\n");
         ++errors_;
         return false;
     }
@@ -795,7 +840,7 @@ bool Linker::searchLibraries()
                     }
                     bool loaded = false;
                     for (Module *m = modules_; m; m = m->next)
-                        if (m->pos == pos && m->path == lib->path)
+                        if (m->pos == pos && eqNoCase(m->path, lib->path))
                             loaded = true;
                     if (loaded)
                         continue;
@@ -812,11 +857,19 @@ bool Linker::searchLibraries()
 
 bool Linker::load()
 {
+    if (quick)
+        dosseg = true;
     for (Module *m = modules_; m; m = m->next) {
-        if (m->pos != 0)
+        if (m->id > nobjects_)
             break;                      /* library modules follow */
         if (!readModule(m, false))
             return false;
+    }
+    if (quick) {
+        /* the support module of QBXQLB.LIB */
+        Symbol *s = lookup("__aulstart", 0, true);
+        s->strong = 1;
+        reference(s, modules_ ? modules_->id : 0);
     }
     if (!searchLibraries() || !placeCommunals() || !placeComdats())
         return false;
@@ -840,6 +893,8 @@ bool Linker::load()
     for (Symbol *s = undefFirst_; s; s = s->nextUndef) {
         if (s->kind != SYM_UNDEF || !s->strong)
             continue;
+        if (quick && sameName(s->name, "__aulstart"))
+            continue;                   /* L2043, by quickLayout */
         if (dosseg && !s->module &&
             (sameName(s->name, "_edata") || sameName(s->name, "_end")))
             continue;
@@ -938,14 +993,16 @@ bool Linker::readModule(Module *m, bool pass2)
             }
             if (comb == 4 || comb == 7)
                 comb = OMF_COMB_PUBLIC;
-            Segment *s = align == OMF_ALIGN_ABS ? 0 :
+            bool debug = ci && (eqNoCase(lnames_[ci - 1], "DEBSYM") ||
+                                eqNoCase(lnames_[ci - 1], "DEBTYP"));
+            Segment *s = align == OMF_ALIGN_ABS || debug ? 0 :
                          findSegment(lnames_[ni - 1],
                                      ci ? lnames_[ci - 1] : "", comb);
             unsigned long off;
             if (s && alignRank(align) > alignRank(s->align))
                 s->align = (unsigned char)align;
             if (!s) {
-                off = at;                   /* not in the program */
+                off = debug ? DEBUG_SEG : at;   /* not in the program */
             } else if (comb == OMF_COMB_COMMON) {
                 off = 0;
                 if (len > s->size)
@@ -1130,6 +1187,12 @@ bool Linker::readModule(Module *m, bool pass2)
                 break;
             }
             const Contrib &c = contribs_[m->firstContrib + si - 1];
+            if (!c.seg && c.off == DEBUG_SEG) {
+                ok = !pass2 || flushData();
+                dataPending_ = false;
+                dataSkipped_ = true;
+                break;
+            }
             if (!c.seg) {
                 error(m, "error L2000: data in an absolute segment", 0);
                 ok = false;
@@ -1393,7 +1456,7 @@ bool Linker::layout()
             linear = (frame << 4) + startDisp_;
         }
         csip_ = (frame << 16) | ((linear - (frame << 4)) & 0xFFFF);
-    } else {
+    } else if (!quick) {
         error(0, "warning L4038: program has no starting address", 0);
         --errors_;
     }
@@ -1409,7 +1472,7 @@ bool Linker::layout()
         error(0, "warning L4021: no stack segment", 0);
         --errors_;
     }
-    return errors_ == 0;
+    return errors_ == 0 && (!quick || quickLayout());
 }
 
 /* linear address and frame of a defined symbol */
