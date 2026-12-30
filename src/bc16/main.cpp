@@ -96,12 +96,82 @@ static void usage()
            "\n"
            "Switches:\n"
            "  /?       show this help\n"
+           "  /AH      dynamic arrays may exceed 64 KB\n"
+           "  /C:n     size of the COM receive buffer\n"
+           "  /D       check overflows, subscripts, RETURN and Ctrl+Break\n"
            "  /E       error handling with ON ERROR and RESUME label\n"
+           "  /ES      share expanded memory\n"
+           "  /FS      far strings (QBX's runtime only)\n"
+           "  /IB:n /IE:n /II:n  ISAM buffers, EMS to reserve, indexes\n"
+           "  /MBF     CVS, CVD, MKS$, MKD$ use the Microsoft Binary Format\n"
+           "  /R       arrays in row-major order\n"
            "  /V       event trapping, checked after each statement\n"
            "  /W       event trapping, checked at each line number or label\n"
            "  /X       error handling with RESUME, RESUME NEXT, RESUME 0 too\n"
            "  /ZA      print the syntax tree of each line (debugging)\n"
-           "  /ZS      check syntax and semantics only (no object file)\n");
+           "  /ZS      check syntax and semantics only (no object file)\n"
+           "\n"
+           "/FPI, /G2, /LR, /O, /OT, /S, /T are accepted: they change nothing.\n");
+}
+
+/* The switches of BC 7.1 and ours. '=': takes a number; '!': known, but
+   not supported */
+static const char *const switches[] = {
+    "?", "AH", "C=", "D", "E", "ES", "FPI", "FS", "G2", "IB=", "IE=", "II=",
+    "LR", "MBF", "O", "OT", "R", "S", "T", "V", "W", "X", "ZA", "ZS",
+    "!A", "!FBR", "!FBX", "!FPA", "!LP", "!Z", "!ZD", "!ZI", 0
+};
+
+/* /C:n, /Ib:n...: the number, or none */
+static unsigned number(const CmdLine &cmd, const char *name, unsigned none)
+{
+    const CmdSwitch *s = cmd.findSwitch(name);
+    if (!s)
+        return none;
+    unsigned long n = 0;
+    const char *p = s->value ? s->value : "";
+    if (!*p)
+        n = 0x10000UL;
+    for (; *p && n <= 0xFFFFUL; ++p) {
+        if (*p < '0' || *p > '9') {
+            n = 0x10000UL;
+            break;
+        }
+        n = n * 10 + (unsigned long)(*p - '0');
+    }
+    if (n > 0xFFFFUL) {
+        printf("BC16 : warning : /%s needs a number up to 65535, "
+               "option ignored\n", name);
+        return none;
+    }
+    return (unsigned)n;
+}
+
+/* Reports the switches that have no effect. */
+static void checkSwitches(const CmdLine &cmd)
+{
+    char name[8];
+    for (int i = 0; i < cmd.switchCount(); ++i) {
+        const char *s = cmd.switchAt(i).name;
+        int n = 0;
+        for (; s[n] && n < 7; ++n)
+            name[n] = (char)(s[n] >= 'a' && s[n] <= 'z' ? s[n] - 'a' + 'A'
+                                                       : s[n]);
+        name[n] = '\0';
+        const char *const *k = switches;
+        const char *w = 0;
+        for (; *k && !w; ++k) {
+            const char *t = **k == '!' ? *k + 1 : *k;
+            int len = (int)strcspn(t, "=");
+            if (!s[n] && len == n && strncmp(t, name, len) == 0)
+                w = *k;
+        }
+        if (!w)
+            printf("BC16 : warning : unknown option ignored : /%s\n", s);
+        else if (*w == '!')
+            printf("BC16 : warning : option not supported, ignored : /%s\n",
+                   s);
+    }
 }
 
 int main(int argc, char **argv)
@@ -122,6 +192,8 @@ int main(int argc, char **argv)
         usage();
         return 1;
     }
+
+    checkSwitches(cmd);
 
     char source[FNAME_MAX];
     char object[FNAME_MAX];
@@ -178,6 +250,18 @@ int main(int argc, char **argv)
                          optE ? CodeGen::ERR_E : CodeGen::ERR_NONE);
         cg->setEventMode(optV ? CodeGen::EV_V :
                          optW ? CodeGen::EV_W : CodeGen::EV_NONE);
+        CodeGen::Options &o = cg->options();
+        o.hugeArr = cmd.findSwitch("AH") != 0;
+        o.debug = cmd.findSwitch("D") != 0;
+        o.rowMajor = cmd.findSwitch("R") != 0;
+        o.mbf = cmd.findSwitch("MBF") != 0;
+        o.farStrings = cmd.findSwitch("FS") != 0;
+        o.noPacking = cmd.findSwitch("S") != 0;
+        o.shareEms = cmd.findSwitch("ES") != 0;
+        o.comBuffer = number(cmd, "C", 0xFFFF);
+        o.isamBuffers = number(cmd, "IB", 0);
+        o.isamIndexes = number(cmd, "II", 0);
+        o.isamEms = number(cmd, "IE", 0);
         cg->begin(source);
         sema->setSink(cg);
     }

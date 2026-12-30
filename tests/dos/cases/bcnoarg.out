@@ -9,9 +9,19 @@ Usage: BC16 [switches] source [,[object] [,[listing]]] [;]
 
 Switches:
   /?       show this help
+  /AH      dynamic arrays may exceed 64 KB
+  /C:n     size of the COM receive buffer
+  /D       check overflows, subscripts, RETURN and Ctrl+Break
   /E       error handling with ON ERROR and RESUME label
+  /ES      share expanded memory
+  /FS      far strings (QBX's runtime only)
+  /IB:n /IE:n /II:n  ISAM buffers, EMS to reserve, indexes
+  /MBF     CVS, CVD, MKS$, MKD$ use the Microsoft Binary Format
+  /R       arrays in row-major order
   /V       event trapping, checked after each statement
   /W       event trapping, checked at each line number or label
   /X       error handling with RESUME, RESUME NEXT, RESUME 0 too
   /ZA      print the syntax tree of each line (debugging)
   /ZS      check syntax and semantics only (no object file)
+
+/FPI, /G2, /LR, /O, /OT, /S, /T are accepted: they change nothing.

@@ -10,6 +10,8 @@
 #   qbxrt  BC16's object and the QBX runtime
 #   ourrt  BC16's object and B16RT.LIB
 #   bcobj  (NAME.bc: BC switches) the real BC's object and B16RT.LIB
+# NAME.opt: BC16 switches written with "-" (given to BC with "/" for -r);
+# with -FS (far strings) only qbxrt is done.
 # With NAME.con the program runs on the console and writes its results to
 # the file RES.
 # With NAME.bc only bcobj is done. The host LINK16 must write the same
@@ -62,6 +64,9 @@ build() {
         qbxrt|ourrt) [ -f "$here/$n.bc" ] && continue ;;
         bcobj) [ -f "$here/$n.bc" ] || continue ;;
         esac
+        sw=
+        [ -f "$here/$n.opt" ] && sw=$(tr -d '\r\n' < "$here/$n.opt")
+        [ $kind = ourrt ] && case $sw in *-FS*) continue ;; esac
         sed 's/\r*$/\r/' "$here/$n.BAS" > "$dir/$n.BAS"
         objs=$n
         if [ -f "$here/$n.ASM" ]; then
@@ -74,7 +79,7 @@ build() {
         fi
         libs=
         [ -f "$here/$n.use" ] && libs=$(tr -d '\r\n' < "$here/$n.use")
-        bcsw=/O
+        bcsw="/O $(echo "$sw" | tr - /)"
         [ -f "$here/$n.bc" ] && bcsw=$(tr -d '\r\n' < "$here/$n.bc")
         link='E:\LINK16'
         opt=
@@ -85,7 +90,7 @@ build() {
         case $kind in
         oracle|bcobj)
             printf 'BC %s %s; > %s.BC\r\n' "$bcsw" "$n" "$n" ;;
-        *)  (cd "$dir" && "$host/bc16" "$n.BAS" > "$n.BC" 2>&1) || continue ;;
+        *)  (cd "$dir" && "$host/bc16" $sw "$n.BAS" > "$n.BC" 2>&1) || continue ;;
         esac >> "$dir/RUN.BAT"
         echo "$objs" > "$dir/$n.objs"
         echo "$libs" > "$dir/$n.libs"

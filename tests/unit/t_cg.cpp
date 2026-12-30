@@ -223,6 +223,8 @@ TEST(omf_pubdef_after_data)
 static Diag cdiag;
 
 /* Compiles src into obj; returns the number of severe errors. */
+static CodeGen::Options *switches;   /* for the next compile(), or 0 */
+
 static int compile(const char *src, int errMode = CodeGen::ERR_NONE,
                    int evMode = CodeGen::EV_NONE)
 {
@@ -239,6 +241,8 @@ static int compile(const char *src, int errMode = CodeGen::ERR_NONE,
     CodeGen *cg = new CodeGen(cdiag, *sema, *o);
     cg->setErrorMode(errMode);
     cg->setEventMode(evMode);
+    if (switches)
+        cg->options() = *switches;
     cg->begin("C:\\DIR\\T1.BAS");
     sema->setSink(cg);
     Stmt *st;
@@ -294,11 +298,11 @@ TEST(cg_error_table)
     const char *src = "10 X% = 1\nERROR 5\n20 RESUME NEXT\n";
     CHECK_INT(compile(src, CodeGen::ERR_X), 0);
     CHECK(image(1) > 0x30);
-    /* 0Ah: offset of the table; 2Eh: flags 40h (/E) and 20h (/X), without
-       1000h; "bm" instead of "bl" (BC 7.1) */
+    /* 0Ah: offset of the table; 2Eh: flags 40h (/E), 20h (/X) and
+       1000h (/O) (BC 7.1) */
     CHECK(bytesAt(0x0A, "4900"));
-    CHECK(bytesAt(0x2E, "E400"));
-    CHECK(bytesAt(0, "626D"));
+    CHECK(bytesAt(0x2E, "E410"));
+    CHECK(bytesAt(0, "626C"));
     /* ERROR 5: B$SERR(5); RESUME NEXT: B$RESN; then B$CENP */
     CHECK(bytesAt(0x36, "B80500 50 9A00000000 9A00000000 9A00000000"));
     /* one entry per statement: (offset, last line number), then 0 */
@@ -310,7 +314,7 @@ TEST(cg_error_table)
     CHECK_INT(compile("10 X% = 1\nERROR 5\n20 RESUME 10\n", CodeGen::ERR_E),
               0);
     CHECK(image(1) > 0x30);
-    CHECK(bytesAt(0x2E, "C400"));
+    CHECK(bytesAt(0x2E, "C410"));
     CHECK(bytesAt(0x4C, "30000A00 3F001400 0000"));
     CHECK(bytesAt(0x0A, "4C00"));
 }
@@ -341,8 +345,8 @@ TEST(cg_events)
     const char *src = "ON UEVENT GOSUB 10\nX% = 1\n10 RETURN\n";
     CHECK_INT(compile(src, CodeGen::ERR_NONE, CodeGen::EV_V), 0);
     CHECK(image(1) > 0x30);
-    CHECK(bytesAt(0, "626D"));
-    CHECK(bytesAt(0x2E, "840C"));
+    CHECK(bytesAt(0, "626C"));
+    CHECK(bytesAt(0x2E, "841C"));
     /* jmp over / cmp b$EVTFLG, 0 / jnz / ret / pop ax / push cs / push ax /
        jmp far B$EVK1 */
     CHECK(bytesAt(0x30, "E91000 833E000000 7501 C3 58 0E 50 EA00000000"));
@@ -354,7 +358,7 @@ TEST(cg_events)
                         " 9A00000000"));
     CHECK_INT(compile(src, CodeGen::ERR_NONE, CodeGen::EV_W), 0);
     CHECK(image(1) > 0x30);
-    CHECK(bytesAt(0x2E, "8408"));
+    CHECK(bytesAt(0x2E, "8418"));
     /* the check at line 10 only */
     CHECK(bytesAt(0x4D, "C70600000100 E8DDFF 9A00000000"));
     /* ON event needs /V or /W */
@@ -364,7 +368,7 @@ TEST(cg_events)
 
 TEST(cg_unsupported)
 {
-    const char *f = "REM $DYNAMIC\nDIM F(1,1,1,1,1,1,1,1,1)\n";
+    const char *f = "COMMON F()\nREDIM F(1,1,1,1,1,1,1,1,1)\n";
     char src[128];
     sprintf(src, "%sPRINT 1\n", f);
     CHECK_INT(compile(src), 1);
@@ -375,6 +379,58 @@ TEST(cg_unsupported)
     /* An analysis error: no code, no extra message */
     CHECK_INT(compile("X% = \"A\"\nPRINT 1.5 * Y\n"), 1);
     CHECK_INT(cdiag.record(0).code, D_TYPE_MISMATCH);
+    /* Array limits, as BC 7.1 */
+    CHECK_INT(compile("DIM A(20000) AS LONG\n"), 1);
+    CHECK_INT(cdiag.record(0).code, D_ARRAY_TOO_BIG);
+}
+
+/* The header flags and the code of BC's switches, as BC 7.1 */
+TEST(cg_switches)
+{
+    CodeGen::Options o;
+    memset(&o, 0, sizeof o);
+    o.comBuffer = 4096;
+    o.isamBuffers = 5;
+    o.isamIndexes = 7;
+    o.isamEms = 20;
+    o.shareEms = o.noPacking = true;
+    switches = &o;
+    CHECK_INT(compile("X! = CVS(\"abcd\")\n"), 0);
+    CHECK(hasExtern("B$FCVS"));
+    CHECK(image(1) > 0x30);
+    CHECK(bytesAt(0x24, "0500 0700 1400 0000 0010 9430"));
+    o.mbf = o.rowMajor = true;
+    CHECK_INT(compile("DIM A%(2, 3)\nI% = 1\nA%(1, I%) = 5\n"
+                      "X! = CVS(\"abcd\")\n"), 0);
+    CHECK(hasExtern("B$MCVS"));
+    CHECK(!hasExtern("B$HARY"));
+    CHECK(image(1) > 0x30);
+    CHECK(bytesAt(0x2E, "9431"));
+    /* /D: B$LINA, X% = X% + 1 with INTO, the element by B$HARY */
+    memset(&o, 0, sizeof o);
+    o.debug = true;
+    CHECK_INT(compile("DIM A%(2)\nX% = X% + 1\nA%(X%) = 1\n"), 0);
+    CHECK(hasExtern("B$HARY"));
+    CHECK(image(1) > 0x30);
+    CHECK(bytesAt(0x2E, "8510"));
+    CHECK(bytesAt(0x30, "9A00000000 9A00000000 8B060000 83C001 CE"));
+    /* /Ah: only dynamic arrays, flag 02h of the descriptor */
+    memset(&o, 0, sizeof o);
+    o.hugeArr = true;
+    CHECK_INT(compile("DIM A%(2)\nI% = 1\nA%(I%) = 1\n"), 0);
+    CHECK(!hasExtern("B$HARY"));
+    CHECK_INT(compile("REM $DYNAMIC\nDIM A%(2)\nI% = 1\nA%(I%) = 1\n"), 0);
+    CHECK(hasExtern("B$HARY"));
+    CHECK(image(1) > 0x30);
+    CHECK(bytesAt(0x2E, "8450"));
+    /* /Fs: far string constants; LEN calls the runtime */
+    memset(&o, 0, sizeof o);
+    o.farStrings = true;
+    CHECK_INT(compile("X$ = \"ab\"\nPRINT LEN(X$)\n"), 0);
+    CHECK(hasExtern("B$FLEN"));
+    CHECK(image(9) == 10);
+    CHECK(bytesAt(4, "0000 0200 6162"));
+    switches = 0;
 }
 
 TEST(cg_files)

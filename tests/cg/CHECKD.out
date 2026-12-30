@@ -1,0 +1,41 @@
+err 6 line 10 
+err 6 line 20 
+err 6 line 30 
+err 6 line 40 
+err 6 line 50 
+err 6 line 60 
+err 6 line 70 
+err 6 line 80 
+err 6 line 100 
+err 9 line 110 
+err 9 line 120 
+never
+err 9 line 130 
+err 9 line 140 
+err 9 line 150 
+err 9 line 160 
+ 6 
+ 5  10 abc 7 xy  1.25  2.5  3.5 
+ 6  11 abc!! 7  8 zz  1 
+ 6  0  11  0 ! 8  7 
+ 4  4 
+err 10 line 230 
+err 10 line 230 
+err 10 line 230 
+err 10 line 230 
+err 10 line 230 
+ 30 
+a
+b
+wxyz 4  97 bc!
+R   
+ 1  2  3 
+ 3  2  1 
+ 0 
+err 9 line 210 
+ 4 five 6.5 
+err 11 line 220 
+err 9 line 230 
+ok
+same
+end

@@ -1,0 +1,1 @@
+BC16 /QQ /FPA /IB:X /O /ZS /T PARSE1.BAS;

@@ -1,0 +1,8 @@
+BASIC-16 Compiler Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+BC16 : warning : unknown option ignored : /QQ
+BC16 : warning : option not supported, ignored : /FPA
+
+    0 Warning Error(s)
+    0 Severe  Error(s)

@@ -14,18 +14,6 @@
 
 namespace b16 {
 
-static const char LIBRARY[] = "bcl71enr";
-
-/* Words of a 32-bit value */
-static unsigned lo16(long n)
-{
-    return (unsigned)(n & 0xFFFFL);
-}
-
-static unsigned hi16(long n)
-{
-    return (unsigned)((n >> 16) & 0xFFFFL);
-}
 
 CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
     : diag_(diag), sema_(sema), w_(new OmfWriter(out)), code_(0), ok_(true),
@@ -37,9 +25,11 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
       commonSize_(0), blocks2_(0), lnVars_(0), lnDgroup_(0), fdepth_(0),
       fpDirty_(false), fidrqq_(false), nhoist_(0), errMode_(ERR_NONE),
       evMode_(EV_NONE), evCheck_(0), codeStart_(0), evPending_(false),
-      evOff_(false),
+      evOff_(false), checkedLine_(-1),
       curLine_(0), entries_(0), lastEntries_(0)
 {
+    memset(&opt_, 0, sizeof opt_);
+    opt_.comBuffer = 0xFFFF;
     memset(&result_, 0, sizeof result_);
     memset(&callResult_, 0, sizeof callResult_);
     code_ = new CodeBuf(*w_, SEG_CODE, GRP_DGROUP);
@@ -152,7 +142,7 @@ void CodeGen::begin(const char *source)
 
     w_->header(theadr);
     w_->translator("BASIC-16 Compiler " B16_VERSION);
-    w_->defaultLibrary(LIBRARY);
+    w_->defaultLibrary(opt_.farStrings ? "bcl71efr" : "bcl71enr");
 
     unsigned none = w_->name("");
     unsigned cCode = w_->name("BC_CODE");
@@ -242,13 +232,13 @@ void CodeGen::begin(const char *source)
  * The 30h bytes at the start of the code segment, which the runtime reads:
  * "bl", the module name (8 characters), then the DGROUP offsets of BC_DS+2,
  * BC_DATA, BC_FT, COMMON and BC_CN, the size of the temporaries of the
- * module level (0: none), and FFFFh, 1084h.
+ * module level (0: none), the ISAM and COM buffer sizes given by switches,
+ * and flags.
  */
 void CodeGen::moduleHeader(const char *name)
 {
-    bool plain = errMode_ == ERR_NONE && evMode_ == EV_NONE;
     code_->byte('b');
-    code_->byte(plain ? 'l' : 'm');
+    code_->byte('l');                       /* 'm' without /O */
     int n = (int)strlen(name);
     for (int i = 0; i < 8; ++i)
         code_->byte(i < n ? (unsigned char)name[i] : ' ');
@@ -263,12 +253,27 @@ void CodeGen::moduleHeader(const char *name)
         code_->word(0);
     code_->dataOffset(SEG_CN, 0);           /* 20h */
     code_->word(0);                         /* 22h: temporaries */
-    for (int i = 0x24; i < 0x2C; i += 2)
-        code_->word(0);
-    code_->word(0xFFFF);                    /* 2Ch */
-    /* 2Eh: flags: 1000h without /E, /X, /V, /W; 800h: /V or /W, 400h: /V,
-       40h: /E, 20h: /X. The second byte of the header is then 'm'. */
-    unsigned flags = 0x84;
+    code_->word(opt_.isamBuffers);          /* 24h: /Ib */
+    code_->word(opt_.isamIndexes);          /* 26h: /Ii */
+    code_->word(opt_.isamEms);              /* 28h: /Ie */
+    code_->word(0);
+    code_->word(opt_.comBuffer);            /* 2Ch: /C */
+    /* 2Eh: flags: 1h /D, 10h /S, 20h /X, 40h /E, 100h /R, 200h /Fs,
+       400h /V, 800h /V or /W, 1000h /O (always: the program needs no
+       run-time module), 2000h /Es, 4000h /Ah */
+    unsigned flags = 0x1084;
+    if (opt_.debug)
+        flags |= 0x01;
+    if (opt_.noPacking)
+        flags |= 0x10;
+    if (opt_.rowMajor)
+        flags |= 0x100;
+    if (opt_.farStrings)
+        flags |= 0x200;
+    if (opt_.shareEms)
+        flags |= 0x2000;
+    if (opt_.hugeArr)
+        flags |= 0x4000;
     if (errMode_ != ERR_NONE)
         flags |= 0x40;
     if (errMode_ == ERR_X)
@@ -277,8 +282,6 @@ void CodeGen::moduleHeader(const char *name)
         flags |= 0x800;
     if (evMode_ == EV_V)
         flags |= 0x400;
-    if (plain)
-        flags |= 0x1000;
     code_->word(flags);
 }
 
@@ -301,7 +304,6 @@ unsigned CodeGen::ext(const char *name)
     return e->index;
 }
 
-/* A string constant in BC_CN: its descriptor, then its text. */
 void CodeGen::callRt(const char *name)
 {
     if (fpDirty_) {
@@ -311,13 +313,19 @@ void CodeGen::callRt(const char *name)
     code_->callFar(ext(name));
 }
 
+/*
+ * A string constant in BC_CN: its descriptor (length, offset), then its
+ * text. With /Fs, the descriptor is that of a far string (the offset of a
+ * handle, the offset of B$mpsbps + 2, which holds a segment); the handle,
+ * an offset, the length and the text follow.
+ */
 unsigned CodeGen::strConst(const char *text, unsigned len)
 {
     unsigned off = cnSize_;
-    unsigned char d[2];
-    d[0] = (unsigned char)(len & 0xFF);
-    d[1] = (unsigned char)(len >> 8);
-    w_->data(SEG_CN, off, d, 2);
+    unsigned char d[2], n[2];
+    n[0] = (unsigned char)(len & 0xFF);
+    n[1] = (unsigned char)(len >> 8);
+    d[0] = d[1] = 0;
     OmfFixup f;
     f.loc = OMF_LOC_OFFSET;
     f.selfRelative = false;
@@ -325,12 +333,28 @@ unsigned CodeGen::strConst(const char *text, unsigned len)
     f.frameIndex = GRP_DGROUP;
     f.targetMethod = OMF_M_SEGMENT;
     f.targetIndex = SEG_CN;
-    f.displacement = (long)(off + 4);
-    d[0] = d[1] = 0;
-    w_->data(SEG_CN, off + 2, d, 2, &f);
+    unsigned size = 4;
+    if (opt_.farStrings) {
+        f.displacement = (long)(off + 4);
+        w_->data(SEG_CN, off, d, 2, &f);
+        f.targetMethod = OMF_M_EXTERNAL;
+        f.targetIndex = ext("B$mpsbps");
+        f.displacement = 2;
+        w_->data(SEG_CN, off + 2, d, 2, &f);
+        f.targetMethod = OMF_M_SEGMENT;
+        f.targetIndex = SEG_CN;
+        f.displacement = (long)(off + 6);
+        w_->data(SEG_CN, off + 4, d, 2, &f);
+        w_->data(SEG_CN, off + 6, n, 2);
+        size = 8;
+    } else {
+        w_->data(SEG_CN, off, n, 2);
+        f.displacement = (long)(off + 4);
+        w_->data(SEG_CN, off + 2, d, 2, &f);
+    }
     if (len)
-        w_->data(SEG_CN, off + 4, text, len);
-    unsigned size = 4 + len;
+        w_->data(SEG_CN, off + size, text, len);
+    size += len;
     if (size & 1) {
         w_->data(SEG_CN, off + size, d, 1);
         ++size;
@@ -522,12 +546,12 @@ bool CodeGen::finish()
             internal(0, 0);
         /* End of the module level: the program ends there. */
         callRt("B$CENP");
-        if (errMode_ != ERR_NONE) {
+        if (stmtTable()) {
             /* The statement table, which the runtime reads to find the
                statement of an error (RESUME, RESUME NEXT) and its line
                (ERL): pairs (code offset, line number), then 0. With /X,
                one entry per statement and the last line number seen;
-               with /E, the line numbers only. Its offset is at 0Ah. */
+               with /E or /D, the line numbers only. Its offset is at 0Ah. */
             code_->patchWord(0x0A, code_->pc());
             for (EntryBlock *b = entries_; b; b = b->next)
                 for (unsigned i = 0; i < b->n; ++i) {
@@ -606,13 +630,15 @@ void CodeGen::statement(Stmt *s)
     unsigned pc0 = code_->pc();
     if (errMode_ == ERR_X && s->kind != S_LABEL)
         stmtEntry(curLine_);
+    if (opt_.debug)
+        lineCheck(s);
     switch (s->kind) {
     case S_LABEL: {
         /* /W: a check at each label (not at the start of the program),
            after it: a jump to the label checks too */
         bool check = evMode_ == EV_W && !evOff_ && code_->pc() != codeStart_;
         code_->bind(basicLabel(s->name));
-        if (errMode_ != ERR_NONE && s->name[0] >= '0' && s->name[0] <= '9') {
+        if (stmtTable() && s->name[0] >= '0' && s->name[0] <= '9') {
             curLine_ = (unsigned)atol(s->name);
             stmtEntry(curLine_);
         }
@@ -817,6 +843,24 @@ void CodeGen::statement(Stmt *s)
         evAfter = true;
     if (evAfter && active())
         evMark();
+}
+
+/* /D: B$LINA (Ctrl+Break is checked) before the first statement of each
+   line, but not before declarations */
+void CodeGen::lineCheck(const Stmt *s)
+{
+    switch (s->kind) {
+    case S_LABEL: case S_CONST: case S_DEFTYPE: case S_TYPE:
+    case S_TYPE_ELEM: case S_END_TYPE: case S_DECLARE: case S_META:
+    case S_SHARED: case S_STATIC: case S_COMMON: case S_DATA:
+    case S_SUB: case S_FUNCTION: case S_DEF_FN:
+        return;
+    default:
+        break;
+    }
+    if (s->line != checkedLine_)
+        callRt("B$LINA");
+    checkedLine_ = s->line;
 }
 
 /* target = value */
@@ -1322,6 +1366,7 @@ void CodeGen::closeFor(const Block &b)
     alu(A_ADD, step, false);
     if (b.vk == K_LONG)
         alu(A_ADC, step, true);
+    into();
     code_->bind(b.test);
     code_->movMemReg(b.var, R_AX);
     if (b.vk == K_LONG)
@@ -2047,6 +2092,50 @@ void CodeGen::value(Expr *e, int want)
         convert(k, want);
 }
 
+/* /D: INTO, after an operation that sets the overflow flag */
+void CodeGen::into()
+{
+    if (opt_.debug)
+        code_->byte(0xCE);
+}
+
+/* mov al, 1 / add al, 7Fh / into */
+void CodeGen::forceOverflow()
+{
+    code_->byte(0xB0);
+    code_->byte(0x01);
+    code_->byte(0x04);
+    code_->byte(0x7F);
+    code_->byte(0xCE);
+}
+
+/* AX = e, an address or a port: 0 to 65535, or -32768 to 32767 (a LONG or
+   a floating-point value; /D: overflow outside 0-65535 and negative
+   values whose high word is not FFFFh, as BC) */
+void CodeGen::address(Expr *e)
+{
+    long n;
+    if (intConst(e, n)) {
+        loadImm(n, K_INT);
+        return;
+    }
+    if (kindOf(e->type) == K_INT) {
+        value(e, K_INT);
+        return;
+    }
+    value(e, K_LONG);
+    if (!opt_.debug)
+        return;
+    code_->ensure(16);
+    code_->aluRegReg(A_AND, R_DX, R_DX);
+    unsigned z1 = code_->jccShort(CC_E);
+    code_->byte(0x42);                      /* inc dx */
+    unsigned z2 = code_->jccShort(CC_E);
+    forceOverflow();
+    code_->land(z1);
+    code_->land(z2);
+}
+
 /* Converts the value just computed from kind `from` to kind `to`. */
 void CodeGen::convert(int from, int to)
 {
@@ -2058,6 +2147,16 @@ void CodeGen::convert(int from, int to)
                 code_->cwd();
         } else if (from == K_LONG) {
             /* to K_INT: the low word */
+            if (opt_.debug) {
+                /* overflow unless DX is the sign of AX */
+                code_->ensure(16);
+                code_->movRegReg(R_CX, R_DX);
+                code_->cwd();
+                code_->aluRegReg(A_CMP, R_DX, R_CX);
+                unsigned site = code_->jccShort(CC_E);
+                forceOverflow();
+                code_->land(site);
+            }
         } else if (isFloat(from)) {
             callRt(to == K_INT ? "B$FIS2" : "B$FIST");
             --fdepth_;
@@ -2560,6 +2659,7 @@ void CodeGen::gen(Expr *e, int k)
                 code_->aluRegImm(A_ADC, R_DX, 0);
                 code_->group3Reg(G3_NEG, R_DX);
             }
+            into();
         }
         return;
     case E_BINARY:
@@ -2754,9 +2854,11 @@ void CodeGen::intBinary(Expr *e)
     switch (op) {
     case T_PLUS:
         alu(A_ADD, o, false);
+        into();
         break;
     case T_MINUS:
         alu(A_SUB, o, false);
+        into();
         break;
     case KW_AND:
         alu(A_AND, o, false);
@@ -2787,6 +2889,8 @@ void CodeGen::intBinary(Expr *e)
             code_->group3Reg(g, o.reg);
         if (op == KW_MOD)
             code_->movRegReg(R_AX, R_DX);
+        else if (op == T_STAR)
+            into();
         break;
     }
     default:
@@ -2828,10 +2932,12 @@ void CodeGen::longBinary(Expr *e)
     case T_PLUS:
         alu(A_ADD, o, false);
         alu(A_ADC, o, true);
+        into();
         break;
     case T_MINUS:
         alu(A_SUB, o, false);
         alu(A_SBB, o, true);
+        into();
         break;
     case KW_AND:
     case KW_OR:
@@ -2937,7 +3043,8 @@ void CodeGen::builtin(Expr *e, int k)
             code_->movRegImm(R_AX, size);
             return;
         }
-        if (a1->kind == E_VAR && a1->sym && a1->sym->kind == SK_VAR) {
+        if (a1->kind == E_VAR && a1->sym && a1->sym->kind == SK_VAR &&
+            !opt_.farStrings) {
             /* the length is the first word of the descriptor */
             Mem m;
             if (varMem(a1, m))
@@ -2983,12 +3090,12 @@ void CodeGen::builtin(Expr *e, int k)
     case KW_MKS_S:
     case KW_MKSMBF_S:
         pushValue(a1, K_SNG);
-        callRt(e->kw == KW_MKS_S ? "B$FMKS" : "B$FMSF");
+        callRt(e->kw == KW_MKS_S && !opt_.mbf ? "B$FMKS" : "B$FMSF");
         return;
     case KW_MKD_S:
     case KW_MKDMBF_S:
         pushValue(a1, K_DBL);
-        callRt(e->kw == KW_MKD_S ? "B$FMKD" : "B$FMDF");
+        callRt(e->kw == KW_MKD_S && !opt_.mbf ? "B$FMKD" : "B$FMDF");
         return;
     case KW_MKC_S:
         pushValue(a1, K_CY);
@@ -3127,7 +3234,7 @@ void CodeGen::builtin(Expr *e, int k)
         return;
     case KW_INP:
         /* mov dx, port / in al, dx / xor ah, ah */
-        value(a1, K_INT);
+        address(a1);
         code_->movRegReg(R_DX, R_AX);
         code_->ensure(4);
         code_->byte(0xEC);
@@ -3137,7 +3244,7 @@ void CodeGen::builtin(Expr *e, int k)
     case KW_PEEK:
         /* mov bx, address / mov es, b$seg / mov bl, es:[bx] / xor bh, bh /
            mov ax, bx */
-        value(a1, K_INT);
+        address(a1);
         code_->movRegReg(R_BX, R_AX);
         code_->ensure(12);
         loadBSeg();
@@ -3309,12 +3416,14 @@ void CodeGen::builtin(Expr *e, int k)
             code_->cwd();
             code_->aluRegReg(A_XOR, R_AX, R_DX);
             code_->aluRegReg(A_SUB, R_AX, R_DX);
+            into();
         } else {
             code_->aluRegReg(A_OR, R_DX, R_DX);
             unsigned site = code_->jccShort(CC_GE);
             code_->group3Reg(G3_NEG, R_AX);
             code_->aluRegImm(A_ADC, R_DX, 0);
             code_->group3Reg(G3_NEG, R_DX);
+            into();
             code_->land(site);
         }
         return;
@@ -3435,9 +3544,10 @@ void CodeGen::fpBuiltin(Expr *e, int k, bool &done)
         /* the address of the result (a runtime buffer) in AX */
         value(a1, K_STR);
         code_->push(R_AX);
-        callRt(e->kw == KW_CVS ? "B$FCVS" : e->kw == KW_CVD ? "B$FCVD" :
-               e->kw == KW_CVC ? "B$FCVC" : e->kw == KW_CVSMBF ? "B$MCVS"
-                                                             : "B$MCVD");
+        callRt(e->kw == KW_CVC ? "B$FCVC" :
+               e->kw == KW_CVS && !opt_.mbf ? "B$FCVS" :
+               e->kw == KW_CVD && !opt_.mbf ? "B$FCVD" :
+               e->kw == KW_CVS || e->kw == KW_CVSMBF ? "B$MCVS" : "B$MCVD");
         code_->movRegReg(R_SI, R_AX);
         Mem m;
         m.base = Mem::SI;
@@ -3588,7 +3698,8 @@ void CodeGen::procStmt(Stmt *s)
     w_->publicSym(name, 0, SEG_CODE, code_->pc());
     code_->movRegImm(R_CX, 0);
     frameSite_ = code_->pc() - 2;
-    callRt(procStatic_ ? "B$ENSA" : "B$ENRA");
+    callRt(procStatic_ ? (opt_.debug ? "B$ENSD" : "B$ENSA")
+                       : (opt_.debug ? "B$ENRD" : "B$ENRA"));
     if (s->kind == S_FUNCTION && onFpu(rk)) {
         /* the result: where the hidden last argument points */
         result_.base = Mem::PARAM;
@@ -3869,7 +3980,8 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
             /* an element of a dynamic array, which may move during the
                call: passed through a copy, copied back after the call */
             int ka = kindOf(a->type);
-            if (ka == K_BAD) {
+            bool rec = a->type.base == TB_RECORD;
+            if (ka == K_BAD && !rec) {
                 unsupported(a, typeName(a->type.base));
                 return;
             }
@@ -3883,14 +3995,19 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
             c.arr = arr;
             c.off = off;
             c.k = ka;
-            c.rel = tempMem(2, false);
-            c.tmp = tempMem(kindSize(ka), false);
-            bool dyn;
-            if (!elemRel(index, arr, m, dyn))
+            c.size = rec ? sema_.typeSize(a->type) : 0;
+            if (!elemSave(c, m))
                 return;
-            code_->movMemReg(c.rel, R_BX);
-            m = elemFinish(arr, off);
-            if (ka == K_STR) {
+            c.tmp = tempMem(rec ? c.size : kindSize(ka), false);
+            if (rec) {
+                pushFarMem(m);
+                code_->movRegImm(R_AX, c.size);
+                code_->push(R_AX);
+                pushFarMem(c.tmp);
+                code_->movRegImm(R_AX, c.size);
+                code_->push(R_AX);
+                callRt("B$ASSN");
+            } else if (ka == K_STR) {
                 code_->loadAddr(R_AX, m);
                 code_->push(R_AX);
                 code_->loadAddr(R_AX, c.tmp);
@@ -3960,8 +4077,17 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
                 fixBack(c);
                 continue;
             }
-            code_->movRegMem(R_BX, c.rel);
-            Mem m = elemFinish(c.arr, c.off);
+            if (c.size) {                   /* a record */
+                pushFarMem(c.tmp);
+                code_->movRegImm(R_AX, c.size);
+                code_->push(R_AX);
+                pushFarMem(elemAgain(c));
+                code_->movRegImm(R_AX, c.size);
+                code_->push(R_AX);
+                callRt("B$ASSN");
+                continue;
+            }
+            Mem m = elemAgain(c);
             if (c.k == K_STR) {
                 code_->leaRegMem(R_CX, m);
                 code_->loadAddr(R_AX, c.tmp);
@@ -4013,15 +4139,12 @@ bool CodeGen::fixArg(Expr *a, CopyBack *copies, int &ncopies, int max,
     ArrInfo *arr = elemArray(a, &index, &off);
     Mem m;
     if (arr && !arr->isStatic) {
-        bool dyn;
-        if (!elemRel(index, arr, m, dyn))
-            return false;
-        c.rel = tempMem(2, false);
-        code_->movMemReg(c.rel, R_BX);
         c.arr = arr;
         c.elem = index;
         c.off = off;
-        pushFarMem(elemFinish(arr, off));
+        if (!elemSave(c, m))
+            return false;
+        pushFarMem(m);
     } else if (!stable(a)) {
         if (!lval(a, m))
             return false;
@@ -4059,8 +4182,7 @@ void CodeGen::fixBack(CopyBack &c)
     code_->aluRegReg(A_XOR, R_AX, R_AX);
     code_->push(R_AX);
     if (c.arr) {
-        code_->movRegMem(R_BX, c.rel);
-        pushFarMem(elemFinish(c.arr, c.off));
+        pushFarMem(elemAgain(c));
     } else if (c.saved) {
         code_->movRegMem(R_AX, c.rel);
         code_->pushDS();
@@ -4077,1890 +4199,6 @@ void CodeGen::fixBack(CopyBack &c)
     code_->loadAddr(R_AX, c.tmp);
     code_->push(R_AX);
     callRt("B$STDL");
-}
-
-/* ---------------------------------------------------------------- */
-/* Arrays                                                             */
-/* ---------------------------------------------------------------- */
-
-CodeGen::ArrInfo *CodeGen::newArr(Symbol *s, int dims)
-{
-    if (dims > MAX_DIMS) {
-        unsupported(0, 0, "arrays of more than 8 dimensions");
-        return 0;
-    }
-    unsigned elem = sema_.typeSize(s->type);
-    if (!elem) {
-        unsupported(0, 0, typeName(s->type.base));
-        return 0;
-    }
-    ArrInfo *a = (ArrInfo *)malloc(sizeof(ArrInfo));
-    if (!a) {
-        diag_.report(0, 0, D_OUT_OF_MEMORY);
-        ok_ = false;
-        return 0;
-    }
-    memset(a, 0, sizeof *a);
-    a->sym = s;
-    a->dims = (unsigned char)dims;
-    a->elem = elem;
-    a->isString = s->type.base == TB_STRING;
-    a->seg = SEG_DATA;
-    a->cnDesc = -1;
-    a->local = (proc_ || fn_) &&
-               (s->flags & (SYF_LOCAL | SYF_PARAM | SYF_STATIC)) != 0;
-    a->next = arrays_;
-    arrays_ = a;
-    return a;
-}
-
-/* Forgets the arrays of the procedure that ends (their symbols go). */
-void CodeGen::endArrays()
-{
-    ArrInfo **pp = &arrays_;
-    while (*pp) {
-        ArrInfo *a = *pp;
-        if (a->local) {
-            *pp = a->next;
-            free(a);
-        } else {
-            pp = &a->next;
-        }
-    }
-}
-
-/*
- * The array of symbol s: as DIM made it, or an array parameter, or an
- * array used without DIM (static, bounds OPTION BASE TO 10).
- */
-CodeGen::ArrInfo *CodeGen::arrInfo(Symbol *s, const Expr *at)
-{
-    for (ArrInfo *a = arrays_; a; a = a->next)
-        if (a->sym == s)
-            return a;
-    if (s->flags & SYF_PARAM) {
-        if (!proc_ || s->number >= proc_->count) {
-            internal(at->line, at->col);
-            return 0;
-        }
-        ArrInfo *a = newArr(s, s->dims);
-        if (!a)
-            return 0;
-        a->desc.base = Mem::PARAM;
-        a->desc.seg = 0;
-        a->desc.disp = (int)paramOffset(proc_, s->number);
-        a->desc.off = 0;
-        return a;
-    }
-    if (s->flags & SYF_IMPLICIT) {
-        ArrInfo *a = newArr(s, s->dims);
-        if (!a)
-            return 0;
-        a->isStatic = true;
-        for (int i = 0; i < a->dims; ++i) {
-            a->lb[i] = optionBase_;
-            a->cnt[i] = (unsigned)(11 - optionBase_);
-        }
-        return a;
-    }
-    unsupported(at, "arrays used before their DIM");
-    return 0;
-}
-
-/* Allocates the data of a static array at size (in segment seg). */
-bool CodeGen::placeStatic(ArrInfo *a, unsigned seg, unsigned &size)
-{
-    if (a->placed)
-        return true;
-    unsigned long total = a->elem;
-    for (int i = 0; i < a->dims; ++i)
-        total *= a->cnt[i];
-    size = (size + 1) & ~1u;
-    if (total > 0xFFF0UL || (unsigned long)size + total > 0xFFF0UL) {
-        diag_.report(0, 0, D_CG_TOO_LARGE);
-        ok_ = false;
-        return false;
-    }
-    a->seg = seg;
-    a->data = size;
-    a->placed = true;
-    size = (unsigned)(size + total);
-    return true;
-}
-
-/* Element (0, 0, ...) of a static array, as an offset (16 bits) */
-static unsigned adjusted(unsigned data, const long *lb, const unsigned *cnt,
-                         int dims, unsigned elem)
-{
-    long idx = 0, stride = 1;
-    for (int i = 0; i < dims; ++i) {
-        idx += lb[i] * stride;
-        stride *= (long)cnt[i];
-    }
-    return (unsigned)(((long)data - idx * (long)elem) & 0xFFFFL);
-}
-
-static void putWord(unsigned char *p, long v)
-{
-    p[0] = (unsigned char)(v & 0xFF);
-    p[1] = (unsigned char)((v >> 8) & 0xFF);
-}
-
-/* The descriptor of a static array, in BC_CN (written once) */
-long CodeGen::staticDesc(ArrInfo *a)
-{
-    if (a->cnDesc >= 0)
-        return a->cnDesc;
-    if (!placeStatic(a, SEG_DATA, dataSize_))
-        return -1;
-    unsigned char d[BIG_DESC];
-    unsigned size = 14 + 4 * a->dims;
-    memset(d, 0, sizeof d);
-    d[8] = a->dims;
-    d[9] = (unsigned char)(0x40 | (a->isString ? 0x80 : 0));
-    putWord(d + 0x0C, (long)a->elem);
-    for (int i = 0; i < a->dims; ++i) {
-        int j = a->dims - 1 - i;            /* from the last dimension */
-        putWord(d + 0x0E + 4 * i, (long)a->cnt[j]);
-        putWord(d + 0x10 + 4 * i, a->lb[j]);
-    }
-    unsigned off = cnSize_;
-    OmfFixup f;
-    f.loc = OMF_LOC_POINTER;
-    f.selfRelative = false;
-    f.frameMethod = OMF_M_GROUP;
-    f.frameIndex = GRP_DGROUP;
-    f.targetMethod = OMF_M_SEGMENT;
-    f.targetIndex = a->seg;
-    f.displacement = (long)a->data;
-    w_->data(SEG_CN, off, d, 4, &f);
-    w_->data(SEG_CN, off + 4, d + 4, 6);
-    f.loc = OMF_LOC_OFFSET;
-    f.displacement = (long)adjusted(a->data, a->lb, a->cnt, a->dims, a->elem);
-    w_->data(SEG_CN, off + 0x0A, d + 0x0A, 2, &f);
-    w_->data(SEG_CN, off + 0x0C, d + 0x0C, size - 0x0C);
-    if ((unsigned long)off + size > 0xFFF0UL) {
-        diag_.report(0, 0, D_CG_TOO_LARGE);
-        ok_ = false;
-    }
-    cnSize_ = off + size;
-    a->cnDesc = (long)off;
-    return a->cnDesc;
-}
-
-/* reg = near address of the descriptor (BX is used for a static one) */
-void CodeGen::descAddr(ArrInfo *a, int reg)
-{
-    if (!a->isStatic) {
-        code_->loadAddr(reg, a->desc);
-        return;
-    }
-    long d = staticDesc(a);
-    if (d < 0)
-        return;
-    /* As BC: the segment of the far pointer is set at run time too. */
-    code_->movRegOffset(R_BX, SEG_CN, (unsigned)d);
-    Mem m;
-    m.base = Mem::BX;
-    m.seg = 0;
-    m.disp = 2;
-    m.off = 0;
-    code_->movMemSeg(m, S_DS);
-    if (reg != R_BX)
-        code_->movRegReg(reg, R_BX);
-}
-
-/* BX = AX * size */
-void CodeGen::scale(unsigned size)
-{
-    int k = 0;
-    while (k < 15 && (1u << k) < size)
-        ++k;
-    if ((1u << k) == size) {
-        code_->movRegReg(R_BX, R_AX);
-        code_->shlReg(R_BX, k);
-        return;
-    }
-    code_->movRegImm(R_CX, size);
-    code_->group3Reg(G3_IMUL, R_CX);
-    code_->movRegReg(R_BX, R_AX);
-}
-
-/*
- * The element e (E_INDEX) of array a. Static array: m is the element
- * (no code when the subscripts are constants, else [bx + fixup]).
- * Dynamic array: BX = offset of the element from element (0, 0, ...),
- * dyn = true; elemFinish() adds the address of the data. Column-major
- * order, as BC: the first subscript varies fastest. No bounds check (BC
- * without /D).
- */
-bool CodeGen::elemRel(Expr *e, ArrInfo *a, Mem &m, bool &dyn)
-{
-    Expr *sub[MAX_DIMS];
-    int n = 0;
-    for (Expr *x = e->args; x; x = x->next) {
-        if (n >= MAX_DIMS) {
-            unsupported(e, "arrays of more than 8 dimensions");
-            return false;
-        }
-        sub[n++] = x;
-    }
-    if (!a->dims && !a->isStatic)
-        a->dims = (unsigned char)n;         /* array parameter */
-    if (n != a->dims || n == 0) {
-        internal(e->line, e->col);
-        return false;
-    }
-    dyn = !a->isStatic;
-    if (a->isStatic) {
-        if (!placeStatic(a, SEG_DATA, dataSize_))
-            return false;
-        long idx = 0, stride = 1;
-        bool constant = true;
-        for (int i = 0; i < n && constant; ++i) {
-            long c;
-            if (!intConst(sub[i], c))
-                constant = false;
-            else
-                idx += (c - a->lb[i]) * stride;
-            stride *= (long)a->cnt[i];
-        }
-        if (constant) {
-            m.base = Mem::DATA;
-            m.seg = a->seg;
-            m.disp = (int)(unsigned)(((long)a->data + idx * (long)a->elem)
-                                     & 0xFFFFL);
-            m.off = 0;
-            return true;
-        }
-    } else if (n == 1) {
-        long c;
-        if (intConst(sub[0], c)) {
-            code_->movRegImm(R_BX, lo16(c * (long)a->elem));
-            return true;
-        }
-    }
-    /* AX = s1 + c1 * (s2 + c2 * (s3 ...)) */
-    for (int i = 0; i < n - 1; ++i) {
-        value(sub[i], K_INT);
-        code_->push(R_AX);
-    }
-    value(sub[n - 1], K_INT);
-    if (dyn && n > 1)
-        code_->loadAddr(R_SI, a->desc);
-    for (int i = n - 2; i >= 0; --i) {
-        if (dyn) {
-            Mem c;
-            c.base = Mem::SI;
-            c.seg = 0;
-            c.disp = 0x0E + 4 * (n - 1 - i);
-            c.off = 0;
-            code_->group3Mem(G3_IMUL, c);
-        } else {
-            code_->movRegImm(R_CX, a->cnt[i]);
-            code_->group3Reg(G3_IMUL, R_CX);
-        }
-        code_->pop(R_CX);
-        code_->aluRegReg(A_ADD, R_AX, R_CX);
-    }
-    scale(a->elem);
-    if (a->isStatic) {
-        m.base = Mem::BX;
-        m.seg = a->seg;
-        m.disp = (int)adjusted(a->data, a->lb, a->cnt, a->dims, a->elem);
-        m.off = 0;
-    }
-    return true;
-}
-
-/* BX += offset of element (0, 0, ...); far arrays: ES = their segment */
-Mem CodeGen::elemFinish(ArrInfo *a, int off)
-{
-    code_->loadAddr(R_SI, a->desc);
-    Mem d;
-    d.base = Mem::SI;
-    d.seg = 0;
-    d.disp = 0x0A;
-    d.off = 0;
-    code_->aluRegMem(A_ADD, R_BX, d);
-    Mem m;
-    m.base = a->isString ? Mem::BX : Mem::ESBX;
-    m.seg = 0;
-    m.disp = off;
-    m.off = 0;
-    if (!a->isString) {
-        d.disp = 2;
-        code_->movSegMem(S_ES, d);
-    }
-    return m;
-}
-
-/* e is an element of an array (or a record element of one): the array,
-   the E_INDEX and the record element offset. */
-CodeGen::ArrInfo *CodeGen::elemArray(Expr *e, Expr **index, int *off)
-{
-    int o = 0;
-    while (e->kind == E_FIELD && (e->flags & EF_ELEMENT)) {
-        o += (int)e->ival;
-        e = e->a;
-    }
-    if (e->kind != E_INDEX || !e->args || !e->sym ||
-        e->sym->kind != SK_ARRAY)
-        return 0;
-    ArrInfo *a = arrInfo(e->sym, e);
-    if (!a)
-        return 0;
-    *index = e;
-    *off = o;
-    return a;
-}
-
-/* A string operand that is only an address: a constant, a variable, a
-   constant element of a static array (no temporary, no call) */
-bool CodeGen::simpleStr(Expr *e)
-{
-    Value v;
-    while (e->kind == E_PAREN)
-        e = e->a;
-    if (sema_.constant(e, v))
-        return v.type == TB_STRING;
-    if (e->type.base != TB_STRING || e->hoist || !e->sym ||
-        (e->kind != E_VAR && e->kind != E_INDEX))
-        return false;
-    if (e->sym->kind != SK_VAR && e->sym->kind != SK_ARRAY)
-        return false;
-    return stable(e);
-}
-
-/* No code is needed to address e (a variable, a constant element). */
-bool CodeGen::stable(const Expr *e)
-{
-    while (e->kind == E_FIELD && (e->flags & EF_ELEMENT))
-        e = e->a;
-    if (e->kind != E_INDEX)
-        return true;
-    if (!e->args || !e->sym || e->sym->kind != SK_ARRAY)
-        return true;                        /* reported by lval() */
-    ArrInfo *a = 0;
-    for (ArrInfo *x = arrays_; x; x = x->next)
-        if (x->sym == e->sym)
-            a = x;
-    if (!a || !a->isStatic)
-        return false;
-    for (Expr *s = e->args; s; s = s->next) {
-        long c;
-        if (!intConst(s, c))
-            return false;
-    }
-    return true;
-}
-
-bool CodeGen::lval(Expr *e, Mem &m)
-{
-    Expr *index;
-    int off;
-    if (e->kind == E_FIELD && (e->flags & EF_ELEMENT)) {
-        ArrInfo *a = elemArray(e, &index, &off);
-        if (a) {
-            bool dyn;
-            if (!elemRel(index, a, m, dyn))
-                return false;
-            m = dyn ? elemFinish(a, off) : memPlus(m, off);
-            return true;
-        }
-        if (!active())
-            return false;
-        /* a record element of a scalar record variable */
-        Expr *b = e;
-        off = 0;
-        while (b->kind == E_FIELD && (b->flags & EF_ELEMENT)) {
-            off += (int)b->ival;
-            b = b->a;
-        }
-        if (!varMem(b, m))
-            return false;
-        m = memPlus(m, off);
-        return true;
-    }
-    if (e->kind == E_INDEX && e->args && e->sym && e->sym->kind == SK_ARRAY) {
-        ArrInfo *a = arrInfo(e->sym, e);
-        if (!a)
-            return false;
-        bool dyn;
-        if (!elemRel(e, a, m, dyn))
-            return false;
-        if (dyn)
-            m = elemFinish(a, 0);
-        return true;
-    }
-    return varMem(e, m);
-}
-
-/* target = v, target being an element that needs code to address */
-void CodeGen::storeVolatile(Expr *target, int k, Expr *v)
-{
-    Mem m;
-    long n;
-    Value c;
-    if (onFpu(k) && numConst(v, c)) {
-        unsigned short w[4];
-        constWords(c, k, w);
-        if (!lval(target, m))
-            return;
-        for (unsigned i = 0; i < kindSize(k) / 2; ++i)
-            code_->movMemImm(memPlus(m, 2 * (int)i), w[i]);
-        return;
-    }
-    int kv = kindOf(v->type);
-    if (onFpu(k) || ((k == K_INT || k == K_LONG) && isFloat(kv) &&
-                     !intConst(v, n))) {
-        /* the value first (ST0 or the CPU stack), then the element */
-        value(v, onFpu(k) ? k : kv);
-        if (!lval(target, m))
-            return;
-        fpStore(m, k);
-        return;
-    }
-    if (k != K_STR && intConst(v, n)) {
-        if (!lval(target, m))
-            return;
-        n = fistp16(n, k);
-        code_->movMemImm(m, lo16(n));
-        if (k == K_LONG)
-            code_->movMemImm(memPlus(m, 2), hi16(n));
-        return;
-    }
-    value(v, k);
-    if (k == K_STR) {
-        /* B$SASS(source, element) */
-        code_->push(R_AX);
-        if (!lval(target, m))
-            return;
-        code_->loadAddr(R_AX, m);
-        code_->push(R_AX);
-        callRt("B$SASS");
-        return;
-    }
-    if (k == K_LONG)
-        code_->push(R_DX);
-    code_->push(R_AX);
-    if (!lval(target, m))
-        return;
-    code_->pop(R_AX);
-    code_->movMemReg(m, R_AX);
-    if (k == K_LONG) {
-        code_->pop(R_DX);
-        code_->movMemReg(memPlus(m, 2), R_DX);
-    }
-}
-
-/*
- * DIM / REDIM. A static array only records its bounds (its data is
- * allocated when first used, or by COMMON). A dynamic one is allocated
- * now: B$DDIM (B$RDIM for REDIM, B$RDMP for REDIM PRESERVE) with, for
- * each dimension, its lower and upper bounds, then the element size, the
- * number of dimensions + flags << 8 (01h far, 80h string) and the
- * address of the descriptor.
- */
-void CodeGen::dimStmt(Stmt *s)
-{
-    bool redim = s->kw == KW_REDIM;
-    for (Expr *d = s->list; d && active(); d = d->next) {
-        Symbol *sym = d->sym;
-        if (!sym) {
-            internal(d->line, d->col);
-            return;
-        }
-        if (!d->args)
-            continue;                       /* allocated when first used */
-        int n = 0;
-        for (Expr *b = d->args; b; b = b->next)
-            ++n;
-        ArrInfo *a = 0;
-        for (ArrInfo *x = arrays_; x; x = x->next)
-            if (x->sym == sym)
-                a = x;
-        if (!a && (sym->flags & SYF_PARAM)) {
-            a = arrInfo(sym, d);            /* the caller's descriptor */
-            if (!a)
-                return;
-        }
-        if (!a) {
-            a = newArr(sym, n);
-            if (!a)
-                return;
-            a->isStatic = !redim && !(sym->flags & SYF_DYNAMIC);
-            if (a->isStatic) {
-                int i = 0;
-                unsigned long total = a->elem;
-                for (Expr *b = d->args; b; b = b->next, ++i) {
-                    Expr *lo = b->kind == E_RANGE ? b->a : 0;
-                    Expr *hi = b->kind == E_RANGE ? b->b : b;
-                    long l = optionBase_, h;
-                    if ((lo && !intConst(lo, l)) || !intConst(hi, h)) {
-                        internal(d->line, d->col);
-                        return;
-                    }
-                    if (h < l || h - l + 1 > 0x7FFFL) {
-                        unsupported(d, "this array size");
-                        return;
-                    }
-                    a->lb[i] = l;
-                    a->cnt[i] = (unsigned)(h - l + 1);
-                    total *= a->cnt[i];
-                    if (total > 0xFFF0UL) {
-                        unsupported(d, "arrays over 64 KB");
-                        return;
-                    }
-                }
-                continue;
-            }
-            unsigned size = 14 + 4 * (unsigned)n;
-            if (proc_ && !procStatic_ && (sym->flags & SYF_LOCAL)) {
-                if (nerase_ >= MAX_FREE) {
-                    unsupported(d, "this many local arrays");
-                    return;
-                }
-                a->desc = frameMem(size, false);
-                erase_[nerase_++] = a->desc.disp;
-            } else {
-                a->desc = dataMem(temp(size));
-            }
-        } else if (a->isStatic) {
-            internal(d->line, d->col);
-            return;
-        } else if (!a->dims) {
-            a->dims = (unsigned char)n;     /* COMMON A() */
-        }
-        for (Expr *b = d->args; b && active(); b = b->next) {
-            Expr *lo = b->kind == E_RANGE ? b->a : 0;
-            Expr *hi = b->kind == E_RANGE ? b->b : b;
-            if (lo)
-                value(lo, K_INT);
-            else
-                loadImm(optionBase_, K_INT);
-            code_->push(R_AX);
-            value(hi, K_INT);
-            code_->push(R_AX);
-        }
-        code_->movRegImm(R_AX, a->elem);
-        code_->push(R_AX);
-        code_->movRegImm(R_AX, (a->isString ? 0x8000u : 0x0100u) |
-                                   (unsigned)n);
-        code_->push(R_AX);
-        code_->loadAddr(R_AX, a->desc);
-        code_->push(R_AX);
-        callRt(!redim ? "B$DDIM" : (s->flags & SF_PRESERVE) ? "B$RDMP"
-                                                            : "B$RDIM");
-    }
-}
-
-/* ERASE: B$ERAS(descriptor) clears a static array, frees a dynamic one */
-void CodeGen::eraseStmt(Stmt *s)
-{
-    for (Expr *e = s->list; e && active(); e = e->next) {
-        if (!e->sym || e->sym->kind != SK_ARRAY) {
-            internal(e->line, e->col);
-            return;
-        }
-        ArrInfo *a = arrInfo(e->sym, e);
-        if (!a)
-            return;
-        descAddr(a, R_BX);
-        code_->push(R_BX);
-        callRt("B$ERAS");
-    }
-}
-
-/* A(): the address of the descriptor */
-void CodeGen::wholeArray(Expr *e)
-{
-    ArrInfo *a = arrInfo(e->sym, e);
-    if (!a)
-        return;
-    descAddr(a, R_BX);
-    code_->push(R_BX);
-}
-
-/* LBOUND / UBOUND(A [, dimension]): constant for a static array, else
-   B$LBND / B$UBND(descriptor, dimension). */
-void CodeGen::boundFn(Expr *e, bool upper)
-{
-    Expr *arr = e->args;
-    Expr *dim = arr ? arr->next : 0;
-    if (!arr || !arr->sym || arr->sym->kind != SK_ARRAY) {
-        internal(e->line, e->col);
-        return;
-    }
-    ArrInfo *a = arrInfo(arr->sym, arr);
-    if (!a)
-        return;
-    long d = 1;
-    if (a->isStatic && (!dim || intConst(dim, d)) && d >= 1 && d <= a->dims) {
-        long lb = a->lb[d - 1];
-        code_->movRegImm(R_AX, lo16(upper ? lb + (long)a->cnt[d - 1] - 1
-                                          : lb));
-        return;
-    }
-    descAddr(a, R_BX);
-    code_->push(R_BX);
-    if (dim)
-        value(dim, K_INT);
-    else
-        code_->movRegImm(R_AX, 1);
-    code_->push(R_AX);
-    callRt(upper ? "B$UBND" : "B$LBND");
-}
-
-/* ---------------------------------------------------------------- */
-/* DATA, READ, RESTORE, INPUT                                         */
-/* ---------------------------------------------------------------- */
-
-/*
- * DATA: a NOP marks its place in the code; BC_DS gets the offset of that
- * NOP, the text of the statement and a 0. RESTORE label finds the first
- * DATA at or after the label's offset.
- */
-void CodeGen::dataStmt(Stmt *s)
-{
-    unsigned at = code_->pc();
-    code_->nop();
-    const char *text = s->name ? s->name : "";
-    unsigned len = (unsigned)strlen(text);
-    unsigned char w[2];
-    w[0] = (unsigned char)(at & 0xFF);
-    w[1] = (unsigned char)(at >> 8);
-    w_->data(SEG_DS, dsSize_, w, 2);
-    if (len)
-        w_->data(SEG_DS, dsSize_ + 2, text, len);
-    w[0] = 0;
-    w_->data(SEG_DS, dsSize_ + 2 + len, w, 1);
-    if ((unsigned long)dsSize_ + len + 6 > 0xFFF0UL) {
-        diag_.report(0, 0, D_CG_TOO_LARGE);
-        ok_ = false;
-    }
-    dsSize_ += len + 3;
-}
-
-/* Pushes the far address of variable e (for B$RDxx, B$LNIN) */
-bool CodeGen::pushFar(Expr *e)
-{
-    Mem m;
-    if (!lval(e, m))
-        return false;
-    pushFarMem(m);
-    return true;
-}
-
-/* A fixed-length string variable or element (not an expression) */
-bool CodeGen::fixVar(const Expr *e) const
-{
-    return e && e->type.base == TB_FIXSTR && !e->hoist &&
-           (e->kind == E_VAR || e->kind == E_INDEX || e->kind == E_FIELD);
-}
-
-/* The source of B$ASSN: far address and length of a fixed-length string,
-   or DS, the descriptor of the string value and 0 */
-void CodeGen::pushStrRef(Expr *e)
-{
-    if (fixVar(e)) {
-        if (!pushFar(e))
-            return;
-        code_->movRegImm(R_AX, e->type.arg);
-    } else {
-        value(e, K_STR);
-        code_->pushDS();
-        code_->push(R_AX);
-        code_->aluRegReg(A_XOR, R_AX, R_AX);
-    }
-    code_->push(R_AX);
-}
-
-void CodeGen::pushFarMem(Mem m)
-{
-    if (m.base == Mem::ESBX) {
-        if (m.disp) {
-            Mem b = m;
-            b.base = Mem::BX;
-            code_->leaRegMem(R_BX, b);
-        }
-        code_->pushES();
-    } else {
-        code_->loadAddr(R_BX, m);
-        code_->pushDS();
-    }
-    code_->push(R_BX);
-}
-
-/* Reads one item (READ, or after B$INPP) into variable e */
-bool CodeGen::readItem(Expr *e)
-{
-    const char *rt;
-    switch (e->type.base) {
-    case TB_INTEGER:  rt = "B$RDI2"; break;
-    case TB_LONG:     rt = "B$RDI4"; break;
-    case TB_SINGLE:   rt = "B$RDR4"; break;
-    case TB_DOUBLE:   rt = "B$RDR8"; break;
-    case TB_CURRENCY: rt = "B$RDCY"; break;
-    case TB_STRING:
-    case TB_FIXSTR:   rt = "B$RDSD"; break;
-    default:
-        unsupported(e, typeName(e->type.base));
-        return false;
-    }
-    if (!pushFar(e))
-        return false;
-    if (e->type.base == TB_STRING || e->type.base == TB_FIXSTR) {
-        /* the length: 0 for a variable-length string */
-        code_->movRegImm(R_AX, e->type.base == TB_FIXSTR ? e->type.arg : 0);
-        code_->push(R_AX);
-    }
-    callRt(rt);
-    return true;
-}
-
-void CodeGen::readStmt(Stmt *s)
-{
-    for (Expr *e = s->list; e && active(); e = e->next)
-        if (!readItem(e))
-            return;
-}
-
-void CodeGen::restoreStmt(Stmt *s)
-{
-    if (!s->name) {
-        callRt("B$RSTA");
-        return;
-    }
-    code_->ensure(3);
-    code_->byte(0xB8);                      /* mov ax, offset label */
-    code_->address(basicLabel(s->name));
-    code_->push(R_AX);
-    callRt("B$RSTB");
-}
-
-/* Type code of an INPUT variable in the B$INPP table */
-bool CodeGen::inputType(TypeRef t, unsigned char &code)
-{
-    switch (t.base) {
-    case TB_INTEGER:  code = 0x02; return true;
-    case TB_LONG:     code = 0x14; return true;
-    case TB_STRING:
-    case TB_FIXSTR:   code = 0x03; return true;
-    case TB_SINGLE:   code = 0x04; return true;
-    case TB_DOUBLE:   code = 0x08; return true;
-    case TB_CURRENCY: code = 0x18; return true;
-    default:          return false;
-    }
-}
-
-/*
- * INPUT [;] ["prompt" {; | ,}] vars: B$INPP(prompt, far table) reads and
- * checks the whole line, then each variable is assigned with B$RDxx, and
- * B$PEOS ends it. The table is in the code, after a jump: count + 1, 0,
- * flags (1: no "? " after the prompt, 2: no new line), one type code per
- * variable. Its address is taken as BC does: call $+3 / pop ax.
- */
-void CodeGen::inputStmt(Stmt *s)
-{
-    if (s->a) {
-        /* INPUT #n: B$DSKI(n), each variable read with B$RDxx, B$PEOS */
-        value(s->a, K_INT);
-        code_->push(R_AX);
-        callRt("B$DSKI");
-        for (Expr *e = s->list; e && active(); e = e->next)
-            if (!readItem(e))
-                return;
-        callRt("B$PEOS");
-        return;
-    }
-    unsigned char table[128];
-    int n = 0;
-    for (Expr *e = s->list; e; e = e->next) {
-        if (n + 3 >= (int)sizeof table) {
-            unsupported(e, "this many INPUT variables");
-            return;
-        }
-        if (!inputType(e->type, table[3 + n])) {
-            unsupported(e, typeName(e->type.base));
-            return;
-        }
-        ++n;
-    }
-    table[0] = (unsigned char)(n + 1);
-    table[1] = 0;
-    table[2] = (unsigned char)((s->b && s->op == T_COMMA ? 1 : 0) |
-                               ((s->flags & SF_SEMI) ? 2 : 0));
-    if (s->b)
-        value(s->b, K_STR);
-    else
-        code_->movRegOffset(R_AX, SEG_CN, emptyStr());
-    code_->push(R_AX);
-    code_->ensure(16 + (unsigned)n);
-    code_->byte(0xE8);                      /* call $+3 */
-    code_->word(0);
-    code_->pop(R_AX);
-    code_->aluRegImm(A_ADD, R_AX, 13);      /* to the table */
-    code_->pushCS();
-    code_->push(R_AX);
-    callRt("B$INPP");
-    unsigned over = code_->jmpShort();
-    for (int i = 0; i < n + 3; ++i)
-        code_->byte(table[i]);
-    code_->land(over);
-    for (Expr *e = s->list; e && active(); e = e->next)
-        if (!readItem(e))
-            return;
-    callRt("B$PEOS");
-}
-
-/* LINE INPUT [;] ["prompt" {; | ,}] var$: B$LNIN(prompt, far var, 0,
-   flags: 1, + 2 for no new line); LINE INPUT #n: B$DSKI(n) first */
-void CodeGen::lineInput(Stmt *s)
-{
-    Expr *v = s->list;
-    if (!v || (v->type.base != TB_STRING && v->type.base != TB_FIXSTR)) {
-        internal(s->line, s->col);
-        return;
-    }
-    if (s->a) {
-        value(s->a, K_INT);
-        code_->push(R_AX);
-        callRt("B$DSKI");
-    }
-    if (s->b)
-        value(s->b, K_STR);
-    else
-        code_->movRegOffset(R_AX, SEG_CN, emptyStr());
-    code_->push(R_AX);
-    if (!pushFar(v))
-        return;
-    code_->movRegImm(R_AX, v->type.base == TB_FIXSTR ? v->type.arg : 0);
-    code_->push(R_AX);
-    code_->movRegImm(R_AX, (s->flags & SF_SEMI) ? 3 : 1);
-    code_->push(R_AX);
-    callRt("B$LNIN");
-}
-
-/* ---------------------------------------------------------------- */
-/* Files                                                              */
-/* ---------------------------------------------------------------- */
-
-/* Pushes an integer argument (AX) */
-void CodeGen::pushInt(Expr *e)
-{
-    value(e, K_INT);
-    code_->push(R_AX);
-}
-
-/* Pushes a LONG argument (DX:AX, high word first) */
-void CodeGen::pushLong(Expr *e)
-{
-    value(e, K_LONG);
-    code_->push(R_DX);
-    code_->push(R_AX);
-}
-
-/* Pushes a string argument (the descriptor's offset), "" if e is 0 */
-void CodeGen::pushStr(Expr *e)
-{
-    if (e && e->kind != E_NONE)
-        value(e, K_STR);
-    else
-        code_->movRegOffset(R_AX, SEG_CN, emptyStr());
-    code_->push(R_AX);
-}
-
-/*
- * As BC: a name that may be a device (a literal that starts with one, or
- * any expression) declares an external that makes LINK take the device
- * drivers of the QBX runtime.
- */
-void CodeGen::deviceName(Expr *e)
-{
-    static const char devs[] = "SCRN:CONS:KYBD:PIPE:LPT?:COM?:";
-    const char *d;
-    int i;
-    while (e->kind == E_PAREN)
-        e = e->a;
-    if (e->kind == E_STRING) {
-        if (e->ival < 5)
-            return;
-        for (d = devs; *d; d += 5) {
-            for (i = 0; i < 5; ++i) {
-                char c = e->name[i];
-                if (c >= 'a' && c <= 'z')
-                    c = (char)(c - 32);
-                if (c != d[i] && !(d[i] == '?' && c >= '1' && c <= '9'))
-                    break;
-            }
-            if (i == 5)
-                break;
-        }
-        if (!*d)
-            return;
-    }
-    ext("B$DEVUSED");
-}
-
-/*
- * OPEN f$ FOR ... AS n: B$OPEN(f$, n, LEN or FFFFh, mode word);
- * OPEN m$, n, f$[, len]: B$OOPN(m$, n, f$, len or FFFFh).
- */
-void CodeGen::openStmt(Stmt *s)
-{
-    if (s->kw == KW_ISAM) {
-        openIsam(s);
-        return;
-    }
-    deviceName(s->a);
-    pushStr(s->d ? s->d : s->a);
-    pushInt(s->b);
-    if (s->d)
-        pushStr(s->a);
-    if (s->c)
-        value(s->c, K_INT);
-    else
-        code_->movRegImm(R_AX, 0xFFFF);
-    code_->push(R_AX);
-    if (s->d) {
-        callRt("B$OOPN");
-        return;
-    }
-    code_->movRegImm(R_AX, (unsigned)s->op);
-    code_->push(R_AX);
-    callRt("B$OPEN");
-}
-
-/*
- * The description of a TYPE that B$IOPN takes (BC 7.1 writes one in BC_CN
- * for each OPEN FOR ISAM): the number of elements (a word), then for each
- * one its code, a word for STRING * n (n) and a nested TYPE (its size),
- * and its name in upper case with a NUL; padded to an even size. Codes:
- * INTEGER 3, LONG 4, DOUBLE 5, CURRENCY 7, STRING * n 0Ch, TYPE 0Dh, and
- * 8 and 9 for the last two when they are longer than 255
- * (Sema rejects SINGLE, as BC).
- */
-unsigned CodeGen::isamDesc(const Symbol *r)
-{
-    unsigned off = cnSize_, at = off;
-    unsigned char b[48];
-    b[0] = (unsigned char)(r->count & 0xFF);
-    b[1] = (unsigned char)(r->count >> 8);
-    w_->data(SEG_CN, at, b, 2);
-    at += 2;
-    for (const Symbol *e = r->elems; e; e = e->next) {
-        unsigned n = 0, extra = 0;
-        switch (e->type.base) {
-        case TB_INTEGER:  b[0] = 3; break;
-        case TB_LONG:     b[0] = 4; break;
-        case TB_DOUBLE:   b[0] = 5; break;
-        case TB_CURRENCY: b[0] = 7; break;
-        case TB_FIXSTR:
-            extra = e->type.arg;
-            b[0] = extra > 255 ? 8 : 0x0C;
-            n = 2;
-            break;
-        case TB_RECORD:
-            extra = sema_.typeSize(e->type);
-            b[0] = extra > 255 ? 9 : 0x0D;
-            n = 2;
-            break;
-        default:
-            internal(0, 0);
-            return 0;
-        }
-        b[1] = (unsigned char)(extra & 0xFF);
-        b[2] = (unsigned char)(extra >> 8);
-        ++n;
-        unsigned len = (unsigned)strlen(e->name);
-        if (len > 40)
-            len = 40;
-        memcpy(b + n, e->name, len);
-        n += len;
-        b[n++] = 0;
-        w_->data(SEG_CN, at, b, n);
-        at += n;
-    }
-    if ((at - off) & 1) {
-        b[0] = 0;
-        w_->data(SEG_CN, at++, b, 1);
-    }
-    if ((unsigned long)at > 0xFFF0UL) {
-        diag_.report(0, 0, D_CG_TOO_LARGE);
-        ok_ = false;
-    }
-    cnSize_ = at;
-    return off;
-}
-
-/*
- * OPEN db$ FOR ISAM type table$ AS n: B$IOPN(db$, table$, n, 0, far
- * address of the TYPE description); the runtime does not read the 0.
- */
-void CodeGen::openIsam(Stmt *s)
-{
-    const Symbol *r = s->d->sym;
-    if (!r) {
-        internal(s->line, s->col);
-        return;
-    }
-    unsigned desc = isamDesc(r);
-    pushStr(s->a);
-    pushStr(s->c);
-    pushInt(s->b);
-    code_->aluRegReg(A_XOR, R_AX, R_AX);
-    code_->push(R_AX);
-    code_->movRegOffset(R_BX, SEG_CN, desc);
-    code_->pushDS();
-    code_->push(R_BX);
-    callRt("B$IOPN");
-}
-
-/*
- * The ISAM statements, as BC 7.1 compiles them:
- *   INSERT|UPDATE|RETRIEVE n, r: B$SINS|B$SUPD|B$SRET(n, far r, size)
- *   DELETE n: B$SDEL(n); MOVEFIRST|LAST|NEXT|PREVIOUS n: B$SMOV(n, 0|4|8|0Ch)
- *   SEEKEQ|GE|GT n, keys: B$ISEK(n, keys, bytes of the keys, 0|4|8), a key
- *     being its code and its value: FFFFh and a string descriptor (a
- *     STRING * n through B$LDFS), 3 INTEGER, 4 LONG, 5 DOUBLE (a SINGLE
- *     too), 7 CURRENCY
- *   CREATEINDEX n, i$, u, columns: B$SIND(n, i$, u, columns, count)
- *   DELETEINDEX n, i$: B$SDIN; SETINDEX n [, i$]: B$SSIN(n, i$ or 0)
- *   DELETETABLE db$, t$: B$SDTB; BEGINTRANS B$SBTR, COMMITTRANS B$SCTR,
- *   CHECKPOINT B$SCHK, ROLLBACK [n] B$SROL(n or 0), ROLLBACK ALL B$SRLA
- */
-void CodeGen::isamStmt(Stmt *s)
-{
-    switch (s->kw) {
-    case KW_BEGINTRANS:
-        callRt("B$SBTR");
-        return;
-    case KW_COMMITTRANS:
-        callRt("B$SCTR");
-        return;
-    case KW_CHECKPOINT:
-        callRt("B$SCHK");
-        return;
-    case KW_ROLLBACK:
-        if (s->op) {
-            callRt("B$SRLA");
-            return;
-        }
-        if (s->a) {
-            pushInt(s->a);
-        } else {
-            code_->aluRegReg(A_XOR, R_AX, R_AX);
-            code_->push(R_AX);
-        }
-        callRt("B$SROL");
-        return;
-    case KW_DELETETABLE:
-        pushStr(s->a);
-        pushStr(s->b);
-        callRt("B$SDTB");
-        return;
-    default:
-        break;
-    }
-    pushInt(s->a);
-    switch (s->kw) {
-    case KW_INSERT:
-    case KW_UPDATE:
-    case KW_RETRIEVE: {
-        unsigned size = sema_.typeSize(s->b->type);
-        if (!pushFar(s->b))
-            return;
-        code_->movRegImm(R_AX, size);
-        code_->push(R_AX);
-        callRt(s->kw == KW_INSERT ? "B$SINS" :
-               s->kw == KW_UPDATE ? "B$SUPD" : "B$SRET");
-        return;
-    }
-    case KW_DELETE:
-        callRt("B$SDEL");
-        return;
-    case KW_MOVEFIRST:
-    case KW_MOVELAST:
-    case KW_MOVENEXT:
-    case KW_MOVEPREVIOUS:
-        code_->movRegImm(R_AX, s->kw == KW_MOVEFIRST ? 0 :
-                               s->kw == KW_MOVELAST ? 4 :
-                               s->kw == KW_MOVENEXT ? 8 : 12);
-        code_->push(R_AX);
-        callRt("B$SMOV");
-        return;
-    case KW_SEEKEQ:
-    case KW_SEEKGE:
-    case KW_SEEKGT: {
-        unsigned bytes = 0;
-        for (Expr *e = s->list; e; e = e->next) {
-            int k = kindOf(e->type);
-            unsigned code;
-            switch (k) {
-            case K_STR:  code = 0xFFFF; break;
-            case K_INT:  code = 3; break;
-            case K_LONG: code = 4; break;
-            case K_CY:   code = 7; break;
-            default:     code = 5; k = K_DBL; break;
-            }
-            code_->movRegImm(R_AX, code);
-            code_->push(R_AX);
-            switch (k) {
-            case K_STR:  pushStr(e); bytes += 4; break;
-            case K_INT:  pushInt(e); bytes += 4; break;
-            case K_LONG: pushLong(e); bytes += 6; break;
-            default:     pushValue(e, k); bytes += 10; break;
-            }
-        }
-        code_->movRegImm(R_AX, bytes);
-        code_->push(R_AX);
-        code_->movRegImm(R_AX, s->kw == KW_SEEKEQ ? 0 :
-                               s->kw == KW_SEEKGE ? 4 : 8);
-        code_->push(R_AX);
-        callRt("B$ISEK");
-        return;
-    }
-    case KW_CREATEINDEX: {
-        pushStr(s->b);
-        pushInt(s->c);
-        unsigned n = 0;
-        for (Expr *e = s->list; e; e = e->next, ++n)
-            pushStr(e);
-        code_->movRegImm(R_AX, n);
-        code_->push(R_AX);
-        callRt("B$SIND");
-        return;
-    }
-    case KW_DELETEINDEX:
-        pushStr(s->b);
-        callRt("B$SDIN");
-        return;
-    case KW_SETINDEX:
-        if (s->b) {
-            pushStr(s->b);
-        } else {
-            code_->aluRegReg(A_XOR, R_AX, R_AX);
-            code_->push(R_AX);
-        }
-        callRt("B$SSIN");
-        return;
-    default:
-        unsupported(s->line, s->col, keywordText(s->kw));
-        return;
-    }
-}
-
-/*
- * GET|PUT [#]n [, [record] [, variable]]: B$GETx / B$PUTx with x =
- * 1 (n), 2 (n, record), 3 (n, far variable, length), 4 (n, record, far
- * variable, length); the record number is a LONG, the length is the
- * variable's size, 0 for a variable-length string (BC 7.1).
- */
-void CodeGen::getPut(Stmt *s)
-{
-    Expr *v = s->c;
-    unsigned len = 0;
-    if (v) {
-        if (v->type.base != TB_STRING) {
-            len = sema_.typeSize(v->type);
-            if (!len) {
-                unsupported(v, typeName(v->type.base));
-                return;
-            }
-        }
-    }
-    pushInt(s->a);
-    if (s->b)
-        pushLong(s->b);
-    if (v) {
-        if (!pushFar(v))
-            return;
-        code_->movRegImm(R_AX, len);
-        code_->push(R_AX);
-    }
-    char name[8] = "B$GET1";
-    if (s->kw == KW_PUT)
-        memcpy(name, "B$PUT", 5);
-    name[5] = (char)('1' + (s->b ? 1 : 0) + (v ? 2 : 0));
-    callRt(name);
-}
-
-/*
- * LOCK|UNLOCK n [, [a] [TO b]]: B$LOCK(n, first, last, flags), first and
- * last LONGs; flags: 1 = UNLOCK, 2 = records given (LOCK n, r locks r..r,
- * LOCK n, TO b locks 1..b); LOCK n alone locks the whole file (0, 0).
- */
-void CodeGen::lockStmt(Stmt *s)
-{
-    pushInt(s->a);
-    if (s->b)
-        pushLong(s->b);
-    else
-        pushLongConst(s->c ? 1 : 0);
-    if (s->c || s->b)
-        pushLong(s->c ? s->c : s->b);
-    else
-        pushLongConst(0);
-    code_->movRegImm(R_AX, (unsigned)((s->kw == KW_UNLOCK ? 1 : 0) |
-                                      (s->b || s->c ? 2 : 0)));
-    code_->push(R_AX);
-    callRt("B$LOCK");
-}
-
-void CodeGen::pushLongConst(long v)
-{
-    code_->movRegImm(R_AX, (unsigned)(v & 0xFFFF));
-    code_->movRegImm(R_DX, (unsigned)((v >> 16) & 0xFFFF));
-    code_->push(R_DX);
-    code_->push(R_AX);
-}
-
-/*
- * A graphics point: B$N1I2 / B$S1I2 (first point, absolute or STEP),
- * B$N2I2 / B$S2I2 (second point) with two INTEGERs, or ...R4 with two
- * SINGLEs when either coordinate is not an INTEGER. routine: a name with
- * "xx" to replace by I2 / R4 (POINT(x, y): B$PNxx).
- */
-void CodeGen::point(Expr *p, int which, const char *routine)
-{
-    bool ints = kindOf(p->a->type) == K_INT && kindOf(p->b->type) == K_INT;
-    if (ints) {
-        pushInt(p->a);
-        pushInt(p->b);
-    } else {
-        pushValue(p->a, K_SNG);
-        pushValue(p->b, K_SNG);
-    }
-    char name[8];
-    if (routine) {
-        strcpy(name, routine);
-    } else {
-        strcpy(name, "B$xxxx");
-        name[2] = (p->flags & 1) ? 'S' : 'N';
-        name[3] = (char)('0' + which);
-    }
-    name[4] = ints ? 'I' : 'R';
-    name[5] = ints ? '2' : '4';
-    callRt(name);
-}
-
-/* A color, style or border: FFFFh when omitted; the low word of a LONG
-   (as BC) */
-void CodeGen::pushAttr(Expr *e)
-{
-    if (!e || e->kind == E_NONE) {
-        code_->movRegImm(R_AX, 0xFFFF);
-    } else if (kindOf(e->type) == K_LONG) {
-        value(e, K_LONG);
-    } else {
-        value(e, K_INT);
-    }
-    code_->push(R_AX);
-}
-
-/* The array of GET, PUT, PALETTE USING: far address of the data (whole
-   array) or of the element, then the near address of the descriptor */
-void CodeGen::graphArray(Expr *e)
-{
-    ArrInfo *a = arrInfo(e->sym, e);
-    if (!a)
-        return;
-    if (e->kind == E_VAR) {
-        descAddr(a, R_BX);
-        Mem m;
-        m.base = Mem::BX;
-        m.seg = 0;
-        m.disp = 2;
-        m.off = 0;
-        code_->pushMem(m);
-        m.disp = 0;
-        code_->pushMem(m);
-    } else {
-        if (!pushFar(e))
-            return;
-        descAddr(a, R_BX);
-    }
-    code_->push(R_BX);
-}
-
-void CodeGen::graph(Stmt *s)
-{
-    Expr *a1 = s->list;
-    Expr *a2 = a1 ? a1->next : 0;
-    Expr *a3 = a2 ? a2->next : 0;
-    switch (s->kw) {
-    case KW_PSET:
-    case KW_PRESET:
-        point(s->a, 1);
-        if (a1) {
-            pushAttr(a1);
-            callRt("B$PSTC");
-        } else {
-            callRt(s->kw == KW_PSET ? "B$PSET" : "B$PRST");
-        }
-        return;
-    case KW_LINE:
-        /* B$LINE(color, style, 0 / 1 = B / 2 = BF) */
-        if (s->a)
-            point(s->a, 1);
-        point(s->b, 2);
-        pushAttr(a1);
-        pushAttr(a3);
-        code_->movRegImm(R_AX, (unsigned)s->op);
-        code_->push(R_AX);
-        callRt("B$LINE");
-        return;
-    case KW_CIRCLE: {
-        /* start, end and aspect are set first; B$CIRC(radius, color) */
-        Expr *start = a2 ? a2->next : 0;
-        Expr *end = start ? start->next : 0;
-        Expr *aspect = end ? end->next : 0;
-        point(s->a, 1);
-        if (start && start->kind != E_NONE) {
-            pushValue(start, K_SNG);
-            callRt("B$CSTT");
-        }
-        if (end && end->kind != E_NONE) {
-            pushValue(end, K_SNG);
-            callRt("B$CSTO");
-        }
-        if (aspect) {
-            pushValue(aspect, K_SNG);
-            callRt("B$CASP");
-        }
-        pushValue(a1, K_SNG);
-        pushAttr(a2);
-        callRt("B$CIRC");
-        return;
-    }
-    case KW_PAINT:
-        point(s->a, 1);
-        if (a1 && a1->kind != E_NONE && kindOf(a1->type) == K_STR) {
-            /* a tile: B$PNTC(tile$, border, background$ or FFFFh) */
-            pushStr(a1);
-            pushAttr(a2);
-            if (a3)
-                pushStr(a3);
-            else
-                pushAttr(0);
-            callRt("B$PNTC");
-        } else {
-            pushAttr(a1);
-            pushAttr(a2);
-            callRt("B$PAIN");
-        }
-        return;
-    case KW_VIEW:
-        if (s->op == KW_PRINT) {
-            pushAttr(a1);
-            pushAttr(a2);
-            callRt("B$VWPT");
-        } else if (!s->a) {
-            callRt("B$VEW0");
-        } else {
-            pushInt(s->a->a);
-            pushInt(s->a->b);
-            pushInt(s->b->a);
-            pushInt(s->b->b);
-            pushAttr(a1);
-            pushAttr(a2);
-            code_->movRegImm(R_AX, s->op ? 0xFFFF : 0);
-            code_->push(R_AX);
-            callRt("B$VIEW");
-        }
-        return;
-    case KW_WINDOW:
-        if (!s->a) {
-            callRt("B$WIN0");
-            return;
-        }
-        pushValue(s->a->a, K_SNG);
-        pushValue(s->a->b, K_SNG);
-        pushValue(s->b->a, K_SNG);
-        pushValue(s->b->b, K_SNG);
-        code_->movRegImm(R_AX, s->op ? 0xFFFF : 0);
-        code_->push(R_AX);
-        callRt("B$WIND");
-        return;
-    case KW_PALETTE:
-        if (s->op == KW_USING) {
-            graphArray(s->c);
-            callRt("B$PALU");
-        } else if (!a1) {
-            callRt("B$PAL0");
-        } else {
-            pushInt(a1);
-            pushLong(a2);
-            callRt("B$PAL2");
-        }
-        return;
-    case KW_GET:
-        point(s->a, 1);
-        point(s->b, 2);
-        graphArray(s->c);
-        callRt("B$GGET");
-        return;
-    case KW_PUT:
-        point(s->a, 1);
-        graphArray(s->c);
-        code_->movRegImm(R_AX, (unsigned)s->op);
-        code_->push(R_AX);
-        callRt("B$GPUT");
-        return;
-    default:
-        unsupported(s->line, s->col, keywordText(s->kw));
-        return;
-    }
-}
-
-/*
- * Event trapping. ON event GOSUB label: B$ONxA([n,] far label, FFFFh for
- * GOSUB 0), n a LONG for TIMER; event ON / OFF / STOP: B$xxx0 / 1 / 2
- * ([n]); KEY ON / OFF / LIST: B$KFUN(1 / 0 / 2). EVENT ON / OFF only
- * switch the checks on and off (at compile time).
- */
-void CodeGen::eventStmt(Stmt *s)
-{
-    if (s->kw == KW_EVENT) {
-        evOff_ = s->op == KW_OFF;
-        return;
-    }
-    if (s->kw == KW_KEY && !s->a) {
-        code_->movRegImm(R_AX, s->op == KW_ON ? 1 : s->op == KW_OFF ? 0 : 2);
-        code_->push(R_AX);
-        callRt("B$KFUN");
-        evMark();
-        return;
-    }
-    if (s->kw == KW_STRIG && !s->a) {
-        /* STRIG ON / OFF: the old form, nothing to do */
-        evMark();
-        return;
-    }
-    if (s->a) {
-        if (s->kw == KW_TIMER && s->op == KW_GOSUB)
-            pushLong(s->a);
-        else
-            pushInt(s->a);
-    }
-    if (s->op == KW_GOSUB) {
-        if (strcmp(s->name, "0") == 0)
-            code_->movRegImm(R_AX, 0xFFFF);
-        else
-            movAxLabel(basicLabel(s->name));
-        code_->pushCS();
-        code_->push(R_AX);
-        callRt(s->kw == KW_KEY ? "B$ONKA" : s->kw == KW_TIMER ? "B$ONTA"
-             : s->kw == KW_COM ? "B$ONCA" : s->kw == KW_PEN ? "B$ONPA"
-             : s->kw == KW_PLAY ? "B$ONLA" : s->kw == KW_STRIG ? "B$ONSA"
-             : "B$ONUE");
-    } else {
-        char name[8];
-        strcpy(name, s->kw == KW_KEY ? "B$ETK" : s->kw == KW_TIMER ? "B$ETT"
-                   : s->kw == KW_COM ? "B$ETC" : s->kw == KW_PEN ? "B$EPE"
-                   : s->kw == KW_PLAY ? "B$ETL" : s->kw == KW_STRIG ? "B$ETS"
-                   : "B$EUE");
-        name[5] = s->op == KW_ON ? '0' : s->op == KW_OFF ? '1' : '2';
-        name[6] = '\0';
-        callRt(name);
-    }
-    evMark();
-}
-
-/* mov es, b$seg (DEF SEG's segment, for PEEK and POKE) */
-void CodeGen::loadBSeg()
-{
-    code_->ensure(4);
-    code_->byte(0x8E);
-    code_->byte(0x06);
-    code_->extOffset(ext("b$seg"));
-}
-
-/* MID$(v, start [, n]) = s$: B$SMID(far v, length or 0, s$, n or 7FFFh,
-   start) */
-void CodeGen::midStmt(Stmt *s)
-{
-    if (!pushFar(s->a))
-        return;
-    code_->movRegImm(R_AX, s->a->type.base == TB_FIXSTR ? s->a->type.arg : 0);
-    code_->push(R_AX);
-    pushStr(s->d);
-    if (s->c)
-        value(s->c, K_INT);
-    else
-        code_->movRegImm(R_AX, 0x7FFF);
-    code_->push(R_AX);
-    pushInt(s->b);
-    callRt("B$SMID");
-}
-
-/* LSET|RSET v = s$: B$LSET|B$RSET(s$, far v, length or 0); a record:
-   B$ASSN(far source, size, far target, size) */
-void CodeGen::lsetStmt(Stmt *s)
-{
-    Expr *v = s->a;
-    if (v->type.base == TB_RECORD) {
-        for (int i = 0; i < 2 && active(); ++i) {
-            Expr *x = i == 0 ? s->b : v;
-            unsigned size = sema_.typeSize(x->type);
-            if (!size || !pushFar(x))
-                return;
-            code_->movRegImm(R_AX, size);
-            code_->push(R_AX);
-        }
-        callRt("B$ASSN");
-        return;
-    }
-    pushStr(s->b);
-    if (!pushFar(v))
-        return;
-    code_->movRegImm(R_AX, v->type.base == TB_FIXSTR ? v->type.arg : 0);
-    code_->push(R_AX);
-    callRt(s->kw == KW_LSET ? "B$LSET" : "B$RSET");
-}
-
-/* The file statements of the generic form (CLOSE, KILL, SEEK...) */
-bool CodeGen::fileStmt(Stmt *s)
-{
-    Expr *a1 = s->list;
-    Expr *a2 = a1 ? a1->next : 0;
-    switch (s->kw) {
-    case KW_CLOSE: {
-        /* B$CLOS(n1, ..., count); CLOSE alone: B$CLOS(0) */
-        unsigned n = 0;
-        for (Expr *a = a1; a && active(); a = a->next, ++n)
-            pushInt(a);
-        code_->movRegImm(R_AX, n);
-        code_->push(R_AX);
-        callRt("B$CLOS");
-        return true;
-    }
-    case KW_KILL:
-        pushStr(a1);
-        callRt("B$KILL");
-        return true;
-    case KW_MKDIR:
-        pushStr(a1);
-        callRt("B$MDIR");
-        return true;
-    case KW_RMDIR:
-        pushStr(a1);
-        callRt("B$RDIR");
-        return true;
-    case KW_CHDIR:
-        pushStr(a1);
-        callRt("B$CDIR");
-        return true;
-    case KW_CHDRIVE:
-        pushStr(a1);
-        callRt("B$CHDR");
-        return true;
-    case KW_FILES:
-        pushStr(a1);
-        callRt("B$FILS");
-        return true;
-    case KW_RESET:
-        callRt("B$REST");
-        return true;
-    case KW_CHAIN:
-        pushStr(a1);
-        callRt("B$SCHN");
-        return true;
-    case KW_SCREEN:
-        /* As BC: an external that makes LINK take the screen drivers the
-           mode needs (a literal mode), or all of them */
-        if (a1 && a1->kind != E_NONE) {
-            const char *used = "B$GRPUSED";
-            if (a1->kind == E_INT && a1->ntype == NT_INTEGER) {
-                long m = a1->ival;
-                used = m == 0 ? 0 : (m == 1 || m == 2) ? "B$CGAUSED"
-                     : m == 3 ? "B$HRCUSED" : (m >= 7 && m <= 10) ? "B$EGAUSED"
-                     : (m == 11 || m == 12) ? "B$VGAUSED" : "B$GRPUSED";
-            }
-            if (used)
-                ext(used);
-        }
-        argsCall(s, "B$CSCN");
-        return true;
-    case KW_DRAW:
-        pushStr(a1);
-        callRt("B$DRAW");
-        return true;
-    case KW_KEY:
-        pushInt(a1);
-        pushStr(a2);
-        callRt("B$KMAP");
-        return true;
-    case KW_PLAY:
-        pushStr(a1);
-        callRt("B$SPLY");
-        return true;
-    case KW_SOUND:
-        pushInt(a1);
-        pushValue(a2, K_SNG);
-        callRt("B$SOND");
-        return true;
-    case KW_PCOPY:
-        pushInt(a1);
-        pushInt(a2);
-        callRt("B$PCPY");
-        return true;
-    case KW_ENVIRON:
-        pushStr(a1);
-        callRt("B$SENV");
-        return true;
-    case KW_SHELL:
-        pushStr(a1);
-        callRt("B$SSHL");
-        return true;
-    case KW_SLEEP:
-        if (a1)
-            pushLong(a1);
-        else
-            pushLongConst(0);
-        callRt("B$SLEP");
-        return true;
-    case KW_STACK:
-        pushLong(a1);
-        code_->movRegImm(R_AX, 1);
-        code_->push(R_AX);
-        callRt("B$SSTK");
-        return true;
-    case KW_CLEAR: {
-        /* B$SCLR(stack size, 1 if given): the first two arguments are
-           only checked */
-        Expr *st = a2 ? a2->next : 0;
-        bool given = st && st->kind != E_NONE;
-        if (given)
-            value(st, K_INT);
-        else
-            code_->aluRegReg(A_XOR, R_AX, R_AX);
-        code_->push(R_AX);
-        code_->movRegImm(R_AX, given ? 1 : 0);
-        code_->push(R_AX);
-        callRt("B$SCLR");
-        return true;
-    }
-    case KW_RUN:
-        if (s->name) {
-            /* RUN line: B$RUNL resets the program, then a jump */
-            callRt("B$RUNL");
-            code_->jmp(basicLabel(s->name));
-        } else if (a1) {
-            pushStr(a1);
-            callRt("B$SRUN");
-        } else {
-            callRt("B$RUN1");
-        }
-        return true;
-    case KW_TRON:
-    case KW_TROFF:
-        return true;                        /* ignored, as BC */
-    case KW_SEG:
-        /* DEF SEG [= n] */
-        if (a1) {
-            pushInt(a1);
-            callRt("B$DSEG");
-        } else {
-            callRt("B$DSG0");
-        }
-        return true;
-    case KW_OUT:
-        /* inline: mov dx, port / mov ax, value / out dx, al */
-        pushInt(a1);
-        value(a2, K_INT);
-        code_->pop(R_DX);
-        code_->byte(0xEE);
-        return true;
-    case KW_POKE:
-        /* mov bx, address / mov es, b$seg / mov es:[bx], al */
-        pushInt(a1);
-        value(a2, K_INT);
-        code_->pop(R_BX);
-        code_->ensure(8);
-        loadBSeg();
-        code_->byte(0x26);
-        code_->byte(0x88);
-        code_->byte(0x07);
-        return true;
-    case KW_WAIT: {
-        /* dx = port, cx = AND mask, bx = XOR mask (third argument):
-           loop: in al, dx / [xor al, bl] / and al, cl / jz loop */
-        Expr *a3 = a2->next;
-        pushInt(a1);
-        pushInt(a2);
-        if (a3) {
-            value(a3, K_INT);
-            code_->movRegReg(R_BX, R_AX);
-        }
-        code_->pop(R_CX);
-        code_->pop(R_DX);
-        code_->ensure(8);
-        unsigned top = code_->pc();
-        code_->byte(0xEC);
-        if (a3) {
-            code_->byte(0x32);
-            code_->byte(0xC3);
-        }
-        code_->byte(0x22);
-        code_->byte(0xC1);
-        code_->byte(0x74);
-        code_->byte((top - (code_->pc() + 1)) & 0xFF);
-        return true;
-    }
-    case KW_SEEK:
-        pushInt(a1);
-        pushLong(a2);
-        callRt("B$SSEK");
-        return true;
-    case KW_IOCTL:
-        pushInt(a1);
-        pushStr(a2);
-        callRt("B$SICT");
-        return true;
-    case KW_BSAVE:
-        pushStr(a1);
-        pushInt(a2);
-        pushInt(a2->next);
-        callRt("B$BSAV");
-        return true;
-    case KW_BLOAD:
-        /* B$BLOD(f$, offset, 1 if the offset is given) */
-        pushStr(a1);
-        if (a2)
-            value(a2, K_INT);
-        else
-            code_->aluRegReg(A_XOR, R_AX, R_AX);
-        code_->push(R_AX);
-        code_->movRegImm(R_AX, a2 ? 1 : 0);
-        code_->push(R_AX);
-        callRt("B$BLOD");
-        return true;
-    case KW_WIDTH:
-        if (s->op == KW_LPRINT) {
-            pushInt(a1);
-            callRt("B$LWID");
-            return true;
-        }
-        if (a1 && a1->hash) {
-            pushInt(a1);
-            pushInt(a2);
-            callRt("B$FWID");
-            return true;
-        }
-        if (a1 && a1->kind != E_NONE && kindOf(a1->type) == K_STR) {
-            deviceName(a1);
-            pushStr(a1);
-            pushInt(a2);
-            callRt("B$DWID");
-            return true;
-        }
-        /* WIDTH [cols] [, rows]: B$WIDT(cols, rows), FFFFh if omitted */
-        for (int i = 0; i < 2; ++i) {
-            Expr *a = i == 0 ? a1 : a2;
-            if (a && a->kind != E_NONE)
-                value(a, K_INT);
-            else
-                code_->movRegImm(R_AX, 0xFFFF);
-            code_->push(R_AX);
-        }
-        callRt("B$WIDT");
-        return true;
-    default:
-        return false;
-    }
-}
-
-/* ---------------------------------------------------------------- */
-/* COMMON                                                             */
-/* ---------------------------------------------------------------- */
-
-/*
- * COMMON [SHARED] [/name/] vars: blank COMMON is the COMMON segment (its
- * size goes to the module header), a named block is a segment of that
- * name (class BC_VARS, combine COMMON) added to DGROUP. Variables follow
- * each other, word-aligned. An array is placed there if DIM made it
- * static already; else it is dynamic and its descriptor is there (46
- * bytes when its dimensions are not known, as BC).
- */
-void CodeGen::commonStmt(Stmt *s)
-{
-    unsigned seg = SEG_COMMON;
-    unsigned *size = &commonSize_;
-    if (s->name && s->name[0]) {
-        char up[48];
-        upperName(up, sizeof up, s->name, (int)strlen(s->name));
-        CommonBlock *b = blocks2_;
-        while (b && strcmp(b->name, up) != 0)
-            b = b->next;
-        if (!b) {
-            b = (CommonBlock *)malloc(sizeof(CommonBlock) + strlen(up));
-            if (!b) {
-                diag_.report(0, 0, D_OUT_OF_MEMORY);
-                ok_ = false;
-                return;
-            }
-            strcpy(b->name, up);
-            b->size = 0;
-            code_->flush();
-            unsigned nm = w_->name(up);
-            b->seg = w_->segment(nm, lnVars_, OMF_ALIGN_WORD, OMF_COMB_COMMON);
-            w_->group(lnDgroup_, &b->seg, 1);
-            b->next = blocks2_;
-            blocks2_ = b;
-        }
-        seg = b->seg;
-        size = &b->size;
-    }
-    for (Expr *d = s->list; d && active(); d = d->next) {
-        Symbol *sym = d->sym;
-        if (!sym) {
-            internal(d->line, d->col);
-            return;
-        }
-        *size = (*size + 1) & ~1u;
-        if (sym->kind == SK_ARRAY) {
-            ArrInfo *a = 0;
-            for (ArrInfo *x = arrays_; x; x = x->next)
-                if (x->sym == sym)
-                    a = x;
-            if (a && (!a->isStatic || a->placed)) {
-                unsupported(d, "COMMON after the array is used");
-                return;
-            }
-            if (a) {
-                if (!placeStatic(a, seg, *size))
-                    return;
-                continue;
-            }
-            a = newArr(sym, sym->dims);
-            if (!a)
-                return;
-            unsigned dsize = sym->dims ? 14 + 4 * sym->dims : BIG_DESC;
-            a->desc = dataMem(*size);
-            a->desc.seg = seg;
-            *size += dsize;
-            continue;
-        }
-        if (sym->flags & SYF_ALLOC) {
-            unsupported(d, "COMMON after the variable is used");
-            return;
-        }
-        unsigned n = sema_.typeSize(sym->type);
-        if (!n) {
-            unsupported(d, typeName(sym->type.base));
-            return;
-        }
-        sym->addr = *size;
-        sym->seg = (unsigned short)seg;
-        sym->flags |= SYF_ALLOC;
-        *size += n;
-    }
-    if (*size > 0xFFF0u) {
-        diag_.report(0, 0, D_CG_TOO_LARGE);
-        ok_ = false;
-    }
 }
 
 } // namespace b16

@@ -334,6 +334,17 @@ TEST(sema_records)
     CHECK_STR(analyze(src), "Parameter type mismatch");
     CHECK_STR(analyze("DECLARE SUB S (A AS STRING)\nDIM F AS STRING * 5\n"
                       "CALL S(F)"), "");
+    /* STRING * n: only for an array parameter (BC 7.1) */
+    CHECK_STR(analyze("DECLARE SUB S (A AS STRING * 3)"),
+              "Fixed-length string illegal");
+    CHECK_STR(analyze("DECLARE SUB S (A() AS STRING * 3)\n"
+                      "DIM F(4) AS STRING * 3\nCALL S(F())"), "");
+    CHECK_STR(analyze("DECLARE SUB S (A() AS STRING * 4)\n"
+                      "DIM F(4) AS STRING * 3\nCALL S(F())"),
+              "Parameter type mismatch");
+    CHECK_STR(analyze("DIM A(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,"
+                      "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,"
+                      "0,0,0,0,0,0,0,0,0,0,0)"), "Too many dimensions");
 
     /* LEN(V) = 17 for INTEGER, LONG, STRING * 3, DOUBLE */
     analyze("TYPE R\nA AS INTEGER\nB AS LONG\nC AS STRING * 3\nD AS DOUBLE\n"

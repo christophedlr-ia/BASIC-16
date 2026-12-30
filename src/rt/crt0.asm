@@ -59,6 +59,7 @@ ev_left  DW 0, 0        ; the same with RETURN label
 rt_back  DW 0, 0        ; return address of CLEAR, STACK
 old_int0 DW 0, 0
 old_int4 DW 0, 0
+far_msg  DB 'Far strings (/FS) need the QBX run-time library', 13, 10, '$'
 _DATA ENDS
 
 _BSS SEGMENT WORD PUBLIC 'BSS'
@@ -120,6 +121,21 @@ sized:
     shl  ax, cl
     mov  cx, ax
 full:
+    ; far strings (BC /Fs: flag 200h in a module's header) are not supported
+    mov  bx, OFFSET DGROUP:sa_begin
+next_module:
+    cmp  bx, OFFSET DGROUP:sa_end
+    jae  near_strings
+    les  si, [bx]
+    add  bx, 4
+    test WORD PTR es:[si+2Eh], 200h
+    jz   next_module
+    mov  dx, OFFSET DGROUP:far_msg
+    mov  ah, 9
+    int  21h
+    mov  ax, 4CFFh
+    int  21h
+near_strings:
     push ds
     pop  es
     ; divide overflow (INT 0): "Division by zero"

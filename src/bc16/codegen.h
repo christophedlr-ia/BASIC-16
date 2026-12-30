@@ -67,7 +67,8 @@
  * SEG in a SUB or FUNCTION definition is ignored, as by BC 7.1 (the
  * parameter is near); CALLS passes every argument by far address (the
  * real one for a dynamic array element). Not supported yet (reported as
- * such): only limits (CDECL functions of some types, very deep nesting...).
+ * such): only limits (very deep nesting...). /Ah and /D: elements are found
+ * and checked by B$HARY, see CodeGen::hary().
  */
 #ifndef B16_CODEGEN_H
 #define B16_CODEGEN_H
@@ -78,6 +79,17 @@
 #include "x86.h"
 
 namespace b16 {
+
+/* Words of a 32-bit value */
+inline unsigned lo16(long n)
+{
+    return (unsigned)(n & 0xFFFFL);
+}
+
+inline unsigned hi16(long n)
+{
+    return (unsigned)((n >> 16) & 0xFFFFL);
+}
 
 class CodeGen : public StmtSink {
 public:
@@ -92,6 +104,22 @@ public:
        each label), EV_V for /V (after each statement) */
     enum { EV_NONE, EV_W, EV_V };
     void setEventMode(int mode) { evMode_ = mode; }
+
+    /* The other switches, before begin() */
+    struct Options {
+        bool hugeArr;             /* /Ah: dynamic arrays over 64 KB */
+        bool debug;             /* /D: run-time checks */
+        bool rowMajor;          /* /R: the last subscript varies fastest */
+        bool mbf;               /* /MBF: CVS, MKS$... are CVSMBF, MKSMBF$... */
+        bool farStrings;        /* /Fs */
+        bool noPacking;         /* /S */
+        bool shareEms;          /* /Es */
+        unsigned comBuffer;     /* /C:n, or FFFFh */
+        unsigned isamBuffers;   /* /Ib:n */
+        unsigned isamIndexes;   /* /Ii:n */
+        unsigned isamEms;       /* /Ie:n */
+    };
+    Options &options() { return opt_; }
 
     /* Module start: source is the source file name (the module name is
        its base name). */
@@ -115,9 +143,10 @@ private:
         MAX_PARAMS = 60,
         MAX_FREE = 64,          /* local strings of a procedure */
         MAX_ARGS = 60,
-        MAX_DIMS = 8,
-        /* descriptor of an array whose dimensions are not known (COMMON) */
-        BIG_DESC = 14 + 4 * MAX_DIMS
+        MAX_DIMS = 60,          /* as BC (checked by Sema) */
+        /* dimensions that the descriptor of an array in COMMON has room
+           for when their number is not known */
+        BIG_DIMS = 8
     };
 
     /* Kinds of values the generator handles: in AX, DX:AX, AX (address
@@ -188,8 +217,8 @@ private:
         unsigned data;          /* static: offset of the first element */
         long cnDesc;            /* static: descriptor in BC_CN, or -1 */
         Mem desc;               /* dynamic: the descriptor */
-        long lb[MAX_DIMS];      /* static: bounds, from the first dimension */
-        unsigned cnt[MAX_DIMS];
+        long *lb;               /* static: bounds, in the order of storage */
+        unsigned *cnt;
     };
 
     /* COMMON /name/ */
@@ -206,7 +235,8 @@ private:
         ArrInfo *arr;
         int off;                /* record element offset */
         int k;
-        Mem rel;                /* saved offset of the element */
+        unsigned size;          /* a record: its size, else 0 */
+        Mem rel;                /* saved offset or subscripts of the element */
         Mem tmp;
         Expr *var;              /* a fixed-length string argument */
         unsigned fix;           /* its length, 0 for the other copies */
@@ -260,6 +290,13 @@ private:
     bool elemRel(Expr *e, ArrInfo *a, Mem &m, bool &dyn);
     Mem elemFinish(ArrInfo *a, int off);
     void scale(unsigned size);
+    int subscripts(const Expr *e, ArrInfo *a);
+    Expr *subscript(Expr *list, int n, int i) const;
+    bool byRuntime(const ArrInfo *a) const;
+    Mem hary(ArrInfo *a, int n, int off);
+    bool element(Expr *e, ArrInfo *a, int off, Mem &m);
+    bool elemSave(CopyBack &c, Mem &m);
+    Mem elemAgain(const CopyBack &c);
     /* Any variable or element: code may be emitted (BX, ES, SI), so m must
        be used right away; stable() tells when no code is needed. */
     bool lval(Expr *e, Mem &m);
@@ -305,8 +342,14 @@ private:
     }
     bool rtGosub() const
     {
-        return errMode_ != ERR_NONE || evMode_ != EV_NONE;
+        return errMode_ != ERR_NONE || evMode_ != EV_NONE || opt_.debug;
     }
+    /* The module has a statement table */
+    bool stmtTable() const { return errMode_ != ERR_NONE || opt_.debug; }
+    void lineCheck(const Stmt *s);
+    void into();
+    void forceOverflow();
+    void address(Expr *e);
     void graph(Stmt *s);
     void point(Expr *p, int which, const char *routine = 0);
     void pushAttr(Expr *e);
@@ -482,6 +525,8 @@ private:
     unsigned codeStart_;      /* offset of the first statement's code */
     bool evPending_;          /* /V: a check is due before the next one */
     bool evOff_;              /* EVENT OFF in effect */
+    Options opt_;
+    int checkedLine_;         /* /D: the line of the last B$LINA */
     unsigned curLine_;          /* last line number seen */
     EntryBlock *entries_;
     EntryBlock *lastEntries_;

@@ -100,6 +100,9 @@ enum DiagCode {
     D_RECORD_VAR_REQUIRED,
     D_ISAM_TYPE,
     D_FEATURE_UNAVAILABLE,
+    D_TOO_MANY_DIMS,
+    D_ARRAY_TOO_BIG,
+    D_FIXED_ILLEGAL,
     /* Code generation */
     D_CG_UNSUPPORTED,
     D_CG_TOO_LARGE,

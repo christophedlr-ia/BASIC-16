@@ -13,6 +13,9 @@
 
 namespace b16 {
 
+/* Dimensions of an array, as BC 7.1 */
+enum { MAX_DIMS = 60 };
+
 /* ---------------------------------------------------------------- */
 /* Builtin functions                                                  */
 /* ---------------------------------------------------------------- */
@@ -472,9 +475,13 @@ bool Sema::declType(Expr *d, TypeRef &t, bool &as, bool param)
     case KW_DOUBLE:  t = makeType(TB_DOUBLE); return true;
     case KW_ANY:     t = makeType(TB_ANY); return true;
     case KW_STRING:
-        if (!d->b || param) {
+        if (!d->b) {
             t = makeType(TB_STRING);
             return true;
+        } else if (param && !(d->flags & DF_ARRAY)) {
+            /* only arrays: A() AS STRING * n */
+            error(d->b, D_FIXED_ILLEGAL);
+            return false;
         } else {
             Value v;
             long long n = 0;
@@ -1052,6 +1059,10 @@ TypeRef Sema::arrayElement(Expr *e, const char *name)
         return noType();
     }
     int n = countList(e->args);
+    if (n > MAX_DIMS) {
+        error(e, D_TOO_MANY_DIMS);
+        return noType();
+    }
     Symbol *s = variable(name, e->suffix, SK_ARRAY, e, false);
     if (!s) {
         if (err_)
@@ -2061,6 +2072,8 @@ void Sema::dimStmt(Stmt *s)
                         constBounds = false;
                 }
             }
+            if (n > MAX_DIMS)
+                error(d, D_TOO_MANY_DIMS);
             if (err_)
                 return;
             Symbol *old = as ? findIn(tab, name, SK_ARRAY, true, 0, false)
@@ -2097,7 +2110,9 @@ void Sema::dimStmt(Stmt *s)
                     return;
                 }
                 old->dims = (unsigned char)n;
-                if (redim || !constBounds)
+                /* STATIC A(), then DIM A(10): dynamic too (a second call
+                   gives "Duplicate definition"), as BC */
+                if (redim || !constBounds || (open && (old->flags & SYF_STATIC)))
                     old->flags |= SYF_DYNAMIC;
                 d->sym = old;
                 continue;

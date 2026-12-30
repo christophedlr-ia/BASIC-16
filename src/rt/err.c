@@ -158,6 +158,7 @@ static void out_hex4(ushort v)
 #define MH_FLAGS  0x2E
 #define MF_E      0x40
 #define MF_X      0x20
+#define MF_D      0x01
 
 #define FW(f, o) (((ushort *)(f))[-(o) / 2])
 #define F_PREV  2
@@ -203,7 +204,7 @@ static int stmt_at(ushort cs, ushort k, ushort *stmt, ushort *next,
     const ushort __far *t;
     ushort best = 0, nx = 0xFFFF, bl = 0;
     ushort off = mod_word(cs, MH_TABLE);
-    if (!(mod_word(cs, MH_FLAGS) & MF_E) || !off)
+    if (!(mod_word(cs, MH_FLAGS) & (MF_E | MF_D)) || !off)
         return 0;
     for (t = (const ushort __far *)MK_FP(cs, off); t[0]; t += 2) {
         if (t[0] < k) {
