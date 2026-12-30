@@ -2,12 +2,15 @@
  * LINK16 - BASIC-16 linker driver.
  *
  *     LINK16 [switches] objs [,[exe] [,[map] [,[libs]]]] [;]
+ *
+ * The missing fields are asked for (linkcmd.h).
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "link.h"
+#include "linkcmd.h"
 #include "../common/cmdline.h"
 #include "../common/path.h"
 #include "../common/platform.h"
@@ -26,10 +29,13 @@ static void usage()
            "\n"
            "  objs  object files, separated by spaces or '+' (default .OBJ)\n"
            "  exe   executable to write (default: first object name, .EXE)\n"
-           "  map   map file (default: none; NUL for none)\n"
+           "  map   map file (default: none, or the exe name after its comma)\n"
            "  libs  libraries to search (default extension .LIB; also the\n"
            "        LIB environment variable and the objects' default\n"
            "        libraries)\n"
+           "\n"
+           "Missing fields are asked for, unless the line ends with ';'.\n"
+           "@FILE reads the answers from a response file.\n"
            "\n"
            "Switches (may be abbreviated as in MS LINK):\n"
            "  /MAP          write a map file (exe name, .MAP)\n"
@@ -37,8 +43,14 @@ static void usage()
            "  /NOI          names are case-sensitive\n"
            "  /DOSSEG       DOS segment order (also set by an object)\n"
            "  /STACK:n      stack size in bytes\n"
+           "  /BATCH        do not ask for a library not found\n"
            "  /NOLOGO       no banner\n"
            "  /?            show this help\n");
+}
+
+static char upper(char c)
+{
+    return c >= 'a' && c <= 'z' ? (char)(c - 'a' + 'A') : c;
 }
 
 /* MS LINK switch: 'given' is an abbreviation of 'full' (at least 'min'
@@ -50,9 +62,7 @@ static bool isSwitch(const char *given, const char *full, int min)
         return false;
     for (int i = 0; i < n; ++i) {
         char c = given[i];
-        if (c >= 'a' && c <= 'z')
-            c = (char)(c - 'a' + 'A');
-        if (c != full[i])
+        if (upper(c) != full[i])
             return false;
     }
     return true;
@@ -60,29 +70,44 @@ static bool isSwitch(const char *given, const char *full, int min)
 
 static bool isNul(const char *name)
 {
-    return stricmp_a(name, "NUL") == 0 || stricmp_a(name, "NUL.MAP") == 0;
+    return stricmp_a(name, "NUL") == 0 || stricmp_a(name, "NUL.MAP") == 0 ||
+           stricmp_a(name, "NUL.DEF") == 0;
 }
 
 int main(int argc, char **argv)
 {
-    CmdLine cmd;
-    CmdError err = cmd.parse(argc - 1, argv + 1);
-    if (err != CMD_OK) {
+    /* the banner comes before the prompts */
+    bool logo = true;
+    for (int a = 1; a < argc; ++a)
+        for (const char *p = argv[a]; *p; ++p)
+            if (isSwitchChar(*p) && upper(p[1]) == 'N' && upper(p[2]) == 'O' &&
+                upper(p[3]) == 'L')
+                logo = false;
+    if (logo)
         banner();
-        printf("LINK16 : fatal error : %s\n", CmdLine::errorText(err));
+
+    for (int h = 1; h < argc; ++h)
+        if (isSwitchChar(argv[h][0]) && strcmp(argv[h] + 1, "?") == 0) {
+            usage();
+            return 0;
+        }
+    LinkCmd *lc = new LinkCmd(stdin);
+    if (!lc->run(argc - 1, argv + 1))
         return 2;
-    }
+    const CmdLine &cmd = lc->line();
 
     Linker *lk = new Linker;
-    bool logo = true, map = false;
+    lk->askLibraries = true;
+    bool map = false;
     for (int i = 0; i < cmd.switchCount(); ++i) {
         const CmdSwitch &s = cmd.switchAt(i);
         if (strcmp(s.name, "?") == 0) {
-            banner();
             usage();
             return 0;
         } else if (isSwitch(s.name, "NOLOGO", 5)) {
-            logo = false;
+            /* seen above */
+        } else if (isSwitch(s.name, "BATCH", 1)) {
+            lk->askLibraries = false;
         } else if (isSwitch(s.name, "NODEFAULTLIBRARYSEARCH", 3)) {
             lk->noDefaultLibs = true;
         } else if (isSwitch(s.name, "NOIGNORECASE", 3)) {
@@ -95,7 +120,6 @@ int main(int argc, char **argv)
             char *end;
             long v = s.value ? strtol(s.value, &end, 0) : -1;
             if (v <= 0 || v > 0xFFFEL || *end) {
-                banner();
                 printf("LINK16 : fatal error L1004: %s : invalid numeric "
                        "value\n", s.value ? s.value : "");
                 return 2;
@@ -107,22 +131,16 @@ int main(int argc, char **argv)
                    isSwitch(s.name, "PACKCODE", 5) ||
                    isSwitch(s.name, "CODEVIEW", 2) ||
                    isSwitch(s.name, "LINENUMBERS", 2) ||
-                   isSwitch(s.name, "BATCH", 1) ||
                    isSwitch(s.name, "INFORMATION", 1)) {
             /* accepted, no effect */
         } else {
-            banner();
             printf("LINK16 : warning L4017: /%s : unrecognized option name; "
                    "option ignored\n", s.name);
-            logo = false;
         }
     }
-    if (logo)
-        banner();
-    if (cmd.fieldCount() == 0 || cmd.first(0) == 0) {
-        usage();
-        return 1;
-    }
+    if (cmd.first(4) && !isNul(cmd.first(4)))
+        printf("LINK16 : warning : module-definition file ignored : %s\n",
+               cmd.first(4));
 
     char exe[LINK_NAME_MAX], mapName[LINK_NAME_MAX];
     if (cmd.first(1) ? !defaultExt(cmd.first(1), ".EXE", exe, LINK_NAME_MAX)
@@ -134,8 +152,10 @@ int main(int argc, char **argv)
         map = true;
     } else if (cmd.first(2)) {
         map = false;
-    } else if (map && !replaceExt(exe, ".MAP", mapName, LINK_NAME_MAX)) {
-        goto too_long;
+    } else if (map || lc->mapByComma()) {
+        map = true;
+        if (!replaceExt(exe, ".MAP", mapName, LINK_NAME_MAX))
+            goto too_long;
     }
 
     {

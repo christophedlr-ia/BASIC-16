@@ -4,8 +4,8 @@
 #
 #   tests/mix/mixcheck.sh [-r] [HOSTDIR [RTLIB [DOSDIR]]]
 #
-# Each tests/mix/NAME.BAS, with NAME.ASM (wasm) or NAME.C (wcc, medium
-# model) if present, and the QBX libraries named in NAME.use, must print
+# Each tests/mix/NAME.BAS, with NAME.ASM (wasm), NAME.C (wcc, medium
+# model) or NAME.CPP (wpp, compiled twice, with PART=1 then 2) if present, and the QBX libraries named in NAME.use, must print
 # NAME.out in these builds, all linked by LINK16.EXE under DOS:
 #   qbxrt  BC16's object and the QBX runtime
 #   ourrt  BC16's object and B16RT.LIB
@@ -15,7 +15,8 @@
 # With NAME.con the program runs on the console and writes its results to
 # the file RES.
 # With NAME.bc only bcobj is done. The host LINK16 must write the same
-# executables. -r records NAME.out with the real BC, LINK and runtime.
+# executables. -r records NAME.out with the real BC, LINK and runtime;
+# with NAME.CPP it is written by hand: the QBX LINK refuses the COMDATs.
 # B16_ONLY="NAME ..." restricts the programs; B16_KEEP=1 keeps the files.
 set -eu
 
@@ -76,12 +77,19 @@ build() {
             wcc -zq -w4 -we -bt=dos -mm -0 -os -s -zl -fo="$dir/X$n.OBJ" \
                 "$here/$n.C" || exit 1
             objs="$n+X$n"
+        elif [ -f "$here/$n.CPP" ]; then
+            [ $kind = oracle ] && continue
+            for part in 1 2; do
+                wpp -zq -w4 -we -bt=dos -mm -0 -os -s -zl -dPART=$part \
+                    -fo="$dir/X$part$n.OBJ" "$here/$n.CPP" || exit 1
+            done
+            objs="$n+X1$n+X2$n"
         fi
         libs=
         [ -f "$here/$n.use" ] && libs=$(tr -d '\r\n' < "$here/$n.use")
         bcsw="/O $(echo "$sw" | tr - /)"
         [ -f "$here/$n.bc" ] && bcsw=$(tr -d '\r\n' < "$here/$n.bc")
-        link='E:\LINK16'
+        link='E:\LINK16 /BATCH'
         opt=
         case $kind in
         oracle) link=LINK ;;
@@ -118,6 +126,7 @@ if [ $record = 1 ]; then
     wait
     for n in $names; do
         s=0; [ -f "$here/$n.con" ] && s=1
+        [ -f "$here/$n.CPP" ] && continue
         if [ -f "$work/oracle$s/$n.OUT" ]; then
             tr -d '\r' < "$work/oracle$s/$n.OUT" > "$here/$n.out"
             echo "recorded $n"

@@ -36,6 +36,11 @@ void libHash(const char *name, unsigned len, unsigned nblocks, LibHash &h);
 bool lidataBlockSize(const unsigned char *p, unsigned len, bool is32,
                      unsigned &i, unsigned long &size, int depth);
 
+/* Number of times the byte at p[at] appears in the expanded LIDATA block
+   at p[i] (advances i) */
+unsigned long lidataCopies(const unsigned char *p, unsigned len, bool is32,
+                           unsigned &i, unsigned at, int depth);
+
 struct Group;
 
 struct Segment {
@@ -70,7 +75,8 @@ enum SymKind {
     SYM_UNDEF,
     SYM_PUBLIC,                 /* seg + off, group or 0 */
     SYM_ABS,                    /* frame:off */
-    SYM_COMMUNAL                /* COMDEF: off = size, until the layout */
+    SYM_COMMUNAL,               /* COMDEF: off = size, until placeCommunals */
+    SYM_COMDAT                  /* until placeComdats */
 };
 
 struct Symbol {
@@ -88,6 +94,20 @@ struct Symbol {
     Symbol *weakDefault;        /* COMENT A8h: used when left undefined */
     unsigned refModule;         /* first module that referred to it */
     unsigned long triedLibs;    /* libraries (bit = index) without it */
+};
+
+/* A COMDAT (communal code or data: inline functions, templates...): the
+   first definition is kept, by module and rank in it */
+struct Comdat {
+    Comdat *next;
+    Symbol *sym;
+    unsigned module;            /* 0: replaced by a public */
+    unsigned rank;
+    unsigned char select;       /* 0 one only, 1 any, 2 same size, 3 same */
+    unsigned char alloc;        /* 0 seg, 1 far code, 2 far data */
+    unsigned char align;
+    unsigned long size;
+    unsigned long sum;          /* of its bytes, to compare */
 };
 
 struct Module {
@@ -121,6 +141,7 @@ public:
     bool noDefaultLibs;         /* /NOD */
     bool dosseg;                /* /DOSSEG (also a COMENT 9Eh) */
     long stackSize;             /* /STACK:n, -1 if not given */
+    bool askLibraries;          /* ask for a library not found (not /BATCH) */
 
     bool addObject(const char *path);
     bool addLibrary(const char *path, bool fromObject);
@@ -157,11 +178,21 @@ private:
     void communal(const char *name, unsigned module, bool isFar,
                   unsigned long size);
     bool placeCommunals();
+    bool placeComdats();
+    bool comdat(OmfReader &r, Module *m, bool pass2);
+    bool endComdat(Module *m);
+    bool setData(const Contrib &c, unsigned long off, const unsigned char *p,
+                 unsigned n, bool iterated, bool is32);
+    bool backpatch(OmfReader &r, Module *m, bool named);
+    bool dataSize(const unsigned char *p, unsigned n, bool iterated,
+                  bool is32, unsigned long &size);
     bool findFile(const char *name, const char *ext, char *out);
 
     /* pass 2 */
     bool flushData();
-    bool applyFixup(const OmfFixup &f, unsigned at);
+    bool addFixup(const OmfFixup &f, unsigned at);
+    bool applyFixup(const OmfFixup &f, unsigned char *p, unsigned room,
+                    unsigned long loc);
     bool target(const OmfFixup &f, unsigned long &linear,
                 unsigned long &frame, bool &absolute);
     unsigned long segFrame(const Segment *s) const { return s->addr >> 4; }
@@ -177,6 +208,7 @@ private:
 
     int errors_;
     /* pool */
+    char *pools_;
     char *pool_;
     unsigned poolLeft_;
 
@@ -227,11 +259,28 @@ private:
     FILE *out_;
     unsigned long headerSize_;
     unsigned long nrelocs_;
-    unsigned char *data_;       /* the last LEDATA */
+    enum { MAX_DATA = 8192 };
+    unsigned char *data_;       /* the last LEDATA, LIDATA or COMDAT */
     unsigned dataLen_;
+    bool dataIter_, dataIs32_;  /* it is iterated: LIDATA blocks */
+    struct IterFix {
+        unsigned at;
+        OmfFixup fix;
+    };
+    IterFix *iterFix_;          /* its fixups, applied to each copy */
+    unsigned niterFix_, capIterFix_;
     Contrib dataContrib_;
     unsigned long dataOff_;
     bool dataPending_;
+    bool dataSkipped_;          /* a COMDAT not kept: no fixups */
+
+    /* COMDATs */
+    Comdat *comdats_, *comdatsLast_;
+    unsigned comdatRank_;       /* in the module */
+    Comdat *curComdat_;         /* pass 1: the last one; pass 2: if kept */
+    bool comdatDup_;            /* pass 1: already defined, being compared */
+    unsigned char dupSelect_;
+    unsigned long dupSize_, dupSum_;
 };
 
 } // namespace b16

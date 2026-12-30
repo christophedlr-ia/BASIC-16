@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "link.h"
+#include "linkcmd.h"
 #include "../common/platform.h"
 
 namespace b16 {
@@ -57,15 +58,19 @@ static bool endsWith(const char *s, const char *tail)
 
 Linker::Linker()
     : ignoreCase(true), noDefaultLibs(false), dosseg(false), stackSize(-1),
-      errors_(0), pool_(0), poolLeft_(0), undefFirst_(0), undefLast_(0),
+      askLibraries(false),
+      errors_(0), pools_(0), pool_(0), poolLeft_(0), undefFirst_(0), undefLast_(0),
       segs_(0), segsLast_(0), nsegs_(0), nclasses_(0), groups_(0),
       modules_(0), modulesLast_(0), nmodules_(0), libs_(0), libsLast_(0),
-      contribs_(0), ncontribs_(0), capContribs_(0), maxRelocs_(0), cur_(0),
+      contribs_(0), ncontribs_(0), capContribs_(0), maxRelocs_(0), relocs_(0), cur_(0),
       nameUsed_(0), nlnames_(0), nsegdefs_(0), nlgroups_(0), nlexterns_(0),
       hasStart_(false), startSym_(0), startDisp_(0), startGroup_(0),
       order_(0), stackSeg_(0), imageEnd_(0), total_(0), csip_(0), sssp_(0),
       out_(0), headerSize_(0), nrelocs_(0), dataLen_(0), dataOff_(0),
-      dataPending_(false)
+      dataPending_(false), dataIter_(false),
+      dataIs32_(false), iterFix_(0), niterFix_(0), capIterFix_(0),
+      dataSkipped_(false), comdats_(0), comdatsLast_(0), comdatRank_(0),
+      curComdat_(0), comdatDup_(false), dupSelect_(0), dupSize_(0), dupSum_(0)
 {
     table_ = (Symbol **)calloc(HASH_SIZE, sizeof(Symbol *));
     nameBuf_ = (char *)malloc(NAMEBUF);
@@ -73,7 +78,7 @@ Linker::Linker()
     lgroups_ = (Group **)malloc(MAX_LNAMES * sizeof(Group *));
     lexterns_ = (Symbol **)malloc(MAX_LOCAL * sizeof(Symbol *));
     lweak_ = (unsigned char *)malloc(MAX_LOCAL);
-    data_ = (unsigned char *)malloc(OmfWriter::MAX_RECORD * 8);
+    data_ = (unsigned char *)malloc(MAX_DATA);
     startContrib_.seg = 0;
     startContrib_.off = 0;
     dataContrib_.seg = 0;
@@ -87,7 +92,21 @@ Linker::Linker()
 
 Linker::~Linker()
 {
-    /* the pools and tables live until the program ends */
+    while (pools_) {
+        char *next = *(char **)pools_;
+        free(pools_);
+        pools_ = next;
+    }
+    free(table_);
+    free(nameBuf_);
+    free(lnames_);
+    free(lgroups_);
+    free(lexterns_);
+    free(lweak_);
+    free(data_);
+    free(contribs_);
+    free(iterFix_);
+    free(relocs_);
 }
 
 void *Linker::alloc(unsigned n)
@@ -95,11 +114,15 @@ void *Linker::alloc(unsigned n)
     n = (n + 3) & ~3u;
     if (n > poolLeft_) {
         unsigned size = n > POOL_CHUNK ? n : POOL_CHUNK;
-        pool_ = (char *)malloc(size);
-        if (!pool_) {
+        /* the pools are chained by their first bytes */
+        char *p = (char *)malloc(size + sizeof(char *));
+        if (!p) {
             printf("LINK16 : fatal error L1102: out of memory\n");
             exit(2);
         }
+        *(char **)p = pools_;
+        pools_ = p;
+        pool_ = p + sizeof(char *);
         poolLeft_ = size;
     }
     void *p = pool_;
@@ -241,6 +264,197 @@ bool Linker::placeCommunals()
         seg->size = s->off + size;
     }
     return true;
+}
+
+/* Size of data, as it is or iterated */
+bool Linker::dataSize(const unsigned char *p, unsigned n, bool iterated,
+                      bool is32, unsigned long &size)
+{
+    size = n;
+    if (!iterated)
+        return true;
+    size = 0;
+    unsigned i = 0;
+    while (i < n) {
+        unsigned long sz;
+        if (!lidataBlockSize(p, n, is32, i, sz, 0)) {
+            error(cur_, "fatal error L1101: invalid object module", 0);
+            return false;
+        }
+        size += sz;
+    }
+    return true;
+}
+
+/*
+ * A COMDAT record: flags (1: continues the last one, 2: iterated data, 4:
+ * local), selection and allocation, alignment, offset, type, group and
+ * segment (allocation 0), name, data. In pass 1 the first definition of
+ * the name is kept and the others are compared with it, as their selection
+ * says; pass 2 writes the one kept. A public replaces a COMDAT.
+ */
+bool Linker::comdat(OmfReader &r, Module *m, bool pass2)
+{
+    unsigned flags = r.getByte(), attr = r.getByte(), align = r.getByte();
+    unsigned long off = r.getOffset(), size;
+    r.getIndex();                           /* type */
+    unsigned where = attr & 15, gi = 0, si = 0;
+    if (!where) {
+        gi = r.getIndex();
+        si = r.getIndex();
+        if (!si)
+            r.getWord();
+    }
+    unsigned ni = r.getIndex();
+    if (r.bad() || !ni || ni > nlnames_ || where > 4 || (attr >> 4) > 3 ||
+        align > OMF_ALIGN_DWORD || gi > nlgroups_ ||
+        (!where && (!si || si > nsegdefs_))) {
+        error(m, "fatal error L1101: invalid object module", 0);
+        return false;
+    }
+    const unsigned char *p = r.contents() + r.offset();
+    unsigned n = r.remaining();
+    bool iterated = (flags & 2) != 0;
+    if (!dataSize(p, n, iterated, r.is32(), size))
+        return false;
+
+    Contrib none;
+    none.seg = 0;
+    none.off = 0;
+    if (pass2) {
+        if (!flushData())
+            return false;
+        if (!(flags & 1)) {
+            ++comdatRank_;
+            curComdat_ = comdats_;
+            while (curComdat_ && (curComdat_->module != m->id ||
+                                  curComdat_->rank != comdatRank_))
+                curComdat_ = curComdat_->next;
+        }
+        dataSkipped_ = !curComdat_;
+        if (dataSkipped_)
+            return true;
+        none.seg = curComdat_->sym->seg;
+        none.off = curComdat_->sym->off;
+        return setData(none, off, p, n, iterated, r.is32());
+    }
+
+    if (!(flags & 1)) {
+        if (!endComdat(m))
+            return false;
+        ++comdatRank_;
+        Symbol *s = lookup(lnames_[ni - 1], (flags & 4) ? m->id : 0, true);
+        curComdat_ = 0;
+        if (s->kind == SYM_UNDEF || s->kind == SYM_COMMUNAL) {
+            Comdat *d = (Comdat *)alloc(sizeof(Comdat));
+            d->sym = s;
+            d->module = m->id;
+            d->rank = comdatRank_;
+            d->select = (unsigned char)(attr >> 4);
+            /* 3, 4: 32-bit code and data */
+            d->alloc = (unsigned char)(where > 2 ? where - 2 : where);
+            d->align = (unsigned char)align;
+            s->kind = SYM_COMDAT;
+            s->seg = 0;
+            s->group = gi ? lgroups_[gi - 1] : 0;
+            if (si) {
+                const Contrib &c = contribs_[m->firstContrib + si - 1];
+                if (!c.seg) {
+                    error(m, "error L2000: data in an absolute segment", 0);
+                    return false;
+                }
+                s->seg = c.seg;
+                /* no alignment given: the segment's */
+                if (!align)
+                    d->align = c.seg->align;
+            }
+            if (comdatsLast_)
+                comdatsLast_->next = d;
+            else
+                comdats_ = d;
+            comdatsLast_ = d;
+            curComdat_ = d;
+        } else if (s->kind == SYM_COMDAT) {
+            curComdat_ = comdats_;
+            while (curComdat_->sym != s)
+                curComdat_ = curComdat_->next;
+            comdatDup_ = true;
+            dupSelect_ = (unsigned char)(attr >> 4);
+            dupSize_ = dupSum_ = 0;
+        }
+    }
+    dataSkipped_ = !curComdat_ || comdatDup_;
+    if (!curComdat_)
+        return true;
+    unsigned long &total = comdatDup_ ? dupSize_ : curComdat_->size;
+    unsigned long &sum = comdatDup_ ? dupSum_ : curComdat_->sum;
+    if (off + size > total)
+        total = off + size;
+    if (total > 0x10000UL) {
+        error(m, "error L2041: '%s' : communal variable over 64 KB",
+              curComdat_->sym->name);
+        return false;
+    }
+    for (unsigned i = 0; i < n; ++i)
+        sum = sum * 31 + p[i];
+    if (dataSkipped_)
+        return true;
+    return setData(none, off, p, n, iterated, r.is32());
+}
+
+/* Pass 1: the end of a COMDAT; a second definition must be allowed */
+bool Linker::endComdat(Module *m)
+{
+    if (!comdatDup_)
+        return true;
+    comdatDup_ = false;
+    const Comdat *d = curComdat_;
+    int a = d->select, b = dupSelect_;
+    if (!a || !b || ((a > 1 || b > 1) && d->size != dupSize_) ||
+        ((a > 2 || b > 2) && d->sum != dupSum_)) {
+        error(m, "error L2025: '%s' : symbol defined more than once",
+              d->sym->name);
+        /* go on: other errors may follow */
+    }
+    return true;
+}
+
+/*
+ * Allocates the COMDATs kept: at the end of their segment, or in
+ * COMDAT_SEG1 (class CODE) or FAR_DATA, each of 64 KB at most.
+ */
+bool Linker::placeComdats()
+{
+    Segment *far_[2];
+    far_[0] = far_[1] = 0;
+    for (Comdat *d = comdats_; d; d = d->next) {
+        if (!d->module)
+            continue;
+        Symbol *s = d->sym;
+        Segment *seg = s->seg;
+        if (!seg) {
+            Segment *&fs = far_[d->alloc - 1];
+            if (!d->align)
+                d->align = OMF_ALIGN_WORD;
+            if (!fs || alignUp(fs->size, d->align) + d->size > 0x10000UL) {
+                fs = d->alloc == 1
+                         ? findSegment("COMDAT_SEG1", "CODE", OMF_COMB_PRIVATE)
+                         : findSegment("FAR_DATA", "FAR_DATA",
+                                       OMF_COMB_PRIVATE);
+                fs->align = OMF_ALIGN_PARA;
+            }
+            seg = fs;
+        }
+        if (alignRank(d->align) > alignRank(seg->align))
+            seg->align = d->align;
+        s->kind = SYM_PUBLIC;
+        s->seg = seg;
+        s->off = alignUp(seg->size, d->align);
+        seg->size = s->off + d->size;
+        if (d->size)
+            seg->initEnd = seg->size;
+    }
+    return errors_ == 0;
 }
 
 Segment *Linker::findSegment(const char *name, const char *cls, int combine)
@@ -413,13 +627,27 @@ bool Linker::addObject(const char *name)
 bool Linker::addLibrary(const char *name, bool fromObject)
 {
     char path[LINK_NAME_MAX];
-    if (!findFile(name, ".LIB", path)) {
-        /* MS LINK warns, then asks for another path; LINK16 goes on (the
-           externals it should have defined are reported) */
-        (void)fromObject;
+    static char answer[LINK_NAME_MAX];
+    (void)fromObject;
+    while (!findFile(name, ".LIB", path)) {
+        /* as MS LINK, asks for another path; without an answer, LINK16
+           goes on (the externals it should have defined are reported) */
         printf("LINK16 : warning L4051: %s : cannot find library\n",
                shownName(name, ".lib", path));
-        return true;
+        if (!askLibraries)
+            return true;
+        printf("Enter new file spec: ");
+        if (!readLine(stdin, answer, sizeof answer))
+            return true;
+        char *p = answer;
+        while (*p == ' ')
+            ++p;
+        char *e = p + strlen(p);
+        while (e > p && e[-1] == ' ')
+            *--e = 0;
+        if (!*p)
+            return true;
+        name = p;
     }
     for (Library *l = libs_; l; l = l->next)
         if (eqNoCase(l->path, path))
@@ -590,7 +818,7 @@ bool Linker::load()
         if (!readModule(m, false))
             return false;
     }
-    if (!searchLibraries())
+    if (!searchLibraries() || !placeCommunals() || !placeComdats())
         return false;
     /* weak externals left undefined take their default */
     for (Symbol *s = undefFirst_; s; s = s->nextUndef) {
@@ -652,6 +880,10 @@ bool Linker::readModule(Module *m, bool pass2)
     nlgroups_ = 0;
     nlexterns_ = 0;
     dataPending_ = false;
+    dataSkipped_ = false;
+    comdatRank_ = 0;
+    curComdat_ = 0;
+    comdatDup_ = false;
     if (!pass2) {
         m->firstContrib = ncontribs_;
         m->ncontrib = 0;
@@ -797,7 +1029,12 @@ bool Linker::readModule(Module *m, bool pass2)
                 if (pass2)
                     continue;
                 Symbol *s = lookup(name, t == OMF_LPUBDEF ? m->id : 0, true);
-                if (s->kind != SYM_UNDEF && s->kind != SYM_COMMUNAL) {
+                if (s->kind == SYM_COMDAT) {
+                    /* the public replaces the COMDAT */
+                    for (Comdat *d = comdats_; d; d = d->next)
+                        if (d->sym == s)
+                            d->module = 0;
+                } else if (s->kind != SYM_UNDEF && s->kind != SYM_COMMUNAL) {
                     error(m, "error L2025: '%s' : symbol defined more than once",
                           name);
                     continue;
@@ -881,9 +1118,11 @@ bool Linker::readModule(Module *m, bool pass2)
             }
             break;
         }
-        case OMF_LEDATA: {
+        case OMF_LEDATA:
+        case OMF_LIDATA: {
             unsigned si = r.getIndex();
-            unsigned long off = r.getOffset();
+            unsigned long off = r.getOffset(), size;
+            const unsigned char *p = r.contents() + r.offset();
             unsigned n = r.remaining();
             if (!si || si > nsegdefs_) {
                 error(m, "fatal error L1101: invalid object module", 0);
@@ -896,70 +1135,21 @@ bool Linker::readModule(Module *m, bool pass2)
                 ok = false;
                 break;
             }
+            ok = pass2 ? flushData()
+                       : dataSize(p, n, t == OMF_LIDATA, r.is32(), size);
+            if (!ok)
+                break;
             if (!pass2) {
-                unsigned long end = c.off + off + n;
+                unsigned long end = c.off + off + size;
                 if (end > c.seg->initEnd)
                     c.seg->initEnd = end;
-                break;
             }
-            if (!flushData()) {
-                ok = false;
-                break;
-            }
-            if (n > OmfWriter::MAX_RECORD * 8) {
-                error(m, "fatal error L1101: invalid object module", 0);
-                ok = false;
-                break;
-            }
-            memcpy(data_, r.contents() + r.offset(), n);
-            dataLen_ = n;
-            dataContrib_ = c;
-            dataOff_ = off;
-            dataPending_ = true;
+            ok = setData(c, off, p, n, t == OMF_LIDATA, r.is32());
             break;
         }
-        case OMF_LIDATA: {
-            unsigned si = r.getIndex();
-            unsigned long off = r.getOffset();
-            if (!si || si > nsegdefs_) {
-                error(m, "fatal error L1101: invalid object module", 0);
-                ok = false;
-                break;
-            }
-            const Contrib &c = contribs_[m->firstContrib + si - 1];
-            if (!c.seg) {
-                error(m, "error L2000: data in an absolute segment", 0);
-                ok = false;
-                break;
-            }
-            if (!pass2) {
-                unsigned long n = 0;
-                unsigned i = r.offset();
-                while (i < r.length()) {
-                    unsigned long sz;
-                    if (!lidataBlockSize(r.contents(), r.length(), r.is32(),
-                                         i, sz, 0)) {
-                        error(m, "fatal error L1101: invalid object module", 0);
-                        ok = false;
-                        break;
-                    }
-                    n += sz;
-                }
-                unsigned long end = c.off + off + n;
-                if (end > c.seg->initEnd)
-                    c.seg->initEnd = end;
-                break;
-            }
-            if (!flushData()) {
-                ok = false;
-                break;
-            }
-            unsigned long at = c.seg->addr + c.off + off;
-            unsigned i = r.offset();
-            while (ok && i < r.length())
-                ok = lidata(r.contents(), r.length(), r.is32(), i, at, 0);
+        case OMF_COMDAT:
+            ok = comdat(r, m, pass2);
             break;
-        }
         case OMF_FIXUPP:
             while (!r.atEnd() && !r.bad()) {
                 OmfFixup fx;
@@ -967,20 +1157,24 @@ bool Linker::readModule(Module *m, bool pass2)
                 bool thread;
                 if (!r.getFixup(fx, at, thread))
                     break;
-                if (thread)
+                if (thread || dataSkipped_)
                     continue;
-                if (!pass2) {
-                    if (fx.loc == OMF_LOC_BASE || fx.loc == OMF_LOC_POINTER)
-                        ++maxRelocs_;
-                    continue;
-                }
                 if (!dataPending_) {
                     error(m, "error L2000: fixup without LEDATA", 0);
                     ok = false;
                     break;
                 }
-                if (!applyFixup(fx, at))
-                    ok = false;
+                if (pass2) {
+                    if (!addFixup(fx, at))
+                        ok = false;
+                } else if (fx.loc == OMF_LOC_BASE ||
+                           fx.loc == OMF_LOC_POINTER) {
+                    if (!dataIter_)
+                        ++maxRelocs_;
+                    for (unsigned i = 0; dataIter_ && i < dataLen_; )
+                        maxRelocs_ += lidataCopies(data_, dataLen_, dataIs32_,
+                                                   i, at, 0);
+                }
             }
             break;
         case OMF_MODEND: {
@@ -1020,11 +1214,8 @@ bool Linker::readModule(Module *m, bool pass2)
         }
         case OMF_BAKPAT:
         case OMF_NBKPAT:
-        case OMF_COMDAT:
-            if (!pass2) {
-                error(m, "error L2000: record type not supported yet", 0);
-                ok = false;
-            }
+            if (pass2)
+                ok = backpatch(r, m, t == OMF_NBKPAT);
             break;
         default:
             break;
@@ -1040,6 +1231,8 @@ bool Linker::readModule(Module *m, bool pass2)
     }
     if (ok && pass2)
         ok = flushData();
+    if (ok && !pass2)
+        ok = endComdat(m);
     if (ok && !pass2) {
         /* references: weak ones do not search libraries */
         for (unsigned i = 0; i < nlexterns_; ++i) {
@@ -1068,9 +1261,6 @@ static Segment *appendOrder(Segment *last, Segment *s, Segment **first)
 
 bool Linker::layout()
 {
-    if (!placeCommunals())
-        return false;
-
     /* the order: by class (order of first appearance), or DOSSEG */
     Segment *last = 0;
     Group *dgroup = 0;

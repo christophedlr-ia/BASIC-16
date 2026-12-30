@@ -5,9 +5,10 @@
 
 using namespace b16;
 
+static CmdLine c;           /* too big for the DOS stack */
+
 TEST(cmdline_empty)
 {
-    CmdLine c;
     CHECK_INT(c.parseString(""), CMD_OK);
     CHECK_INT(c.fieldCount(), 0);
     CHECK_INT(c.switchCount(), 0);
@@ -16,7 +17,6 @@ TEST(cmdline_empty)
 
 TEST(cmdline_bc_fields)
 {
-    CmdLine c;
     CHECK_INT(c.parseString("PROG.BAS,OUT.OBJ,LIST.LST;"), CMD_OK);
     CHECK_INT(c.fieldCount(), 3);
     CHECK_STR(c.first(0), "PROG.BAS");
@@ -27,7 +27,6 @@ TEST(cmdline_bc_fields)
 
 TEST(cmdline_empty_field)
 {
-    CmdLine c;
     CHECK_INT(c.parseString("PROG,,LIST"), CMD_OK);
     CHECK_INT(c.fieldCount(), 3);
     CHECK(c.first(1) == 0);
@@ -37,7 +36,6 @@ TEST(cmdline_empty_field)
 
 TEST(cmdline_link_items)
 {
-    CmdLine c;
     CHECK_INT(c.parseString("A+B C , PROG.EXE,,QBX.LIB+MY"), CMD_OK);
     CHECK_INT(c.fieldCount(), 4);
     CHECK_INT(c.field(0).count, 3);
@@ -50,7 +48,6 @@ TEST(cmdline_link_items)
 
 TEST(cmdline_switches)
 {
-    CmdLine c;
     CHECK_INT(c.parseString("-ST:4096 PROG -noe;IGNORED"), CMD_OK);
     CHECK_INT(c.switchCount(), 2);
     CHECK_STR(c.switchAt(0).name, "ST");
@@ -65,12 +62,15 @@ TEST(cmdline_switches)
 
 TEST(cmdline_dos_slash_switches)
 {
-    CmdLine c;
     CHECK_INT(c.parseString("/O/E PROG"), CMD_OK);
 #ifdef B16_HOST_DOS
     CHECK_INT(c.switchCount(), 2);
     CHECK_STR(c.switchAt(1).name, "E");
     CHECK_STR(c.first(0), "PROG");
+    CHECK_INT(c.parseString("PROG/O,X"), CMD_OK);
+    CHECK_STR(c.first(0), "PROG");
+    CHECK_STR(c.switchAt(0).name, "O");
+    CHECK_STR(c.first(1), "X");
 #else
     /* On Unix, "/O/E" is an absolute path. */
     CHECK_INT(c.switchCount(), 0);
@@ -80,14 +80,12 @@ TEST(cmdline_dos_slash_switches)
 
 TEST(cmdline_empty_switch)
 {
-    CmdLine c;
     CHECK_INT(c.parseString("- PROG"), CMD_ERR_EMPTY_SWITCH);
 }
 
 TEST(cmdline_argv_join)
 {
     const char *argv[] = { "PROG.BAS,", "OUT.OBJ", ";" };
-    CmdLine c;
     CHECK_INT(c.parse(3, argv), CMD_OK);
     CHECK_INT(c.fieldCount(), 2);
     CHECK_STR(c.first(1), "OUT.OBJ");
@@ -96,12 +94,28 @@ TEST(cmdline_argv_join)
 
 TEST(cmdline_too_long)
 {
-    char big[CMD_BUF_SIZE + 10];
+    static char big[CMD_BUF_SIZE + 10];
     for (int i = 0; i < CMD_BUF_SIZE + 9; ++i)
         big[i] = 'A';
     big[CMD_BUF_SIZE + 9] = '\0';
-    CmdLine c;
     CHECK_INT(c.parseString(big), CMD_ERR_TOO_LONG);
+}
+
+TEST(cmdline_append)
+{
+    CHECK_INT(c.parseString("A+B +"), CMD_OK);
+    CHECK_INT(c.lastSeparator(), '+');
+    CHECK_INT(c.append("C"), CMD_OK);
+    CHECK_INT(c.lastSeparator(), 0);
+    CHECK_INT(c.nextField(), CMD_OK);
+    CHECK_INT(c.append("X,"), CMD_OK);
+    CHECK_INT(c.lastSeparator(), ',');
+    CHECK_INT(c.fieldCount(), 3);
+    CHECK_INT(c.field(0).count, 3);
+    CHECK_STR(c.field(0).items[2], "C");
+    CHECK_STR(c.first(1), "X");
+    CHECK(!c.field(1).byComma);
+    CHECK(c.field(2).byComma);
 }
 
 TEST(path_ext)

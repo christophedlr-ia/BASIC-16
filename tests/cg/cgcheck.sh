@@ -41,7 +41,7 @@ mkdir "$work/DOS"
 linker=LINK
 link16=${B16_LINK16:-0}
 if [ "$link16" = 1 ]; then
-    linker='E:\LINK16'
+    linker='E:\LINK16 /BATCH'
     mkdir -p "$work/HOST"
 fi
 objsof() { eval "echo \$objs_$1"; }

@@ -68,6 +68,28 @@ bool lidataBlockSize(const unsigned char *p, unsigned len, bool is32,
     return true;
 }
 
+unsigned long lidataCopies(const unsigned char *p, unsigned len, bool is32,
+                           unsigned &i, unsigned at, int depth)
+{
+    unsigned long repeat, n = 0;
+    unsigned blocks;
+    if (depth > 16 || !lidHeader(p, len, is32, i, repeat, blocks)) {
+        i = len;
+        return 0;
+    }
+    if (blocks == 0) {
+        if (i >= len)
+            return 0;
+        if (at > i && at <= i + p[i])
+            n = 1;
+        i += 1 + p[i];
+    } else {
+        for (unsigned b = 0; b < blocks; ++b)
+            n += lidataCopies(p, len, is32, i, at, depth + 1);
+    }
+    return repeat * n;
+}
+
 bool Linker::lidata(const unsigned char *p, unsigned len, bool is32,
                     unsigned &i, unsigned long &at, int depth)
 {
@@ -89,7 +111,23 @@ bool Linker::lidata(const unsigned char *p, unsigned len, bool is32,
     for (unsigned long k = 0; k < repeat; ++k) {
         unsigned q = start;
         if (blocks == 0) {
-            if (!writeAt(at, p + q + 1, p[q]))
+            const unsigned char *bytes = p + q + 1;
+            if (niterFix_) {
+                /* each copy has its own fixups */
+                static unsigned char copy[256];
+                memcpy(copy, bytes, p[q]);
+                bytes = copy;
+                for (unsigned x = 0; x < niterFix_; ++x) {
+                    unsigned fa = iterFix_[x].at;
+                    if (fa <= q || fa > q + p[q])
+                        continue;
+                    fa -= q + 1;
+                    if (!applyFixup(iterFix_[x].fix, copy + fa, p[q] - fa,
+                                    at + fa))
+                        return false;
+                }
+            }
+            if (!writeAt(at, bytes, p[q]))
                 return false;
             at += p[q];
         } else {
@@ -127,8 +165,122 @@ bool Linker::flushData()
     if (!dataPending_)
         return true;
     dataPending_ = false;
-    return writeAt(dataContrib_.seg->addr + dataContrib_.off + dataOff_,
-                   data_, dataLen_);
+    unsigned long at = dataContrib_.seg->addr + dataContrib_.off + dataOff_;
+    if (!dataIter_)
+        return writeAt(at, data_, dataLen_);
+    unsigned i = 0;
+    while (i < dataLen_)
+        if (!lidata(data_, dataLen_, dataIs32_, i, at, 0))
+            return false;
+    return true;
+}
+
+/* new data, whose fixups may follow */
+bool Linker::setData(const Contrib &c, unsigned long off,
+                     const unsigned char *p, unsigned n, bool iterated,
+                     bool is32)
+{
+    if (n > MAX_DATA) {
+        error(cur_, "fatal error L1101: invalid object module", 0);
+        return false;
+    }
+    memcpy(data_, p, n);
+    dataLen_ = n;
+    dataContrib_ = c;
+    dataOff_ = off;
+    dataIter_ = iterated;
+    dataIs32_ = is32;
+    niterFix_ = 0;
+    dataPending_ = true;
+    dataSkipped_ = false;
+    return true;
+}
+
+/* a fixup of the last data: at once, or for each copy of iterated data */
+bool Linker::addFixup(const OmfFixup &f, unsigned at)
+{
+    if (at >= dataLen_) {
+        error(cur_, "fatal error L1101: invalid object module", 0);
+        return false;
+    }
+    if (!dataIter_)
+        return applyFixup(f, data_ + at, dataLen_ - at,
+                          dataContrib_.seg->addr + dataContrib_.off +
+                              dataOff_ + at);
+    if (niterFix_ >= capIterFix_) {
+        unsigned cap = capIterFix_ ? capIterFix_ * 2 : 32;
+        IterFix *v = (IterFix *)realloc(iterFix_, cap * sizeof(IterFix));
+        if (!v) {
+            error(0, "fatal error L1102: out of memory", 0);
+            return false;
+        }
+        iterFix_ = v;
+        capIterFix_ = cap;
+    }
+    iterFix_[niterFix_].at = at;
+    iterFix_[niterFix_++].fix = f;
+    return true;
+}
+
+/*
+ * BAKPAT (offsets in a segment) and NBKPAT (in a COMDAT): values added to
+ * bytes already written.
+ */
+bool Linker::backpatch(OmfReader &r, Module *m, bool named)
+{
+    if (!flushData())
+        return false;
+    unsigned index = named ? 0 : r.getIndex();
+    unsigned loc = r.getByte();
+    if (named)
+        index = r.getIndex();
+    Contrib c;
+    bool skip = false;
+    unsigned size = loc == 0 ? 1 : loc == 1 ? 2 : 4;
+    if (!index || index > (named ? nlnames_ : nsegdefs_) || loc > 2)
+        goto bad;
+    if (named) {
+        Symbol *s = lookup(lnames_[index - 1], m->id, false);
+        if (!s)
+            s = lookup(lnames_[index - 1], 0, false);
+        Comdat *d = comdats_;
+        while (d && (d->sym != s || d->module != m->id))
+            d = d->next;
+        skip = !d;
+        if (d) {
+            c.seg = s->seg;
+            c.off = s->off;
+        }
+    } else {
+        c = contribs_[m->firstContrib + index - 1];
+        if (!c.seg)
+            goto bad;
+    }
+    while (!r.atEnd() && !r.bad()) {
+        unsigned long off = r.getOffset(), v = r.getOffset();
+        if (skip)
+            continue;
+        unsigned char b[4];
+        unsigned long at = c.seg->addr + c.off + off;
+        if (at + size > imageEnd_)
+            goto bad;
+        if (fseek(out_, (long)(headerSize_ + at), SEEK_SET) != 0 ||
+            fread(b, 1, size, out_) != size) {
+            error(0, "fatal error L1085: cannot write the executable", 0);
+            return false;
+        }
+        for (unsigned k = 0; k < size; ++k) {
+            v += b[k];
+            b[k] = (unsigned char)(v & 0xFF);
+            v >>= 8;
+        }
+        if (!writeAt(at, b, size))
+            return false;
+    }
+    return true;
+bad:
+    error(m, "fatal error L1101: invalid object module", 0);
+    return false;
 }
 
 /* linear address of a fixup's target, and its own frame */
@@ -175,7 +327,9 @@ bool Linker::target(const OmfFixup &f, unsigned long &linear,
     return false;
 }
 
-bool Linker::applyFixup(const OmfFixup &f, unsigned at)
+/* the bytes to fix are at p ('room' bytes left), at 'loc' in the image */
+bool Linker::applyFixup(const OmfFixup &f, unsigned char *p, unsigned room,
+                        unsigned long loc)
 {
     unsigned long tlin = 0, tframe = 0;
     bool tabs;
@@ -237,11 +391,8 @@ bool Linker::applyFixup(const OmfFixup &f, unsigned at)
         case OMF_LOC_POINTER: size = 4; break;
         default: size = 2; break;
         }
-        if (at + size > dataLen_)
+        if (size > room)
             goto bad;
-        unsigned char *p = data_ + at;
-        unsigned long loc = dataContrib_.seg->addr + dataContrib_.off +
-                            dataOff_ + at;
         unsigned long base = frame << 4;
         long off;
         bool constant = tabs && f.targetMethod == OMF_M_EXTERNAL;

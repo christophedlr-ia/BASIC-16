@@ -21,6 +21,8 @@ CmdLine::CmdLine()
 void CmdLine::reset()
 {
     used_ = 0;
+    itemCount_ = 0;
+    lastSep_ = 0;
     fieldCount_ = 0;
     switchCount_ = 0;
     terminated_ = false;
@@ -28,17 +30,17 @@ void CmdLine::reset()
 
 CmdError CmdLine::parse(int argc, const char *const *argv)
 {
-    char joined[CMD_BUF_SIZE];
+    char joined[CMD_ARGS_SIZE];
     int n = 0;
     for (int i = 0; i < argc; ++i) {
         const char *a = argv[i];
         if (i > 0) {
-            if (n + 1 >= CMD_BUF_SIZE)
+            if (n + 1 >= CMD_ARGS_SIZE)
                 return CMD_ERR_TOO_LONG;
             joined[n++] = ' ';
         }
         while (*a) {
-            if (n + 1 >= CMD_BUF_SIZE)
+            if (n + 1 >= CMD_ARGS_SIZE)
                 return CMD_ERR_TOO_LONG;
             joined[n++] = *a++;
         }
@@ -50,24 +52,45 @@ CmdError CmdLine::parse(int argc, const char *const *argv)
 CmdError CmdLine::parseString(const char *text)
 {
     reset();
-    return run(text);
+    return append(text);
 }
 
-CmdError CmdLine::run(const char *p)
+CmdError CmdLine::openField(bool byComma)
 {
-    fieldCount_ = 1;
-    fields_[0].count = 0;
+    if (fieldCount_ == CMD_MAX_FIELDS)
+        return CMD_ERR_TOO_MANY_FIELDS;
+    CmdField &f = fields_[fieldCount_++];
+    f.count = 0;
+    f.items = items_ + itemCount_;
+    f.byComma = byComma;
+    return CMD_OK;
+}
+
+CmdError CmdLine::nextField()
+{
+    if (fieldCount_ == 0)
+        openField(false);
+    return openField(false);
+}
+
+CmdError CmdLine::append(const char *p)
+{
+    if (fieldCount_ == 0)
+        openField(false);
 
     while (*p) {
         char c = *p;
         if (isBlank(c) || c == '+') {
+            if (c == '+')
+                lastSep_ = c;
             ++p;
             continue;
         }
         if (c == ',') {
-            if (fieldCount_ == CMD_MAX_FIELDS)
-                return CMD_ERR_TOO_MANY_FIELDS;
-            fields_[fieldCount_++].count = 0;
+            CmdError e = openField(true);
+            if (e != CMD_OK)
+                return e;
+            lastSep_ = c;
             ++p;
             continue;
         }
@@ -76,6 +99,7 @@ CmdError CmdLine::run(const char *p)
             break;
         }
 
+        lastSep_ = 0;
         bool isSwitch = isSwitchChar(c);
         if (isSwitch)
             ++p;
@@ -83,8 +107,9 @@ CmdError CmdLine::run(const char *p)
         char *start = buf_ + used_;
         char *value = 0;
         while (!endsToken(*p)) {
-            /* "/O/E" holds two switches (DOS only: '/' is a path char on Unix). */
-            if (isSwitch && *p == '/' && isSwitchChar('/'))
+            /* "/O/E" holds two switches, "PROG/O" a name and a switch (DOS
+               only: '/' is a path char on Unix). */
+            if (*p == '/' && isSwitchChar('/'))
                 break;
             if (used_ + 1 >= CMD_BUF_SIZE)
                 return CMD_ERR_TOO_LONG;
@@ -110,9 +135,10 @@ CmdError CmdLine::run(const char *p)
             ++switchCount_;
         } else {
             CmdField &f = fields_[fieldCount_ - 1];
-            if (f.count == CMD_MAX_ITEMS)
+            if (itemCount_ == CMD_MAX_ITEMS)
                 return CMD_ERR_TOO_MANY_ITEMS;
-            f.items[f.count++] = start;
+            items_[itemCount_++] = start;
+            ++f.count;
         }
     }
 
@@ -143,7 +169,7 @@ const char *CmdLine::errorText(CmdError e)
     case CMD_OK:                    return "no error";
     case CMD_ERR_TOO_LONG:          return "command line too long";
     case CMD_ERR_TOO_MANY_FIELDS:   return "too many fields";
-    case CMD_ERR_TOO_MANY_ITEMS:    return "too many files in one field";
+    case CMD_ERR_TOO_MANY_ITEMS:    return "too many files";
     case CMD_ERR_TOO_MANY_SWITCHES: return "too many switches";
     case CMD_ERR_EMPTY_SWITCH:      return "empty switch";
     }

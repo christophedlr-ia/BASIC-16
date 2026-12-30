@@ -1,5 +1,5 @@
 /*
- * LINK16 tests: library dictionary hashes, LIDATA, and a small program
+ * LINK16 tests: library dictionary hashes, LIDATA, prompts, and small programs
  * linked from two objects written with OmfWriter. Real programs are linked
  * by tests/rt/rtcheck.sh and tests/cg/cgcheck.sh (B16_LINK16=1).
  */
@@ -10,6 +10,7 @@
 #include "test.h"
 #include "../../src/common/omf.h"
 #include "../../src/link16/link.h"
+#include "../../src/link16/linkcmd.h"
 
 using namespace b16;
 
@@ -278,4 +279,290 @@ TEST(link_communal_absolute)
     remove("B16LC1.OBJ");
     remove("B16LC2.OBJ");
     remove("B16LC.EXE");
+}
+
+/*
+ * COMDAT, BAKPAT, NBKPAT and fixups of LIDATA. The images were compared
+ * with those of MS LINK 5.10 (LIDATA, BAKPAT; it refuses COMDAT) and of
+ * wlink (COMDAT; it ignores the fixups of LIDATA).
+ */
+static const unsigned char TEXT1[] = { 0x28, 6, 0, 2, 3, 1 };
+static const unsigned char CALL1[] = { 1, 0, 0, 0x9A, 0, 0, 0, 0, 0x90 };
+static const unsigned char CALLFIX[] = { 0xCC, 1, 0x56, 1 };
+static const unsigned char START1[] = { 0xC1, 0x50, 1, 0, 0 };
+
+static FILE *beginObj(const char *path, unsigned textLen)
+{
+    static const char names[] = "\0\5_TEXT\4CODE\3FUN";
+    unsigned char seg[sizeof TEXT1];
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return 0;
+    memcpy(seg, TEXT1, sizeof seg);
+    seg[1] = (unsigned char)textLen;
+    record(f, 0x80, "\1M", 2);
+    record(f, 0x96, names, sizeof names - 1);
+    record(f, 0x98, seg, sizeof seg);
+    return f;
+}
+
+/* links B16LD1 and B16LD2; the image goes to img (64 bytes, FFh after its
+   end), the relocations are counted. Returns the number of errors */
+static int linkPair(unsigned char *img, unsigned &relocs)
+{
+    Linker *lk = new Linker;
+    lk->addObject("B16LD1.OBJ");
+    lk->addObject("B16LD2.OBJ");
+    if (lk->load() && lk->layout())
+        lk->writeExe("B16LD.EXE");
+    int errors = lk->errors();
+    delete lk;
+    memset(img, 0xFF, 64);
+    relocs = 0;
+    FILE *f = fopen("B16LD.EXE", "rb");
+    if (f) {
+        unsigned char h[32];
+        fread(h, 1, 32, f);
+        relocs = h[6] | h[7] << 8;
+        fseek(f, 512, SEEK_SET);
+        fread(img, 1, 64, f);
+        fclose(f);
+    }
+    remove("B16LD1.OBJ");
+    remove("B16LD2.OBJ");
+    remove("B16LD.EXE");
+    return errors;
+}
+
+/* the first module calls FUN and defines it as the COMDAT a, the second one
+   as the COMDAT b */
+static int comdatPair(const void *a, unsigned na, const void *b, unsigned nb,
+                      unsigned char *img)
+{
+    static const unsigned char fun[] = { 3, 'F', 'U', 'N', 0 };
+    static const unsigned char end[] = { 0 };
+    unsigned relocs;
+    FILE *f = beginObj("B16LD1.OBJ", 6);
+    record(f, 0x8C, fun, sizeof fun);
+    record(f, 0xA0, CALL1, sizeof CALL1);
+    record(f, 0x9C, CALLFIX, sizeof CALLFIX);
+    record(f, 0xC2, a, na);
+    record(f, 0x8A, START1, sizeof START1);
+    fclose(f);
+    f = beginObj("B16LD2.OBJ", 0);
+    record(f, 0xC2, b, nb);
+    /* a fixup of a COMDAT not kept is not applied */
+    static const unsigned char fx[] = { 0xC4, 0, 0x54, 1 };
+    record(f, 0x9C, fx, sizeof fx);
+    record(f, 0x8A, end, sizeof end);
+    fclose(f);
+    int errors = linkPair(img, relocs);
+    if (!errors)
+        CHECK_INT(relocs, 1);
+    return errors;
+}
+
+TEST(link_comdat)
+{
+    /* flags, attributes, align, offset, type, group, segment, name, data */
+    unsigned char a[] = { 0, 0x10, 1, 0, 0, 0, 0, 1, 4, 0xCB, '1' };
+    unsigned char b[] = { 0, 0x10, 1, 0, 0, 0, 0, 1, 4, 0xCB, '2', '3' };
+    unsigned char img[64];
+    /* pick any: the first one */
+    CHECK_INT(comdatPair(a, sizeof a, b, sizeof b, img), 0);
+    CHECK_INT(img[1], 6);
+    CHECK_INT(img[6], 0xCB);
+    CHECK_INT(img[7], '1');
+    CHECK_INT(img[8], 0xFF);
+    /* same size */
+    a[1] = b[1] = 0x20;
+    CHECK_INT(comdatPair(a, sizeof a, b, sizeof b, img), 1);
+    CHECK_INT(comdatPair(a, sizeof a, b, sizeof b - 1, img), 0);
+    /* same contents */
+    a[1] = b[1] = 0x30;
+    CHECK_INT(comdatPair(a, sizeof a, b, sizeof b - 1, img), 1);
+    CHECK_INT(comdatPair(a, sizeof a, a, sizeof a, img), 0);
+    /* only one */
+    a[1] = b[1] = 0;
+    CHECK_INT(comdatPair(a, sizeof a, a, sizeof a, img), 1);
+}
+
+TEST(link_comdat_far)
+{
+    /* far code: a segment of its own; iterated data, 3 x "\xCBZ" */
+    static const unsigned char a[] = { 2, 0x11, 3, 0, 0, 0, 4,
+                                       3, 0, 0, 0, 2, 0xCB, 'Z' };
+    unsigned char img[64];
+    CHECK_INT(comdatPair(a, sizeof a, a, sizeof a, img), 0);
+    CHECK_INT(img[1] | img[2] << 8, 0);
+    CHECK_INT(img[3] | img[4] << 8, 1);
+    CHECK_INT(img[0x10], 0xCB);
+    CHECK_INT(img[0x15], 'Z');
+    CHECK_INT(img[0x16], 0xFF);
+}
+
+/* a public replaces a COMDAT; continuation records; NBKPAT */
+TEST(link_comdat_public)
+{
+    static const unsigned char fun[] = { 3, 'F', 'U', 'N', 0 };
+    static const unsigned char a[] = { 0, 0x10, 1, 0, 0, 0, 0, 1, 4, 0xCB, 1 };
+    static const unsigned char a2[] = { 1, 0x10, 1, 2, 0, 0, 0, 1, 4, 2, 3 };
+    static const unsigned char nb[] = { 1, 4, 1, 0, 0x01, 0x01 };
+    static const unsigned char pub[] = { 0, 1, 3, 'F', 'U', 'N', 1, 0, 0 };
+    static const unsigned char two[] = { 1, 0, 0, 0x90, 0xCB };
+    static const unsigned char end[] = { 0 };
+    unsigned char img[64];
+    unsigned relocs;
+    for (int withPublic = 0; withPublic < 2; ++withPublic) {
+        FILE *f = beginObj("B16LD1.OBJ", 6);
+        record(f, 0x8C, fun, sizeof fun);
+        record(f, 0xA0, CALL1, sizeof CALL1);
+        record(f, 0x9C, CALLFIX, sizeof CALLFIX);
+        record(f, 0xC2, a, sizeof a);
+        record(f, 0xC2, a2, sizeof a2);
+        record(f, 0xC8, nb, sizeof nb);
+        record(f, 0x8A, START1, sizeof START1);
+        fclose(f);
+        f = beginObj("B16LD2.OBJ", 2);
+        if (withPublic)
+            record(f, 0x90, pub, sizeof pub);
+        record(f, 0xA0, two, sizeof two);
+        record(f, 0x8A, end, sizeof end);
+        fclose(f);
+        CHECK_INT(linkPair(img, relocs), 0);
+        CHECK_INT(img[6], 0x90);
+        CHECK_INT(img[7], 0xCB);
+        CHECK_INT(img[1], withPublic ? 7 : 8);
+        if (!withPublic) {
+            CHECK_INT(img[8], 0xCB);
+            CHECK_INT(img[9], 2);
+            CHECK_INT(img[10], 3);
+            CHECK_INT(img[11], 3);
+        }
+        CHECK_INT(img[withPublic ? 8 : 12], 0xFF);
+    }
+}
+
+TEST(link_lidata_fixups)
+{
+    /* 3 x (offset, 2 x ("AB", far pointer)) at 6 */
+    static const unsigned char li[] = { 1, 6, 0, 3, 0, 2, 0,
+                                        1, 0, 0, 0, 2, 0, 0,
+                                        2, 0, 0, 0, 6, 'A', 'B', 0, 0, 0, 0 };
+    static const unsigned char fx[] = { 0xC4, 9, 0x56, 1, 0xCC, 18, 0x56, 1 };
+    /* BAKPAT: + 5 to the byte at 0, + 1234h to the word at 5 */
+    static const unsigned char bp1[] = { 1, 0, 0, 0, 5, 0 };
+    static const unsigned char bp2[] = { 1, 1, 5, 0, 0x34, 0x12 };
+    static const unsigned char fun[] = { 3, 'F', 'U', 'N', 0 };
+    static const unsigned char pub[] = { 0, 1, 3, 'F', 'U', 'N', 0, 0, 0 };
+    static const unsigned char ret[] = { 1, 0, 0, 0xCB };
+    static const unsigned char end[] = { 0 };
+    unsigned char img[64];
+    unsigned relocs;
+    FILE *f = beginObj("B16LD1.OBJ", 48);
+    record(f, 0x8C, fun, sizeof fun);
+    record(f, 0xA0, CALL1, sizeof CALL1);
+    record(f, 0x9C, CALLFIX, sizeof CALLFIX);
+    record(f, 0xA2, li, sizeof li);
+    record(f, 0x9C, fx, sizeof fx);
+    record(f, 0xB2, bp1, sizeof bp1);
+    record(f, 0xB2, bp2, sizeof bp2);
+    record(f, 0x8A, START1, sizeof START1);
+    fclose(f);
+    f = beginObj("B16LD2.OBJ", 1);
+    record(f, 0x90, pub, sizeof pub);
+    record(f, 0xA0, ret, sizeof ret);
+    record(f, 0x8A, end, sizeof end);
+    fclose(f);
+    CHECK_INT(linkPair(img, relocs), 0);
+    CHECK_INT(relocs, 7);
+    CHECK_INT(img[0], 0x9F);
+    CHECK_INT(img[5], 0xC4);                /* 90h + 34h */
+    CHECK_INT(img[6], 48 + 0x12);
+    for (int k = 0; k < 3; ++k) {
+        const unsigned char *p = img + 6 + 14 * k;
+        if (k)
+            CHECK_INT(p[0], 48);
+        for (int j = 0; j < 2; ++j) {
+            CHECK_INT(p[2 + 6 * j], 'A');
+            CHECK_INT(p[4 + 6 * j] | p[5 + 6 * j] << 8, 48);
+            CHECK_INT(p[6 + 6 * j] | p[7 + 6 * j] << 8, 0);
+        }
+    }
+    CHECK_INT(img[48], 0xCB);
+}
+
+/* Prompts and response files: the rules were observed with MS LINK 5.10 */
+static LinkCmd *command(const char *text, const char *answers, bool &ok)
+{
+    FILE *f = fopen("B16LK.IN", "w+");
+    fputs(answers, f);
+    rewind(f);
+    LinkCmd *c = new LinkCmd(f);
+    ok = c->run(text);
+    fclose(f);
+    remove("B16LK.IN");
+    return c;
+}
+
+TEST(link_prompts)
+{
+    bool ok;
+    LinkCmd *c = command("", "A+\nB\nX\n\nL1+\nL2\n\n", ok);
+    CHECK(ok);
+    CHECK_INT(c->line().field(0).count, 2);
+    CHECK_STR(c->line().first(1), "X");
+    CHECK(c->line().first(2) == 0);
+    CHECK(!c->mapByComma());
+    CHECK_INT(c->line().field(3).count, 2);
+    delete c;
+    /* a ';' ends the questions */
+    c = command("A", "X;\nNO\n", ok);
+    CHECK(ok);
+    CHECK_STR(c->line().first(1), "X");
+    CHECK_INT(c->line().fieldCount(), 2);
+    delete c;
+    /* the map field opened by a ',': a map file */
+    c = command("A,X,;", "", ok);
+    CHECK(ok && c->mapByComma());
+    delete c;
+    c = command("A,X,", "\nL\n", ok);
+    CHECK(ok && c->mapByComma());
+    CHECK_STR(c->line().first(3), "L");
+    delete c;
+    /* no objects */
+    c = command(";", "", ok);
+    CHECK(!ok);
+    delete c;
+    c = command("", "\n\nA\n", ok);
+    CHECK(!ok);
+    delete c;
+    /* the end of the input: default values */
+    c = command("A", "", ok);
+    CHECK(ok);
+    delete c;
+}
+
+TEST(link_response_file)
+{
+    bool ok;
+    FILE *f = fopen("B16LR.RSP", "w");
+    fputs("A+\nB\nX\nNUL\nL\n", f);
+    fclose(f);
+    LinkCmd *c = command("@B16LR.RSP", "\n", ok);
+    CHECK(ok);
+    CHECK_INT(c->line().field(0).count, 2);
+    CHECK_STR(c->line().first(1), "X");
+    CHECK_STR(c->line().first(2), "NUL");
+    CHECK_STR(c->line().first(3), "L");
+    delete c;
+    /* the command line goes on after the last answer */
+    c = command("@B16LR.RSP+M;", "", ok);
+    CHECK(ok);
+    CHECK_INT(c->line().field(3).count, 2);
+    delete c;
+    c = command("@NOFILE.RSP;", "", ok);
+    CHECK(!ok);
+    delete c;
+    remove("B16LR.RSP");
 }

@@ -12,7 +12,8 @@
  *   next separator; "/ST:4096" gives name "ST" and value "4096";
  * - ';' ends the command line: missing fields take their default values.
  *
- * All storage is fixed-size, so the parser needs no heap (DOS-friendly).
+ * All storage is fixed-size, so the parser needs no heap; but it is about
+ * 3 KB: not on the DOS stack.
  */
 #ifndef B16_CMDLINE_H
 #define B16_CMDLINE_H
@@ -21,9 +22,10 @@ namespace b16 {
 
 enum {
     CMD_MAX_FIELDS = 8,
-    CMD_MAX_ITEMS = 32,    /* per field */
+    CMD_MAX_ITEMS = 160,   /* in all fields (LINK's response files) */
     CMD_MAX_SWITCHES = 32,
-    CMD_BUF_SIZE = 512
+    CMD_BUF_SIZE = 2048,
+    CMD_ARGS_SIZE = 512    /* parse(): the arguments joined */
 };
 
 enum CmdError {
@@ -42,7 +44,8 @@ struct CmdSwitch {
 
 struct CmdField {
     int count;
-    const char *items[CMD_MAX_ITEMS];
+    const char *const *items;
+    bool byComma;       /* opened by a ',', not by nextField() */
 };
 
 class CmdLine {
@@ -52,6 +55,13 @@ public:
     /* argv without the program name. */
     CmdError parse(int argc, const char *const *argv);
     CmdError parseString(const char *text);
+
+    /* Line by line (LINK's prompts): goes on in the current field */
+    CmdError append(const char *text);
+    CmdError nextField();
+    /* The last separator read if nothing follows it: '+', ',' or 0 */
+    char lastSeparator() const { return lastSep_; }
+    void clearSeparator() { lastSep_ = 0; }
 
     int fieldCount() const { return fieldCount_; }
     const CmdField &field(int i) const { return fields_[i]; }
@@ -69,15 +79,18 @@ public:
 
 private:
     void reset();
-    CmdError run(const char *text);
+    CmdError openField(bool byComma);
 
     char buf_[CMD_BUF_SIZE];
     int used_;
+    const char *items_[CMD_MAX_ITEMS];
+    int itemCount_;
     CmdField fields_[CMD_MAX_FIELDS];
     int fieldCount_;
     CmdSwitch switches_[CMD_MAX_SWITCHES];
     int switchCount_;
     bool terminated_;
+    char lastSep_;
 };
 
 } // namespace b16

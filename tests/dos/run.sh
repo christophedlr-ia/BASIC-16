@@ -5,7 +5,8 @@
 #
 # 1. UNITTEST.EXE: must print "... 0 failed" and exit with 0.
 # 2. Each tests/dos/cases/NAME.cmd (NAME: 8.3 compatible) holds one DOS
-#    command line; *.bas and *.bi files there are copied as input files. Its stdout must match NAME.out, and NAME.rc (if present)
+#    command line; *.bas, *.bi
+#    and *.lnk files there are copied as input files. Its stdout must match NAME.out, and NAME.rc (if present)
 #    holds the expected exit code (0-9; 9 means "9 or more").
 #
 # DOSBox does not return the program's exit code, so a generated batch file
@@ -20,7 +21,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/b16dos.XXXXXX")
 [ -n "${B16_KEEP:-}" ] || trap 'rm -rf "$work"' EXIT
 cp "$build"/*.EXE "$work"/
 # Input files used by the cases (8.3 names, copied upper-case).
-for f in "$here"/cases/*.bas "$here"/cases/*.bi; do
+for f in "$here"/cases/*.bas "$here"/cases/*.bi "$here"/cases/*.lnk; do
     [ -f "$f" ] || continue
     cp "$f" "$work/$(basename "$f" | tr a-z A-Z)"
 done

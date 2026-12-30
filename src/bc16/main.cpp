@@ -178,7 +178,7 @@ int main(int argc, char **argv)
 {
     banner();
 
-    CmdLine cmd;
+    CmdLine &cmd = *new CmdLine;        /* not on the DOS stack */
     CmdError err = cmd.parse(argc - 1, argv + 1);
     if (err != CMD_OK) {
         printf("BC16 : fatal error : %s\n", CmdLine::errorText(err));

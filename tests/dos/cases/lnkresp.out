@@ -1,0 +1,9 @@
+BASIC-16 Linker Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+Object Modules [.OBJ]: NOOBJ1+
+Object Modules [.OBJ]: NOOBJ2/NOD
+Run File [NOOBJ1.exe]: RUN,
+List File [RUN.map]: 
+Libraries [.LIB]: MYLIB;
+LINK16 : fatal error L1093: NOOBJ1.obj : object not found
