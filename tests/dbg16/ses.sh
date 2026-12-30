@@ -7,7 +7,8 @@
 #
 # NAME.opt: switches of BC16; NAME.ASM: a module in assembly; NAME2.BAS:
 # another program; NAME.qbx: linked with QBX's runtime; NAME.nozi: without
-# debugging information. -r writes the NAME.ses files (to be checked by
+# debugging information; NAME.swp: switches of DBG16, and the program runs on
+# the console, not in the file. -r writes the NAME.ses files (to be checked by
 # hand). B16_ONLY="NAME ..." runs only these.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -54,8 +55,13 @@ build() { # build NAME: in its own directory
 
 session() { # session NAME: one DOSBox
     sed 's/$/\r/' "$here/$1.cmd" > "$1.CMD"
-    printf '@ECHO OFF\r\nE:\\DBG16 /NOLOGO /BATCH /X:%s.CMD %s one > %s.OUT\r\nEXIT\r\n' \
-        "$1" "$1" "$1" > RUN.BAT
+    if [ -f "$here/$1.swp" ]; then
+        printf '@ECHO OFF\r\nE:\\DBG16 /NOLOGO /BATCH %s /OUT:%s.OUT /X:%s.CMD %s one\r\nEXIT\r\n' \
+            "$(cat "$here/$1.swp")" "$1" "$1" "$1" > RUN.BAT
+    else
+        printf '@ECHO OFF\r\nE:\\DBG16 /NOLOGO /BATCH /X:%s.CMD %s one > %s.OUT\r\nEXIT\r\n' \
+            "$1" "$1" "$1" > RUN.BAT
+    fi
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 40 \
         dosbox -conf "$root/tests/dos/dosbox.conf" -c "mount c \"$PWD\"" \
         -c "mount e \"$dos\"" -c "c:" -c "RUN.BAT" > dosbox.log 2>&1 ||

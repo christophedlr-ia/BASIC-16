@@ -3,6 +3,7 @@
  */
 #include "commands.h"
 
+#include <conio.h>
 #include <ctype.h>
 #include <direct.h>
 #include <dos.h>
@@ -936,6 +937,14 @@ static bool isWord(const char *arg, const char *word, int min)
 void Commands::info(const char *arg)
 {
     const SrcMap &m = e_.map();
+    if (isWord(arg, "screen", 1)) {
+        if (e_.screens().on())
+            say("The program's screen was shown %ld time%s\n",
+                e_.screens().shown(), e_.screens().shown() == 1 ? "" : "s");
+        else
+            say("The debugger and the program have the same screen (/SWAP)\n");
+        return;
+    }
     if (isWord(arg, "breakpoints", 1)) {
         bool any = false;
         /* in the order of their numbers */
@@ -1069,7 +1078,9 @@ void Commands::help()
         "where             the current statement\n"
         "list [PLACE]      10 lines of the source\n"
         "directory DIR     where to look for the sources\n"
-        "info breakpoints, info display, info files, info procedures\n"
+        "screen            the program's screen, up to a key (/SWAP)\n"
+        "info breakpoints, info display, info files, info procedures,\n"
+        "info screen\n"
         "kill              end the program\n"
         "quit              leave the debugger\n"
         "Commands may be shortened (r, c, s, n, b...); an empty line repeats\n"
@@ -1083,7 +1094,7 @@ enum CmdId {
     C_BACKTRACE, C_BREAK, C_CALL, C_CATCH, C_CONDITION, C_CONTINUE, 
     C_DELETE, C_DIRECTORY, C_DISABLE, C_DISPLAY, C_DOWN, C_ENABLE, C_FINISH, C_FRAME, C_HELP, C_IGNORE,
     C_INFO, C_KILL, C_LIST,
-    C_NEXT, C_PRINT, C_QUIT, C_RETURN, C_RUN, C_SET, C_START, C_STEP,
+    C_NEXT, C_PRINT, C_QUIT, C_RETURN, C_RUN, C_SCREEN, C_SET, C_START, C_STEP,
     C_TBREAK, C_UNDISPLAY, C_UP, C_WATCH, C_WHERE
 };
 
@@ -1104,7 +1115,7 @@ static const struct {
     { "where", 1, C_WHERE },
     { "backtrace", 2, C_BACKTRACE }, { "bt", 2, C_BACKTRACE },
     { "down", 2, C_DOWN }, { "frame", 1, C_FRAME }, { "print", 1, C_PRINT },
-    { "return", 3, C_RETURN }, { "set", 3, C_SET }, { "up", 2, C_UP },
+    { "return", 3, C_RETURN }, { "screen", 2, C_SCREEN }, { "set", 3, C_SET }, { "up", 2, C_UP },
     { "call", 3, C_CALL }, { "condition", 4, C_CONDITION },
     { "display", 4, C_DISPLAY }, { "ignore", 2, C_IGNORE },
     { "undisplay", 3, C_UNDISPLAY }, { "watch", 2, C_WATCH }
@@ -1246,6 +1257,17 @@ bool Commands::execute(char *line)
         go(GO_STEP, line);
         strcpy(last_, "step");
         break;
+    case C_SCREEN:
+        if (!e_.screens().on()) {
+            info("screen");
+            break;
+        }
+        fflush(out_);
+        e_.screens().toProgram();
+        if (asked_ && getch() == 0)
+            getch();
+        e_.screens().toDebugger();
+        break;
     case C_WHERE:
         where();
         break;
@@ -1256,6 +1278,7 @@ bool Commands::execute(char *line)
 bool Commands::read(FILE *in, bool ask)
 {
     static char line[256];
+    asked_ = ask;
     for (;;) {
         if (ask) {
             fflush(out_);

@@ -14,7 +14,7 @@
 # With B16_DBG16=1 as well, the programs have debugging information and run
 # twice under DBG16.EXE: freely, then stopped at each statement ("step");
 # both outputs must be the same as without it (but for the segment in the
-# message of an error).
+# message of an error). B16_SWAP=/SWAP or /SWAP:ALL: with two screens.
 #
 #   tests/rt/rtcheck.sh [HOSTDIR [RTLIB [DOSDIR]]]
 set -eu
@@ -61,7 +61,7 @@ fi
 runit() {
     cmd=$1
     [ "$debug" = 0 ] ||
-        cmd="E:\\DBG16 /NOLOGO /BATCH /X:C:\\$2.DBG /OUT:$1.L${2%??} $1"
+        cmd="E:\\DBG16 /NOLOGO /BATCH ${B16_SWAP:-} /X:C:\\$2.DBG /OUT:$1.L${2%??} $1"
     if [ -n "$5" ]; then
         # on the console: the program writes the file RES
         printf '%s%s\r\nREN RES %s\r\n' "$cmd" "$4" "$3"

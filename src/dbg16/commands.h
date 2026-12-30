@@ -67,6 +67,7 @@ private:
     };
     Display displays_[DISPLAYS];
     int lastDisplay_;
+    bool asked_;                        /* a person types the commands */
     Val result_;
     Frame frame_;                       /* the one that is looked at */
     int level_;                         /* its number: 0, the innermost */

@@ -15,7 +15,7 @@ volatile TLow *t_low;
 
 namespace b16 {
 
-enum { FL_TRAP = 0x100, LOW_SIZE = 2048 };
+enum { FL_TRAP = 0x100, FL_INT = 0x200, LOW_SIZE = 2048 };
 
 static const U8 swapped[] = { 0x09, 0x21, 0x23, 0x24 };
 
@@ -61,6 +61,18 @@ static U16 dos(U16 ax, U16 bx, U16 *bxOut = 0)
     dpmi(0x300, 0x21, x);
     if (bxOut)
         *bxOut = (U16)x.ebx;
+    return (U16)x.eax;
+}
+
+U16 Target::bios(int n, U16 ax, U16 bx, U16 cx, U16 dx)
+{
+    Real x;
+    clear(x);
+    x.eax = ax;
+    x.ebx = bx;
+    x.ecx = cx;
+    x.edx = dx;
+    dpmi(0x300, n, x);
     return (U16)x.eax;
 }
 
@@ -186,6 +198,8 @@ void Target::begin()
     setVec(1, lowVec(t_low->int1));
     setVec(3, lowVec(t_low->int3));
     setVec(0x1B, lowVec(t_low->int1b));
+    t_low->old10 = getVec(0x10);
+    setVec(0x10, lowVec(t_low->int10));
     setVec(0x23, lowVec(t_low->int23));
     setVec(0x24, lowVec(t_low->int24));
 }
@@ -195,6 +209,8 @@ void Target::end()
     setVec(1, old1_);
     setVec(3, old3_);
     setVec(0x1B, old1b_);
+    screens.end();
+    setVec(0x10, t_low->old10);
     /* DOS changes 22h for each program, and the extender takes its own
        handlers away when a program ends: it would warn of the difference */
     for (int i = 0; i < 4; ++i)
@@ -275,10 +291,12 @@ void Target::enter()
         setVec(swapped[i], its_[i]);
     }
     setPsp(psp_);
+    screens.run();
 }
 
 void Target::leave()
 {
+    screens.stopped();
     setPsp(t_low->psp);
     for (int i = 0; i < SWAPPED; ++i) {
         its_[i] = getVec(swapped[i]);
@@ -290,8 +308,20 @@ int Target::go(bool step)
 {
     if (step)
         t_regs.fl |= FL_TRAP;
-    callLow(t_low->go);
-    int ev = t_low->event;
+    int ev;
+    for (;;) {
+        t_low->lazy = screens.on() && !screens.program();
+        callLow(t_low->go);
+        ev = t_low->event;
+        if (ev != EV_SCREEN)
+            break;
+        screens.toProgram();
+        /* the interrupt goes on: its return address is still there */
+        t_regs.sp -= 6;
+        t_regs.cs = (U16)(t_low->old10 >> 16);
+        t_regs.ip = (U16)t_low->old10;
+        t_regs.fl &= (U16)~(FL_TRAP | FL_INT);
+    }
     t_regs.fl &= (U16)~FL_TRAP;
     return ev;
 }
@@ -311,6 +341,7 @@ void Target::restoreVectors()
 
 int Target::ended(int *kind)
 {
+    screens.stopped();
     for (int i = 0; i < SWAPPED; ++i)
         setVec(swapped[i], mine_[i]);
     U16 ax = dos(0x4D00, 0);

@@ -10,6 +10,8 @@ Switches:
   /BATCH     leave at the end of that file
   /OUT:file  what the debugger says goes there (a file, or a
              device such as PRN or COM1)
+  /SWAP      the debugger has a screen of its own (VGA); /SWAP:ALL:
+             for programs that write to the video memory
   /NOLOGO    no banner
   /?         show this help
 

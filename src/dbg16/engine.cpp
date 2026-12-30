@@ -28,6 +28,8 @@ Engine::Engine()
 {
     path_[0] = '\0';
     memset(points_, 0, sizeof points_);
+    memset(pixels_, 0, sizeof pixels_);
+    memset(&defSeg_, 0, sizeof defSeg_);
     memset(breaks_, 0, sizeof breaks_);
     memset(breakOrig_, BP_OPCODE, sizeof breakOrig_);
     memset(&stop_, 0, sizeof stop_);
@@ -47,6 +49,8 @@ const char *Engine::open(const char *path)
     f_ = 0;
     map_.clear();
     memset(points_, 0, sizeof points_);
+    memset(pixels_, 0, sizeof pixels_);
+    memset(&defSeg_, 0, sizeof defSeg_);
     memset(breaks_, 0, sizeof breaks_);
     if (strlen(path) >= sizeof path_)
         return "File name too long";
@@ -102,6 +106,20 @@ const char *Engine::open(const char *path)
             points_[PT_CHAIN].seg = s;
             points_[PT_CHAIN].off = o;
         }
+    }
+    if (points_[PT_BARRIER].known) {
+        /* our runtime: the only routines that use the video memory without
+           the BIOS; DEF SEG comes before PEEK and POKE */
+        static const char *const px[PIXELS] = {
+            "px_get", "px_put", "px_hline", "px_read", "px_write", "px_copy",
+            "B$DSEG", "B$BLOD"
+        };
+        for (int i = 0; i < PIXELS; ++i) {
+            Point &p = pixels_[i];
+            p.known = publicAt(px[i], p.seg, p.off);
+            p.orig = BP_OPCODE;
+        }
+        defSeg_.known = publicAt("b$seg", defSeg_.seg, defSeg_.off);
     }
     return 0;
 }
@@ -190,10 +208,48 @@ void Engine::armAll()
             arm(u->seg, u->s[i].off, u->s[i].orig);
 }
 
+/* Nothing would tell that the program uses its screen: QBX's runtime,
+   modules in C, or PEEK and POKE in the video memory */
+bool Engine::needsScreen() const
+{
+    if (target_.screens.always() || !points_[PT_BARRIER].known)
+        return true;
+    if (!defSeg_.known)
+        return false;
+    U16 s = Target::wordAt(abs(defSeg_.seg), defSeg_.off);
+    return s >= 0x9001 && s < 0xC000;
+}
+
+void Engine::armPixels()
+{
+    if (screens().on() && !screens().program())
+        for (int i = 0; i < PIXELS; ++i)
+            if (pixels_[i].known)
+                arm(pixels_[i].seg, pixels_[i].off, pixels_[i].orig);
+}
+
+/* The program is at a routine of pixels_: it gets its screen */
+bool Engine::pixels(U16 seg, U16 off)
+{
+    int i;
+    for (i = 0; i < PIXELS; ++i)
+        if (pixels_[i].orig != BP_OPCODE && pixels_[i].seg == seg &&
+            pixels_[i].off == off)
+            break;
+    if (i == PIXELS)
+        return false;
+    for (i = 0; i < PIXELS; ++i)
+        disarm(pixels_[i].seg, pixels_[i].off, pixels_[i].orig);
+    t_regs.ip = off;
+    target_.screens.toProgram();
+    return true;
+}
+
 /* The breakpoints, and the places of the runtime that matter */
 void Engine::armPoints()
 {
     int i;
+    armPixels();
     for (i = 0; i <= PT_STOP; ++i)
         if (points_[i].known && (i != PT_TRAP || catchErrors))
             arm(points_[i].seg, points_[i].off, points_[i].orig);
@@ -212,6 +268,8 @@ void Engine::disarmAll()
     if (retOn_)
         disarm(retSeg_, retOff_, retOrig_);
     retOn_ = false;
+    for (i = 0; i < PIXELS; ++i)
+        disarm(pixels_[i].seg, pixels_[i].off, pixels_[i].orig);
     for (i = 0; i < MAX_BREAKS; ++i)
         disarm(breaks_[i].seg, breaks_[i].off, breakOrig_[i]);
     for (i = 0; i <= PT_STOP; ++i)
@@ -350,6 +408,9 @@ void Engine::ended()
     memset(breakOrig_, BP_OPCODE, sizeof breakOrig_);
     for (int i = 0; i < PT_COUNT; ++i)
         points_[i].orig = BP_OPCODE;
+    for (int k = 0; k < PIXELS; ++k)
+        pixels_[k].orig = BP_OPCODE;
+    screens().toDebugger();
     for (StmtRun *u = map_.runs(); u; u = u->next)
         for (unsigned k = 0; k < u->count; ++k)
             u->s[k].orig = BP_OPCODE;
@@ -495,6 +556,9 @@ const char *Engine::callAt(U16 seg, U16 off, const U16 *args, int n,
         if (points_[i].known &&
             (i == PT_FATAL || (guard ? i >= PT_CHAIN : i == PT_TRAP)))
             arm(points_[i].seg, points_[i].off, points_[i].orig);
+    if (needsScreen())
+        screens().toProgram();
+    armPixels();
     if (guard) {
         const Point &b = points_[PT_BARRIER], &r = points_[PT_FRAME];
         frame = Target::wordAt(abs(r.seg), r.off);
@@ -524,6 +588,8 @@ const char *Engine::callAt(U16 seg, U16 off, const U16 *args, int n,
         if (ev != EV_INT3)
             continue;
         U16 s = rel(t_regs.cs), at = (U16)(t_regs.ip - 1);
+        if (pixels(s, at))
+            continue;
         bool home = t_regs.cs == save.cs && at == save.ip;
         if (home && (t_regs.sp >= sp || (left && t_regs.sp >= low)))
             break;
@@ -601,6 +667,8 @@ const char *Engine::callAt(U16 seg, U16 off, const U16 *args, int n,
         fpuStore(fpu->x[0]);
     disarm(rel(save.cs), save.ip, *o);
     disarmAll();
+    if (!inside_)
+        screens().toDebugger();
     t_regs = save;
     t_brk = (U16)(inside_ ? brk : 0);
     t_armed = (U16)(inside_ ? armed : 0);
@@ -625,6 +693,7 @@ Engine::Verdict Engine::ask(int number, U16 seg, U16 off, bool stmt,
     atStmt_ = stmt;
     inside_ = true;
     touched_ = false;
+    /* (what they show, if they call the program, stays on its screen) */
     bool yes = number ? judge->holds(number) : judge->changed();
     inside_ = false;
     if (!loaded())
@@ -659,6 +728,10 @@ void Engine::go(GoMode mode, long count)
     atStmt_ = false;
     memset(&stop_, 0, sizeof stop_);
     t_armed = 0;
+    /* a step may well not need the screen; a program that runs, or that
+       writes to it without the BIOS, gets it at once */
+    if (mode == GO_RUN || needsScreen())
+        screens().toProgram();
     armPoints();
     if (mode != GO_RUN || watching)
         armAll();
@@ -703,6 +776,8 @@ void Engine::go(GoMode mode, long count)
         /* INT 3 */
         seg = rel(t_regs.cs);
         off = (U16)(t_regs.ip - 1);
+        if (pixels(seg, off))
+            continue;
         o = origAt(seg, off);
         if (!o || *o == BP_OPCODE) {
             /* not ours; the program goes on after it */
@@ -835,6 +910,7 @@ void Engine::go(GoMode mode, long count)
 
     target_.leave();
     disarmAll();
+    screens().toDebugger();
     t_brk = t_armed = 0;
 }
 
@@ -859,6 +935,7 @@ void Engine::kill()
         ;
     int kind;
     target_.ended(&kind);
+    screens().toDebugger();
     t_brk = t_armed = t_detached = 0;
     stop_.reason = SR_NONE;
     atStmt_ = false;

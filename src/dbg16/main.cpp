@@ -35,6 +35,8 @@ static void usage()
            "  /BATCH     leave at the end of that file\n"
            "  /OUT:file  what the debugger says goes there (a file, or a\n"
            "             device such as PRN or COM1)\n"
+           "  /SWAP      the debugger has a screen of its own (VGA); /SWAP:ALL:\n"
+           "             for programs that write to the video memory\n"
            "  /NOLOGO    no banner\n"
            "  /?         show this help\n"
            "\n"
@@ -52,7 +54,8 @@ static FILE *openOwn(const char *name, bool write)
 int main()
 {
     static char tail[130], script[80], log[80], path[128];
-    bool logo = true, batch = false, showHelp = false;
+    bool logo = true, batch = false, showHelp = false, swap = false,
+         all = false;
     const char *bad = 0;
     getcmd(tail);
     char *p = tail;
@@ -75,7 +78,11 @@ int main()
             logo = false;
         else if (stricmp_a(name, "BATCH") == 0)
             batch = true;
-        else if (stricmp_a(name, "X") == 0 && value && *value &&
+        else if (stricmp_a(name, "SWAP") == 0 &&
+                 (!value || stricmp_a(value, "ALL") == 0)) {
+            swap = true;
+            all = value != 0;
+        } else if (stricmp_a(name, "X") == 0 && value && *value &&
                  strlen(value) < sizeof script)
             strcpy(script, value);
         else if (stricmp_a(name, "OUT") == 0 && value && *value &&
@@ -136,6 +143,8 @@ int main()
     }
     c->setArgs(p);
     e->begin();
+    if (swap && !e->screens().begin(all))
+        fprintf(out, "/SWAP needs a VGA card\n");
     bool more = !in || c->read(in, false);
     if (more && !(in && batch))
         c->read(stdin, isatty(0) != 0);

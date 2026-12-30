@@ -142,6 +142,7 @@ public:
     /* For something else that has numbers with the breakpoints */
     int newNumber() { return ++lastBreak_; }
     Judge *judge;
+    Screens &screens() { return target_.screens; }
     Breakpoint *findBreak(int number);
     const Breakpoint *breaks() const { return breaks_; }
     bool catchErrors;
@@ -182,6 +183,9 @@ private:
     void disarmAll();
     U8 *origAt(U16 seg, U16 off);
     void ended();
+    bool pixels(U16 seg, U16 off);
+    void armPixels();
+    bool needsScreen() const;
     const char *callAt(U16 seg, U16 off, const U16 *args, int n, U16 below,
                        bool guard, Fpu *fpu);
     void pushCall(U16 seg, U16 off, const U16 *args, int n, U16 cs, U16 ip);
@@ -197,6 +201,9 @@ private:
     SrcMap map_;
     char path_[128];
     Point points_[PT_COUNT];
+    enum { PIXELS = 8 };
+    Point pixels_[PIXELS];              /* they use the video memory */
+    Point defSeg_;                      /* data: DEF SEG's segment */
     Breakpoint breaks_[MAX_BREAKS];
     U8 breakOrig_[MAX_BREAKS];          /* those not at a statement */
     int lastBreak_;

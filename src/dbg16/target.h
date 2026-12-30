@@ -6,22 +6,25 @@
 #ifndef B16_TARGET_H
 #define B16_TARGET_H
 
+#include "screens.h"
 #include "srcmap.h"
 
 struct TRegs {
     unsigned short ax, bx, cx, dx, si, di, bp, sp, ds, es, ss, cs, ip, fl;
 };
 
-enum TEvent { EV_INT3 = 1, EV_INT1, EV_EXIT, EV_RETRY, EV_BREAK };
+enum TEvent { EV_INT3 = 1, EV_INT1, EV_EXIT, EV_RETRY, EV_BREAK,
+              EV_SCREEN /* (go() deals with it) */ };
 
 /* The start of trap.asm, in DOS memory */
 #pragma pack(push, 1)
 struct TLow {
-    unsigned short go, load, int1, int3, int1b, int23, int24, end;
+    unsigned short go, load, int1, int3, int1b, int23, int24, end, int10;
     TRegs regs;
     unsigned short running, brk, armed, detached;
     unsigned long old1b;
-    unsigned short psp, event, path, block;
+    unsigned short psp, event, path, block, lazy;
+    unsigned long old10;
 };
 #pragma pack(pop)
 extern volatile TLow *t_low;
@@ -65,6 +68,11 @@ public:
     static U8 *lowWord(U16 w);
     static U16 lowSeg();
     static U16 lowOff(const U8 *p);
+
+    /* An interrupt of the BIOS; its AX */
+    static U16 bios(int n, U16 ax, U16 bx, U16 cx, U16 dx);
+
+    Screens screens;
 
     static U8 byteAt(U16 seg, U16 off);
     static U16 wordAt(U16 seg, U16 off);

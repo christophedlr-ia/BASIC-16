@@ -1,0 +1,112 @@
+(dbg16) start
+at SWAPS.BAS:6
+6	COLOR 14, 1
+(dbg16) info screen
+The program's screen was shown 0 times
+(dbg16) next
+7	CLS
+(dbg16) next
+8	LOCATE 5, 10: PRINT "first";
+(dbg16) info screen
+The program's screen was shown 1 time
+(dbg16) # nothing is written: the screen stays
+(dbg16) break 13
+Breakpoint 1 at SWAPS.BAS:13
+(dbg16) next 8
+12	NEXT
+(dbg16) info screen
+The program's screen was shown 2 times
+(dbg16) continue
+Breakpoint 1, at SWAPS.BAS:13
+13	PRINT "second";
+(dbg16) next
+14	S$ = Shown$(5, 10)
+(dbg16) info screen
+The program's screen was shown 4 times
+(dbg16) next
+15	WIDTH 80, 43
+(dbg16) print s$
+S$ = "firstsecond 30"
+(dbg16) next
+16	LOCATE 43, 1: PRINT "bottom";
+(dbg16) next
+16	LOCATE 43, 1: PRINT "bottom";
+	              ^
+(dbg16) next
+17	S$ = Shown$(43, 1)
+(dbg16) next
+18	SCREEN 12
+(dbg16) print s$
+S$ = "bottom      30"
+(dbg16) info screen
+The program's screen was shown 9 times
+(dbg16) next
+19	Total = 1
+(dbg16) info screen
+The program's screen was shown 10 times
+(dbg16) next
+20	LINE (10, 10)-(100, 50), 4, BF
+(dbg16) info screen
+The program's screen was shown 10 times
+(dbg16) next
+21	Total = 2
+(dbg16) next
+22	Total = 3
+(dbg16) info screen
+The program's screen was shown 11 times
+(dbg16) next
+23	PSET (200, 200), 9
+(dbg16) next
+24	N = POINT(50, 30) * 100 + POINT(200, 200)
+(dbg16) print n
+N = 0
+(dbg16) info screen
+The program's screen was shown 12 times
+(dbg16) next
+25	LOCATE 3, 3: PRINT "text"
+(dbg16) next
+25	LOCATE 3, 3: PRINT "text"
+	             ^
+(dbg16) info screen
+The program's screen was shown 14 times
+(dbg16) next
+26	Total = 4
+(dbg16) next
+27	SCREEN 13
+(dbg16) next
+28	PALETTE 5, 63
+(dbg16) next
+29	PSET (5, 5), 5
+(dbg16) print n
+N = 409
+(dbg16) next
+30	Total = 5
+(dbg16) next
+31	N = POINT(5, 5)
+(dbg16) print n
+N = 409
+(dbg16) next
+32	SCREEN 0
+(dbg16) print shown$(1, 1)
+SHOWN$(1, 1) = STRING$(11, 0) + " 0"
+(dbg16) info screen
+The program's screen was shown 20 times
+(dbg16) print drawn
+DRAWN = 2
+(dbg16) info screen
+The program's screen was shown 21 times
+(dbg16) next
+33	WIDTH 80, 25
+(dbg16) print shown$(1, 1)
+SHOWN$(1, 1) = "            7"
+(dbg16) print shown$(2, 1)
+SHOWN$(2, 1) = "            7"
+(dbg16) screen
+(dbg16) info screen
+The program's screen was shown 25 times
+(dbg16) run
+Breakpoint 1, at SWAPS.BAS:13
+13	PRINT "second";
+(dbg16) kill
+(dbg16) info screen
+The program's screen was shown 27 times

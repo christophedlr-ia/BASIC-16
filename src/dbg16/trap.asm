@@ -17,6 +17,7 @@ EV_INT1  EQU 2
 EV_EXIT  EQU 3
 EV_RETRY EQU 4
 EV_BREAK EQU 5
+EV_SCREEN EQU 6
 
 TRAP_TEXT SEGMENT PARA PUBLIC 'CODE'
 ASSUME CS:TRAP_TEXT, DS:TRAP_TEXT, ES:NOTHING, SS:NOTHING
@@ -24,6 +25,7 @@ ORG 0
 start:
 ; ---- TLow
     DW t_go, t_load, t_int1, t_int3, t_int1b, t_int23, t_int24, t_end
+    DW t_int10
 r_ax DW 0
 r_bx DW 0
 r_cx DW 0
@@ -47,6 +49,8 @@ t_psp      DW 0         ; the debugger's own
 event      DW 0         ; what t_go returns, or DOS's error for t_load
 ld_path    DW 0         ; offsets of the name and of the block of 4B01h
 ld_block   DW 0
+t_lazy     DW 0         ; the program's screen is not the visible one
+t_old10    DW 0, 0
 ; ----
 own_sp  DW 0
 own_ss  DW 0
@@ -183,6 +187,29 @@ ib_old:
     pop  ax
     pop  ds
     jmp  DWORD PTR cs:t_old1b
+
+; INT 10h: the program is about to use its screen. The debugger brings it
+; back, then goes on at t_old10. The functions that only tell what the BIOS
+; knows need no screen.
+t_int10:
+    cmp  cs:t_lazy, 0
+    je   v_old
+    cmp  cs:t_running, 0
+    je   v_old
+    cmp  ah, 03h
+    je   v_old
+    cmp  ah, 0Fh
+    je   v_old
+    cmp  ah, 1Ah
+    je   v_old
+    push ds
+    push ax
+    mov  ax, cs
+    mov  ds, ax
+    mov  event, EV_SCREEN
+    jmp  st_save
+v_old:
+    jmp  DWORD PTR cs:t_old10
 
 ; while the debugger itself runs: Ctrl+C is ignored, a device error is
 ; reported by the DOS call

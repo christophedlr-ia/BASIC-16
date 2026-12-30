@@ -55,8 +55,9 @@ BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 # The debugger: DOS only, except its map of the statements (unit tests)
 DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
-             src/dbg16/target.cpp src/dbg16/srcmap.cpp src/dbg16/number.cpp \
-             src/dbg16/vars.cpp src/dbg16/eval.cpp src/dbg16/watch.cpp \
+             src/dbg16/target.cpp src/dbg16/screens.cpp src/dbg16/srcmap.cpp \
+             src/dbg16/number.cpp src/dbg16/vars.cpp src/dbg16/eval.cpp \
+             src/dbg16/watch.cpp \
              src/bc16/types.cpp
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
@@ -77,7 +78,7 @@ DOS32_COMMON := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
 .PHONY: all dos dos16 host rt test dostest samples omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck \
-        dbgcheck sescheck dbgrun check clean
+        dbgcheck sescheck dbgrun swaprun check clean
 
 all: dos dos16 host rt
 
@@ -196,6 +197,10 @@ rtcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/LINK16.EXE $(RTDIR)/B16RT.L
 dbgrun: host dos rt
 	B16_LINK16=1 B16_DBG16=1 tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
+# The same, the debugger having a screen of its own
+swaprun: host dos rt
+	B16_SWAP=/SWAP B16_LINK16=1 B16_DBG16=1 tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
+
 # (with the 16-bit tools; the other suites use the 32-bit ones)
 linkcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOS16DIR)/BC16.EXE $(DOS16DIR)/LINK16.EXE
 	B16_LINK16=1 tests/cg/cgcheck.sh $(HOSTDIR) $(DOS16DIR)
@@ -216,7 +221,7 @@ dbgcheck: host dos rt
 sescheck: host dos rt
 	tests/dbg16/ses.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
-check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck dbgcheck sescheck dbgrun
+check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck dbgcheck sescheck dbgrun swaprun
 
 clean:
 	rm -rf build
