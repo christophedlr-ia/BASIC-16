@@ -31,8 +31,9 @@ if [ $# -gt 0 ]; then
     cases=$*
 else
     cases=$(cd "$here/cases" && ls *.cmd 2>/dev/null | sed 's/\.cmd$//')
-    # (not those of a tool that this build does not have: DBG16)
+    # (not those of a tool that this build does not have: DBG16, IDE16)
     [ -f "$build/DBG16.EXE" ] || cases=$(echo "$cases" | grep -v '^dbg')
+    [ -f "$build/IDE16.EXE" ] || cases=$(echo "$cases" | grep -v '^ide')
 fi
 
 n=0

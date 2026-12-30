@@ -1,0 +1,981 @@
+== the keys
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                                               ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== by the first letter
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                                               ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== the last one
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  Debug     Start                   Shift+F5                  ↑ │                              │
+│                            │││  Debug     Continue                F5                        ░ │                              │
+│                            │││  Debug     Step                                              ░ │                              │
+│                            │││  Debug     Procedure Step          F10                       ░ │                              │
+│                            │││  Debug     Run to Cursor           F7                        ░ │                              │
+│                            │││  Debug     Toggle Breakpoint       F9                        ░ │                              │
+│                            │││  Debug     Clear All Breakpoints                             ░ │                              │
+│                            │││  Debug     Add Watch...                                      ░ │                              │
+│                            │││  Debug     Evaluate                Shift+F9                  ░ │                              │
+│                            │││  Options   Display...                                        ░ │                              │
+│                            │││  Options   Keyboard...                                       ░ │                              │
+│                            │││  Options   Colors...                                         ░ │                              │
+│                            │││  Options   Compiler and Linker...                            ░ │                              │
+│                            │││  Window    Next                    F6                        ░ │                              │
+│                            │││  Window    Previous                Shift+F6                  ░ │                              │
+│                            │││  Window    Next Tab                Ctrl+Tab                  ░ │                              │
+│                            │││  Window    Move                    Ctrl+F7                   ░ │                              │
+│                            │││  Window    Size                    Ctrl+F8                   ░ │                              │
+│                            │││  Window    Zoom                    Ctrl+F10                  ░ │                              │
+│                            │││  Window    Close                   Ctrl+F4                   ░ │                              │
+│                            │││  Window    List...                                           ░ │                              │
+│                            │││  Help      Topic                   F1                        ░ │                              │
+│                            │││  Help      Keys                                              █ │                              │
+└────────────────────────────┘└│  Help      About...                                          ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== Edit
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                                               ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== a new key is asked
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                                               ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit    ┌─ New Key ────────────────────────────[■]─┐        ░ │                              │
+│                            │││  Edit    │                                          │        ░ │                              │
+│                            │││  Edit    │  Press the new key, or Esc               │        ░ │                              │
+│                            │││  Edit    │                                          │        ░ │                              │
+│                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Esc Cancel
+== it has it
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== refused
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cu┌─ Keyboard ───────────────────[■]─┐            ░ │                              │
+│                            │││  Edit      Co│                                  │            ░ │                              │
+│                            │││  Edit      Pa│  This key belongs to "Continue"  │            ░ │                              │
+│                            │││  Edit      Cl│                                  │            ░ │                              │
+│                            │││  Edit      Ne│              ► OK ◄              │            ░ │                              │
+│                            │││  Edit      Ne│                                  │            ░ │                              │
+│                            │││  View      SU└──────────────────────────────────┘            ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel
+== a menu
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut   ┌─ Keyboard ──────────[■]─┐                 ░ │                              │
+│                            │││  Edit      Copy  │                         │                 ░ │                              │
+│                            │││  Edit      Paste │  This key opens a menu  │                 ░ │                              │
+│                            │││  Edit      Clear │                         │                 ░ │                              │
+│                            │││  Edit      New SU│         ► OK ◄          │                 ░ │                              │
+│                            │││  Edit      New FU│                         │                 ░ │                              │
+│                            │││  View      SUBs a└─────────────────────────┘                 ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel
+== a letter
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit    ┌─ Keyboard ───────────────────────────[■]─┐        ░ │                              │
+│                            │││  Edit    │                                          │        ░ │                              │
+│                            │││  Edit    │  This key is needed to type and to move  │        ░ │                              │
+│                            │││  Edit    │                                          │        ░ │                              │
+│                            │││  Edit    │                  ► OK ◄                  │        ░ │                              │
+│                            │││  Edit    │                                          │        ░ │                              │
+│                            │││  View    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel
+== nothing was pressed
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== Save has none
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                                              ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== Save has its own again
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== after Debug
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  View      Structure                                         ↑ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+│                            │││  Search    Repeat Last Find        F3                        ░ │                              │
+│                            │││  Search    Change...                                         ░ │                              │
+│                            │││  Search    Go to Line...                                     ░ │                              │
+│                            │││  Project   New Project...                                    ░ │                              │
+│                            │││  Project   Add File...                                       ░ │                              │
+│                            │││  Project   Remove File                                       ░ │                              │
+│                            │││  Project   Close Project                                     ░ │                              │
+│                            │││  Build     Compile File                                      █ │                              │
+│                            │││  Build     Make EXE File                                     ░ │                              │
+│                            │││  Build     Rebuild All                                       ░ │                              │
+│                            │││  Debug     Start                   Shift+F5                  ░ │                              │
+│                            │││  Debug     Continue                                          ░ │                              │
+│                            │││  Debug     Step                                              ░ │                              │
+│                            │││  Debug     Procedure Step          F10                       ░ │                              │
+│                            │││  Debug     Run to Cursor           F7                        ░ │                              │
+│                            │││  Debug     Toggle Breakpoint       F9                        ░ │                              │
+│                            │││  Debug     Clear All Breakpoints                             ░ │                              │
+│                            │││  Debug     Add Watch...                                      ░ │                              │
+└────────────────────────────┘└│  Debug     Evaluate                Shift+F9                  ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== the focus on a button
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove   ► Default ◄   All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+17*128
+17*1 1F*1 17*10 1F*17 17*2 1F*1 17*15 1F*80 17*1
+17*1 1F*28 17*2 1F*96 17*1
+17*1 1F*28 17*2 1F*96 17*1
+17*1 1F*28 17*2 1F*96 17*1
+17*1 1F*28 17*2 1F*96 17*1
+17*1 1F*28 17*2 1F*96 17*1
+17*1 1F*28 17*2 1F*96 17*1
+17*1 1F*28 17*2 70*66 1F*30 17*1
+17*1 1F*28 17*2 70*66 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*63 1F*1 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*1 1F*28 17*2 70*2 1F*62 70*2 08*2 1F*28 17*1
+17*31 70*2 1F*62 70*2 08*2 17*29
+17*2 70*9 17*20 70*66 08*2 17*29
+17*1 1F*1 17*10 1F*19 70*2 1F*3 1E*1 1F*9 70*2 1F*2 1E*1 1F*7 70*1 3F*11 70*1 1F*2 1E*1 1F*12 70*1 1F*9 70*1 08*2 1F*28 17*1
+17*1 1F*30 70*66 08*2 1F*28 17*1
+17*1 1F*30 70*66 08*2 1F*28 17*1
+17*1 1F*32 08*66 1F*28 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== check: 0 wrong
+== the menu
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌┌─────────────────────────┐─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+││  New             Ctrl+N │ ││ No file is open                                                                                │
+││  Open...         Ctrl+O │ ││                                                                                                │
+││  Close                  │ ││                                                                                                │
+│├─────────────────────────┤ ││                                                                                                │
+││  Save         Shift+F12 │ ││                                                                                                │
+││  Save As...         F12 │ ││                                                                                                │
+││  Save All               │ ││                                                                                                │
+│├─────────────────────────┤ ││                                                                                                │
+││  Exit            Alt+F4 │ ││                                                                                                │
+│└─────────────────────────┘ ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+└────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Starts a new file
+== a double click changes the key too
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     F8                        ░ │                              │
+│                            │││  Edit    ┌─ New Key ────────────────────────────[■]─┐        ░ │                              │
+│                            │││  Edit    │                                          │        ░ │                              │
+│                            │││  Edit    │  Press the new key, or Esc               │        ░ │                              │
+│                            │││  Edit    │                                          │        ░ │                              │
+│                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Esc Cancel
+== the new key works
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+└────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== all of them
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                     Ctrl+N                    ↑ │                              │
+│                            │││  File      Open...                 Ctrl+O                    █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit     ┌─ Keyboard ────────────────────────[■]─┐          ░ │                              │
+│                            │││  Edit     │                                       │          ░ │                              │
+│                            │││  Edit     │  Give all commands their first keys?  │          ░ │                              │
+│                            │││  Edit     │                                       │          ░ │                              │
+│                            │││  Edit     │            ► Yes ◄    No              │          ░ │                              │
+│                            │││  Edit     │                                       │          ░ │                              │
+│                            │││  View     └───────────────────────────────────────┘          ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel
+== the first ones
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────┐
+│ No project                 ││ No file is open                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││                                                                                                │
+│                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
+│                            │││                                                                │                              │
+│                            │││  File      New                                               ↑ │                              │
+│                            │││  File      Open...                                           █ │                              │
+│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Save                    Shift+F12                 ░ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Exit                    Alt+F4                    ░ │                              │
+│                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
+│                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
+│                            │││  Edit      Cut                     Shift+Del                 ░ │                              │
+│                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
+│                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
+│                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      New SUB...                                        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
+│                            │││  View      Output Screen           F4                        ░ │                              │
+│                            │││  View      Project                                           ░ │                              │
+│                            │││  View      Structure                                         ░ │                              │
+│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Default Layout                                    ░ │                              │
+│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
+└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
+│ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
+│                              │                                                                │                              │
+│                              └────────────────────────────────────────────────────────────────┘                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close

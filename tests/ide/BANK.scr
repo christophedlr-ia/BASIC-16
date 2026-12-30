@@ -1,0 +1,52 @@
+== check: 0 wrong
+== check: 0 wrong
+== after a move
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                     ┌─ Keys ───────────────────────────────────────────────[■]─┐   │
+│                        ││                                     │ File                                                     ↑   │
+│                        ││                                     │   Shift+F12         Save                                 █   │
+│                        ││                                     │   F12               Save As...                           ░   │
+│                        ││                                     │   Alt+F4            Exit                                 ░   │
+│                        ││                                     │                                                          ░   │
+│                        ││                                     │ Edit                                                     ░   │
+│                        ││                                     │   Alt+Backspace     Undo                                 ░   │
+│                        ││                                     │   Ctrl+Backspace    Redo                                 ░   │
+│                        ││                                     │   Shift+Del         Cut                                  ░   │
+│                        ││                                     │   Ctrl+Ins          Copy                                 ░   │
+│                        ││                                     │   Shift+Ins         Paste                                ░   │
+│                        ││                                     │   Del               Clear                                ░   │
+│                        ││                                     │                                                          ░   │
+└────────────────────────┘└─────────────────────────────────────│ View                                                     ░───┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ─────│   F2                SUBs and Classes...                  ░■]─┐
+│ No watches                                                    │   F4                Output Screen                        ░   │
+│                                                               │                                                          ░   │
+│                                                               │ Search                                                   ░   │
+│                                                               │   Ctrl+\            Selected Text                        ░   │
+│                                                               │   F3                Repeat Last Find                     ░   │
+│                                                               │                                                          ░   │
+│                                                               │ Debug                                                    ░   │
+│                                                               │   Shift+F5          Start                                ░   │
+│                                                               │   F5                Continue                             ░   │
+│                                                               │   F8                Step                                 ░   │
+└───────────────────────────────────────────────────────────────│   F10               Procedure Step                       ░───┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== check: 0 wrong

@@ -1,0 +1,86 @@
+#!/bin/sh
+# The IDE driven by recorded keys and clicks: NAME.key (src/ide/script.cpp)
+# must give the screens of NAME.scr, on the host and under DOS (DOSBox),
+# where they are really shown and read again from the video memory ("check").
+#
+#   tests/ide/idecheck.sh [-r] [HOSTDIR [DOSDIR]]
+#
+# NAME.opt: switches of IDE16; NAME.ini: the options to begin with, NAME.ino:
+# those written at the end. -r writes NAME.scr and NAME.ino from the host (to
+# be checked by hand). B16_ONLY="NAME ..." runs only these.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+record=0
+[ "${1:-}" = -r ] && { record=1; shift; }
+host=$(cd "${1:-$root/build/host}" && pwd)
+dos=$(cd "${2:-$root/build/dos}" && pwd)
+work=$(mktemp -d "${TMPDIR:-/tmp}/b16ide.XXXXXX")
+[ "${B16_KEEP:-0}" = 1 ] && echo "work directory: $work" || \
+    trap 'rm -rf "$work"' EXIT
+mkdir "$work/HOST" "$work/DOS"
+names=
+printf '@ECHO OFF\r\n' > "$work/DOS/RUN.BAT"
+for f in "$here"/*.key; do
+    n=$(basename "$f" .key)
+    if [ -n "${B16_ONLY:-}" ]; then
+        case " $B16_ONLY " in *" $n "*) ;; *) continue ;; esac
+    fi
+    names="$names $n"
+    opt=
+    [ ! -f "$here/$n.opt" ] || opt=$(cat "$here/$n.opt")
+    if [ -f "$here/$n.ini" ]; then
+        cp "$here/$n.ini" "$work/HOST/$n.INI"
+        sed 's/$/\r/' "$here/$n.ini" > "$work/DOS/$n.INI"
+        opt="$opt -INI:$n.INI"
+    fi
+    (cd "$work/HOST" && timeout 20 "$host/ide16" $opt "-KEYS:$f" \
+        "-OUT:$n.SCR" > "$n.LOG" 2>&1) || echo "exit $?" >> "$work/HOST/$n.LOG"
+    if [ $record = 1 ]; then
+        cp "$work/HOST/$n.SCR" "$here/$n.scr"
+        [ ! -f "$here/$n.ini" ] || cp "$work/HOST/$n.INI" "$here/$n.ino"
+    fi
+    sed 's/$/\r/' "$f" > "$work/DOS/$n.KEY"
+    printf 'E:\\IDE16 %s /KEYS:%s.KEY /OUT:%s.SCR > %s.LOG\r\n' \
+        "$(echo "$opt" | sed 's/-\([A-Z]\)/\/\1/g')" "$n" "$n" "$n" \
+        >> "$work/DOS/RUN.BAT"
+done
+printf 'EXIT\r\n' >> "$work/DOS/RUN.BAT"
+
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 100 \
+    dosbox -conf "$root/tests/dos/dosbox.conf" -c "mount c \"$work/DOS\"" \
+    -c "mount e \"$dos\"" -c "c:" -c "RUN.BAT" > "$work/dosbox.log" 2>&1 ||
+    echo "DOSBox failed or timed out"
+
+pass=0 fail=0
+for n in $names; do
+    ok=1
+    for d in HOST DOS; do
+        for x in SCR INI LOG; do
+            w=$work/$d/$n.$x
+            case $x in
+            SCR) want=$here/$n.scr ;;
+            INI) want=$here/$n.ino ;;
+            LOG) want=/dev/null ;;
+            esac
+            [ -e "$want" ] || [ $x != INI ] || continue
+            tr -d '\r' < "$w" > "$w.txt" 2>/dev/null || : > "$w.txt"
+            diff "$want" "$w.txt" > "$work/diff" ||
+                { echo "FAIL $n: another $n.$x ($d)"; head -20 "$work/diff"; ok=0; }
+        done
+    done
+    if [ $ok = 1 ]; then pass=$((pass + 1)); else fail=1; fi
+done
+# in a terminal of Linux
+if [ -z "${B16_ONLY:-}" ] && command -v python3 > /dev/null; then
+    timeout 30 python3 "$here/term.py" "$host/ide16" > "$work/term" 2>&1 ||
+        echo "(failed or timed out)" >> "$work/term"
+    [ $record = 0 ] || cp "$work/term" "$here/term.scr"
+    if diff "$here/term.scr" "$work/term" > "$work/diff"; then
+        pass=$((pass + 1))
+    else
+        echo "FAIL term.py: other screens"; head -20 "$work/diff"; fail=1
+    fi
+fi
+echo "IDE: $pass passed"
+exit $fail

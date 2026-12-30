@@ -1,0 +1,380 @@
+== the modes
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ────────────[■]─┐┌─ Editor ─────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project               ││ No file is open                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││     ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                          ││     │ File                                                     ↑                                 │
+│                          ││     │   Shift+F12         Save                                 █                                 │
+│                          ││     │   F12               Save As...                           ░                                 │
+│                          ││     │   Alt+F4            Exit                                 ░                                 │
+└──────────────────────────┘│     │                                                          ░                                 │
+┌─ Structure ──────────[■]─┐│     │ Edit                                                     ░                                 │
+│ Nothing to show          ││     │   Alt+Backspace     Undo                                 ░                                 │
+│                          ││     │   Ctrl+Backspace    Redo                                 ░                                 │
+│                          ││     │   Shift+Del         Cut                                  ░                                 │
+│                          ││     │   C┌─ Display ──────────────────────────────────[■]─┐    ░                                 │
+│                          ││     │   S│                                                │    ░                                 │
+│                          ││     │   D│   (•) Graphics, 1024 x 768: 128 x 48 characters│    ░                                 │
+│                          ││     │    │   ( ) Text, 80 x 50 characters                 │    ░                                 │
+│                          ││     │ Vie│   ( ) Text, 80 x 25 characters                 │    ░                                 │
+│                          ││     │   F│                                                │    ░                                 │
+│                          ││     │   F│              OK          Cancel                │    ░                                 │
+│                          ││     │    │                                                │    ░                                 │
+│                          ││     │ Sea└────────────────────────────────────────────────┘    ░                                 │
+│                          ││     │   Ctrl+\            Selected Text                        ░                                 │
+│                          ││     │   F3                Repeat Last Find                     ░                                 │
+│                          ││     │                                                          ░                                 │
+│                          ││     │ Debug                                                    ░                                 │
+│                          ││     │   Shift+F5          Start                                ░                                 │
+│                          ││     │   F5                Continue                             ░                                 │
+└──────────────────────────┘└─────│   F8                Step                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   F10               Procedure Step                       ░─────────────────────────────[■]─┐
+│ No watches                      │   F7                Run to Cursor                        ░                                 │
+│                                 │   F9                Toggle Breakpoint                    ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+17*128
+17*1 1F*1 17*10 1F*15 17*2 1F*1 17*15 1F*82 17*1
+17*1 1F*26 17*2 1F*98 17*1
+17*1 1F*26 17*2 1F*98 17*1
+17*1 1F*26 17*2 1F*98 17*1
+17*1 1F*26 17*2 1F*98 17*1
+17*1 1F*26 17*2 1F*98 17*1
+17*1 1F*26 17*2 1F*98 17*1
+17*1 1F*26 17*2 1F*5 78*60 1F*33 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*29 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*29 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*1 17*15 1F*10 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*54 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*8 3F*3 70*1 74*1 70*41 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*12 74*1 70*41 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*18 74*1 70*35 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*54 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*17 1F*6 70*6 1F*10 70*15 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*54 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*54 08*2 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*6 08*50 70*3 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*26 17*2 1F*5 78*1 70*59 08*2 1F*31 17*1
+17*34 78*1 70*59 08*2 17*32
+17*2 70*9 17*23 78*1 70*59 08*2 17*32
+17*1 1F*1 17*10 1F*22 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*33 78*1 70*59 08*2 1F*31 17*1
+17*1 1F*33 78*60 08*2 1F*31 17*1
+17*1 1F*35 08*60 1F*31 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== 80 x 50 is chosen
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ────────────[■]─┐┌─ Editor ─────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project               ││ No file is open                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││     ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                          ││     │ File                                                     ↑                                 │
+│                          ││     │   Shift+F12         Save                                 █                                 │
+│                          ││     │   F12               Save As...                           ░                                 │
+│                          ││     │   Alt+F4            Exit                                 ░                                 │
+└──────────────────────────┘│     │                                                          ░                                 │
+┌─ Structure ──────────[■]─┐│     │ Edit                                                     ░                                 │
+│ Nothing to show          ││     │   Alt+Backspace     Undo                                 ░                                 │
+│                          ││     │   Ctrl+Backspace    Redo                                 ░                                 │
+│                          ││     │   Shift+Del         Cut                                  ░                                 │
+│                          ││     │   C┌─ Display ──────────────────────────────────[■]─┐    ░                                 │
+│                          ││     │   S│                                                │    ░                                 │
+│                          ││     │   D│   ( ) Graphics, 1024 x 768: 128 x 48 characters│    ░                                 │
+│                          ││     │    │   (•) Text, 80 x 50 characters                 │    ░                                 │
+│                          ││     │ Vie│   ( ) Text, 80 x 25 characters                 │    ░                                 │
+│                          ││     │   F│                                                │    ░                                 │
+│                          ││     │   F│              OK          Cancel                │    ░                                 │
+│                          ││     │    │                                                │    ░                                 │
+│                          ││     │ Sea└────────────────────────────────────────────────┘    ░                                 │
+│                          ││     │   Ctrl+\            Selected Text                        ░                                 │
+│                          ││     │   F3                Repeat Last Find                     ░                                 │
+│                          ││     │                                                          ░                                 │
+│                          ││     │ Debug                                                    ░                                 │
+│                          ││     │   Shift+F5          Start                                ░                                 │
+│                          ││     │   F5                Continue                             ░                                 │
+└──────────────────────────┘└─────│   F8                Step                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   F10               Procedure Step                       ░─────────────────────────────[■]─┐
+│ No watches                      │   F7                Run to Cursor                        ░                                 │
+│                                 │   F9                Toggle Breakpoint                    ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel
+== 80 x 50
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────┐
+│ No project             ││ No file is open                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                   ┌─ Keys ───────────────────────────────────────────────[■]─┐
+│                   │ File                                                     ↑
+│                   │   Shift+F12         Save                                 █
+│                   │   F12               Save As...                           ░
+│                   │   Alt+F4            Exit                                 ░
+└───────────────────│                                                          ░
+┌─ Structure ───────│ Edit                                                     ░
+│ Nothing to show   │   Alt+Backspace     Undo                                 ░
+│                   │   Ctrl+Backspace    Redo                                 ░
+│                   │   Shift+Del         Cut                                  ░
+│                   │   Ctrl+Ins          Copy                                 ░
+│                   │   Shift+Ins         Paste                                ░
+│                   │   Del               Clear                                ░
+│                   │                                                          ░
+│                   │ View                                                     ░
+│                   │   F2                SUBs and Classes...                  ░
+│                   │   F4                Output Screen                        ░
+│                   │                                                          ░
+│                   │ Search                                                   ░
+│                   │   Ctrl+\            Selected Text                        ░
+│                   │   F3                Repeat Last Find                     ░
+│                   │                                                          ░
+│                   │ Debug                                                    ░
+│                   │   Shift+F5          Start                                ░
+│                   │   F5                Continue                             ░
+│                   │   F8                Step                                 ░
+│                   │   F10               Procedure Step                       ░
+└───────────────────│   F7                Run to Cursor                        ░
+┌─ Watches │ Locals │   F9                Toggle Breakpoint                    ↓
+│ No watches        └──────────────────────────────────────────────────────────┘
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== check: 0 wrong
+== 80 x 25
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────[■]┌─ Keys ───────────────────────────────────────────────[■]─┐
+│ No project        │ File                                                     ↑
+│                   │   Shift+F12         Save                                 █
+│                   │   F12               Save As...                           ░
+│                   │   Alt+F4            Exit                                 ░
+│                   │                                                          ░
+│                   │ Edit                                                     ░
+└───────────────────│   Alt+Backspace     Undo                                 ░
+┌─ Structure ────[■]│   Ctrl+Backspace    Redo                                 ░
+│ Nothing to show   │   Shift+Del         Cut                                  ░
+│                   │   Ctrl+Ins          Copy                                 ░
+│                   │   Shift+Ins         Paste                                ░
+│                   │   Del               Clear                                ░
+│                   │                                                          ░
+│                   │ View                                                     ░
+└───────────────────│   F2                SUBs and Classes...                  ░
+┌─ Watches │ Locals │   F4                Output Screen                        ░
+│ No watches        │                                                          ░
+│                   │ Search                                                   ░
+│                   │   Ctrl+\            Selected Text                        ░
+│                   │   F3                Repeat Last Find                     ░
+│                   │                                                          ↓
+└───────────────────└──────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== check: 0 wrong
+== the graphics mode is chosen
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────[■]┌─ Keys ───────────────────────────────────────────────[■]─┐
+│ No project        │ File                                                     ↑
+│                   │   Shift+F12         Save                                 █
+│                   │   F12               Save As...                           ░
+│                   │   Alt+F4            Exit                                 ░
+│                   │                                                          ░
+│                   │ Edit                                                     ░
+└──────────────┌─ Display ──────────────────────────────────[■]─┐              ░
+┌─ Structure ──│                                                │              ░
+│ Nothing to sh│   (•) Graphics, 1024 x 768: 128 x 48 characters│              ░
+│              │   ( ) Text, 80 x 50 characters                 │              ░
+│              │   ( ) Text, 80 x 25 characters                 │              ░
+│              │                                                │              ░
+│              │              OK          Cancel                │              ░
+│              │                                                │              ░
+└──────────────└────────────────────────────────────────────────┘              ░
+┌─ Watches │ Locals │   F4                Output Screen                        ░
+│ No watches        │                                                          ░
+│                   │ Search                                                   ░
+│                   │   Ctrl+\            Selected Text                        ░
+│                   │   F3                Repeat Last Find                     ░
+│                   │                                                          ↓
+└───────────────────└──────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel
+== nothing has changed
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────[■]┌─ Keys ───────────────────────────────────────────────[■]─┐
+│ No project        │ File                                                     ↑
+│                   │   Shift+F12         Save                                 █
+│                   │   F12               Save As...                           ░
+│                   │   Alt+F4            Exit                                 ░
+│                   │                                                          ░
+│                   │ Edit                                                     ░
+└───────────────────│   Alt+Backspace     Undo                                 ░
+┌─ Structure ────[■]│   Ctrl+Backspace    Redo                                 ░
+│ Nothing to show   │   Shift+Del         Cut                                  ░
+│                   │   Ctrl+Ins          Copy                                 ░
+│                   │   Shift+Ins         Paste                                ░
+│                   │   Del               Clear                                ░
+│                   │                                                          ░
+│                   │ View                                                     ░
+└───────────────────│   F2                SUBs and Classes...                  ░
+┌─ Watches │ Locals │   F4                Output Screen                        ░
+│ No watches        │                                                          ░
+│                   │ Search                                                   ░
+│                   │   Ctrl+\            Selected Text                        ░
+│                   │   F3                Repeat Last Find                     ░
+│                   │                                                          ↓
+└───────────────────└──────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== 128 x 48, with the same places
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ─────────┌─ Keys ───────────────────────────────────────────────[■]─┐───────────────────────────────────────────────┐
+│ No project        │ File                                                     ↑                                               │
+│                   │   Shift+F12         Save                                 █                                               │
+│                   │   F12               Save As...                           ░                                               │
+│                   │   Alt+F4            Exit                                 ░                                               │
+│                   │                                                          ░                                               │
+│                   │ Edit                                                     ░                                               │
+│                   │   Alt+Backspace     Undo                                 ░                                               │
+│                   │   Ctrl+Backspace    Redo                                 ░                                               │
+│                   │   Shift+Del         Cut                                  ░                                               │
+│                   │   Ctrl+Ins          Copy                                 ░                                               │
+│                   │   Shift+Ins         Paste                                ░                                               │
+│                   │   Del               Clear                                ░                                               │
+└───────────────────│                                                          ░                                               │
+┌─ Structure ───────│ View                                                     ░                                               │
+│ Nothing to show   │   F2                SUBs and Classes...                  ░                                               │
+│                   │   F4                Output Screen                        ░                                               │
+│                   │                                                          ░                                               │
+│                   │ Search                                                   ░                                               │
+│                   │   Ctrl+\            Selected Text                        ░                                               │
+│                   │   F3                Repeat Last Find                     ░                                               │
+│                   │                                                          ↓                                               │
+│                   └──────────────────────────────────────────────────────────┘                                               │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+│                          ││                                                                                                  │
+└──────────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== check: 0 wrong
+== 80 x 50, with the same places
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ─────────┌─ Keys ───────────────────────────────────────────────[■]─┐
+│ No project        │ File                                                     ↑
+│                   │   Shift+F12         Save                                 █
+│                   │   F12               Save As...                           ░
+│                   │   Alt+F4            Exit                                 ░
+│                   │                                                          ░
+│                   │ Edit                                                     ░
+│                   │   Alt+Backspace     Undo                                 ░
+│                   │   Ctrl+Backspace    Redo                                 ░
+│                   │   Shift+Del         Cut                                  ░
+│                   │   Ctrl+Ins          Copy                                 ░
+│                   │   Shift+Ins         Paste                                ░
+│                   │   Del               Clear                                ░
+│                   │                                                          ░
+│                   │ View                                                     ░
+│                   │   F2                SUBs and Classes...                  ░
+│                   │   F4                Output Screen                        ░
+│                   │                                                          ░
+│                   │ Search                                                   ░
+│                   │   Ctrl+\            Selected Text                        ░
+│                   │   F3                Repeat Last Find                     ░
+│                   │                                                          ↓
+│                   └──────────────────────────────────────────────────────────┘
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ No watches                                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== check: 0 wrong

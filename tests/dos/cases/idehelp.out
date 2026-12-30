@@ -1,0 +1,15 @@
+BASIC-16 Development Environment Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+Usage: IDE16 [switches]
+
+Switches:
+  /VESA       1024 x 768 graphics: 128 x 48 characters
+  /VGA50      VGA text, 80 x 50 characters
+  /VGA25      VGA text, 80 x 25 characters
+  /BANK       /VESA without the linear memory of the card
+  /INI:file   the file of the options (default: IDE16.INI, in
+              the directory of the program)
+  /KEYS:file  play these keys and clicks, then leave
+  /OUT:file   where /KEYS writes the screens
+  /?          show this help

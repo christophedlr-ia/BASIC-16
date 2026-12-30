@@ -1,0 +1,933 @@
+== the list of the keys
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │ File                                                     ↑                                 │
+│                        ││       │   Shift+F12         Save                                 █                                 │
+│                        ││       │   F12               Save As...                           ░                                 │
+│                        ││       │   Alt+F4            Exit                                 ░                                 │
+└────────────────────────┘│       │                                                          ░                                 │
+┌─ Structure ────────[■]─┐│       │ Edit                                                     ░                                 │
+│ Nothing to show        ││       │   Alt+Backspace     Undo                                 ░                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ░                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Del               Clear                                ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    ░                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+└────────────────────────┘└───────│   F8                Step                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   F10               Procedure Step                       ░─────────────────────────────[■]─┐
+│ No watches                      │   F7                Run to Cursor                        ░                                 │
+│                                 │   F9                Toggle Breakpoint                    ↓                                 │
+│                                 └──────────────────────────────────────────────────────────■                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+17*128
+17*1 1F*1 17*10 1F*13 17*2 1F*1 17*15 1F*84 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*7 70*60 1F*33 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*27 1F*7 70*60 08*2 1F*31 17*1
+17*27 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*1 17*15 1F*8 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*1 1F*24 17*2 1F*7 70*60 08*2 1F*31 17*1
+17*34 70*60 08*2 17*32
+17*2 70*9 17*23 70*60 08*2 17*32
+17*1 1F*1 17*10 1F*22 70*60 08*2 1F*31 17*1
+17*1 1F*33 70*60 08*2 1F*31 17*1
+17*1 1F*33 70*60 08*2 1F*31 17*1
+17*1 1F*35 08*60 1F*31 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== lower
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │ View                                                     ↑                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+└────────────────────────┘│       │ Search                                                   ░                                 │
+┌─ Structure ────────[■]─┐│       │   Ctrl+\            Selected Text                        ░                                 │
+│ Nothing to show        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    ░                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+│                        ││       │   F6                Next                                 ░                                 │
+│                        ││       │   Shift+F6          Previous                             ░                                 │
+│                        ││       │   Ctrl+Tab          Next Tab                             ░                                 │
+│                        ││       │   Ctrl+F7           Move                                 ░                                 │
+│                        ││       │   Ctrl+F8           Size                                 ░                                 │
+│                        ││       │   Ctrl+F10          Zoom                                 ░                                 │
+└────────────────────────┘└───────│   Ctrl+F4           Close                                ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Help                                                     █                                 │
+│                                 │   F1                Topic                                ↓                                 │
+│                                 └──────────────────────────────────────────────────────────■                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== the end
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │ View                                                     ↑                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+└────────────────────────┘│       │ Search                                                   ░                                 │
+┌─ Structure ────────[■]─┐│       │   Ctrl+\            Selected Text                        ░                                 │
+│ Nothing to show        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    ░                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+│                        ││       │   F6                Next                                 ░                                 │
+│                        ││       │   Shift+F6          Previous                             ░                                 │
+│                        ││       │   Ctrl+Tab          Next Tab                             ░                                 │
+│                        ││       │   Ctrl+F7           Move                                 ░                                 │
+│                        ││       │   Ctrl+F8           Size                                 ░                                 │
+│                        ││       │   Ctrl+F10          Zoom                                 ░                                 │
+└────────────────────────┘└───────│   Ctrl+F4           Close                                ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Help                                                     █                                 │
+│                                 │   F1                Topic                                ↓                                 │
+│                                 └──────────────────────────────────────────────────────────■                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== the wheel
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
+│                        ││       │   Del               Clear                                ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    ░                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   █                                 │
+│                        ││       │   F6                Next                                 ░                                 │
+│                        ││       │   Shift+F6          Previous                             ░                                 │
+│                        ││       │   Ctrl+Tab          Next Tab                             ░                                 │
+└────────────────────────┘└───────│   Ctrl+F7           Move                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Ctrl+F8           Size                                 ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+F10          Zoom                                 ░                                 │
+│                                 │   Ctrl+F4           Close                                ↓                                 │
+│                                 └──────────────────────────────────────────────────────────■                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== the middle
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    █                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────■                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== a second one
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │ ┌─ Keys ───────────────────────────────────────────────[■]─┐                               │
+│                        ││       │ │ File                                                     ↑                               │
+│                        ││       │ │   Shift+F12         Save                                 █                               │
+│                        ││       │ │   F12               Save As...                           ░                               │
+└────────────────────────┘│       │ │   Alt+F4            Exit                                 ░                               │
+┌─ Structure ────────[■]─┐│       │ │                                                          ░                               │
+│ Nothing to show        ││       │ │ Edit                                                     ░                               │
+│                        ││       │ │   Alt+Backspace     Undo                                 ░                               │
+│                        ││       │ │   Ctrl+Backspace    Redo                                 ░                               │
+│                        ││       │ │   Shift+Del         Cut                                  ░                               │
+│                        ││       │ │   Ctrl+Ins          Copy                                 ░                               │
+│                        ││       │ │   Shift+Ins         Paste                                ░                               │
+│                        ││       │ │   Del               Clear                                ░                               │
+│                        ││       │ │                                                          ░                               │
+│                        ││       │ │ View                                                     ░                               │
+│                        ││       │ │   F2                SUBs and Classes...                  ░                               │
+│                        ││       │ │   F4                Output Screen                        ░                               │
+│                        ││       │ │                                                          ░                               │
+│                        ││       │ │ Search                                                   ░                               │
+│                        ││       │ │   Ctrl+\            Selected Text                        ░                               │
+│                        ││       │ │   F3                Repeat Last Find                     ░                               │
+│                        ││       │ │                                                          ░                               │
+│                        ││       │ │ Debug                                                    ░                               │
+│                        ││       │ │   Shift+F5          Start                                ░                               │
+└────────────────────────┘└───────│ │   F5                Continue                             ░───────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│ │   F8                Step                                 ░───────────────────────────[■]─┐
+│ No watches                      │ │   F10               Procedure Step                       ░                               │
+│                                 │ │   F7                Run to Cursor                        ░                               │
+│                                 └─│   F9                Toggle Breakpoint                    ↓                               │
+│                                   └──────────────────────────────────────────────────────────■                               │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== moved
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│     ┌─ Keys ───────────────────────────────────────────────[■]─┐                                                             │
+│     │ File                                                     ↑                                                             │
+│     │   Shift+F12         Save                                 █                                                             │
+│     │   F12               Save As...                           ░                                                             │
+│     │   Alt+F4            Exit                                 ░                                                             │
+│     │                                                          ░                                                             │
+│     │ Edit                                                     ░───────────────────────[■]─┐                                 │
+│     │   Alt+Backspace     Undo                                 ░                           ↑                                 │
+│     │   Ctrl+Backspace    Redo                                 ░                           ░                                 │
+│     │   Shift+Del         Cut                                  ░                           ░                                 │
+│     │   Ctrl+Ins          Copy                                 ░                           ░                                 │
+└─────│   Shift+Ins         Paste                                ░                           ░                                 │
+┌─ Str│   Del               Clear                                ░                           ░                                 │
+│ Noth│                                                          ░                           ░                                 │
+│     │ View                                                     ░lasses...                  ░                                 │
+│     │   F2                SUBs and Classes...                  ░een                        ░                                 │
+│     │   F4                Output Screen                        ░                           ░                                 │
+│     │                                                          ░                           ░                                 │
+│     │ Search                                                   ░ext                        ░                                 │
+│     │   Ctrl+\            Selected Text                        ░t Find                     ░                                 │
+│     │   F3                Repeat Last Find                     ░                           ░                                 │
+│     │                                                          ░                           █                                 │
+│     │ Debug                                                    ░                           ░                                 │
+│     │   Shift+F5          Start                                ░                           ░                                 │
+│     │   F5                Continue                             ░                           ░                                 │
+│     │   F8                Step                                 ░Step                       ░                                 │
+│     │   F10               Procedure Step                       ░sor                        ░                                 │
+│     │   F7                Run to Cursor                        ░akpoint                    ░                                 │
+│     │   F9                Toggle Breakpoint                    ↓                           ░                                 │
+│     └──────────────────────────────────────────────────────────■                           ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== moved and resized with the keys
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ─────────────────────────────────────────────[■]─┐                                                              │
+│      │ File                                                   ↑                                                              │
+│      │   Shift+F12         Save                               █                                                              │
+│      │   F12               Save As...                         ░                                                              │
+│      │   Alt+F4            Exit                               ░                                                              │
+│      │                                                        ░────────────────────────[■]─┐                                 │
+│      │ Edit                                                   ░                            ↑                                 │
+│      │   Alt+Backspace     Undo                               ░                            ░                                 │
+│      │   Ctrl+Backspace    Redo                               ░                            ░                                 │
+│      │   Shift+Del         Cut                                ░                            ░                                 │
+└──────│   Ctrl+Ins          Copy                               ░                            ░                                 │
+┌─ Stru│   Shift+Ins         Paste                              ░                            ░                                 │
+│ Nothi│   Del               Clear                              ░                            ░                                 │
+│      │                                                        ░Classes...                  ░                                 │
+│      │ View                                                   ░reen                        ░                                 │
+│      │   F2                SUBs and Classes...                ░                            ░                                 │
+│      │   F4                Output Screen                      ░                            ░                                 │
+│      │                                                        ░Text                        ░                                 │
+│      │ Search                                                 ░st Find                     ░                                 │
+│      │   Ctrl+\            Selected Text                      ░                            ░                                 │
+│      │   F3                Repeat Last Find                   ░                            █                                 │
+│      │                                                        ░                            ░                                 │
+│      │ Debug                                                  ░                            ░                                 │
+│      │   Shift+F5          Start                              ░                            ░                                 │
+│      │   F5                Continue                           ░ Step                       ░                                 │
+│      │   F8                Step                               ░rsor                        ░                                 │
+│      │   F10               Procedure Step                     ░eakpoint                    ░                                 │
+│      │   F7                Run to Cursor                      ↓                            ░                                 │
+│      └────────────────────────────────────────────────────────■                            ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== with the corner; not smaller than its least size
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────■                                                                                               │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    █                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== F6: the first panel
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────┘                                                                                               │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    █                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== Shift+F6: the last window
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────■                                                                                               │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    █                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== the other window
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────┘                                                                                               │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    █                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────■                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== the panels have the focus, the windows stay
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────┘                                                                                               │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    █                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== a click raises it
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────┘                                                                                               │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2                SUBs and Classes...                  ░                                 │
+│                        ││       │   F4                Output Screen                        ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Debug                                                    █                                 │
+│                        ││       │   Shift+F5          Start                                ░                                 │
+│                        ││       │   F5                Continue                             ░                                 │
+│                        ││       │   F8                Step                                 ░                                 │
+│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────■                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== check: 0 wrong
+== both are in the list
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────┘                                                                                               │
+│                        ││                                                                                                    │
+│                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
+│                        ││       │   Ctrl+Backspace    Redo                                 ↑                                 │
+│                        ││       │   Shift+Del         Cut                                  ░                                 │
+│                        ││       │   Ctrl+Ins          Copy                                 ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ░                                 │
+└────────────────────────┘│       │   Del               Clear                                ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ View                                                     ░                                 │
+│                        ││       │   F2      ┌─ Go to ──────────────────────[■]─┐           ░                                 │
+│                        ││       │   F4      │ Project                          │           ░                                 │
+│                        ││       │           │ Structure                        │           ░                                 │
+│                        ││       │ Search    │ Editor                           │           ░                                 │
+│                        ││       │   Ctrl+\  │ Watches                          │           ░                                 │
+│                        ││       │   F3      │ Locals                           │           ░                                 │
+│                        ││       │           │ Calls                            │           ░                                 │
+│                        ││       │ Debug     │ Breakpoints                      │           █                                 │
+│                        ││       │   Shift+F5│ Build                            │           ░                                 │
+│                        ││       │   F5      │ Errors                           │           ░                                 │
+│                        ││       │   F8      │ Keys (window)                    │           ░                                 │
+│                        ││       │   F10     │ Keys (window)                    │           ░                                 │
+│                        ││       │   F7      └──────────────────────────────────┘           ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+│                        ││       │   Shift+F9          Evaluate                             ░                                 │
+│                        ││       │                                                          ░                                 │
+│                        ││       │ Window                                                   ░                                 │
+└────────────────────────┘└───────│   F6                Next                                 ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│   Shift+F6          Previous                             ░─────────────────────────────[■]─┐
+│ No watches                      │   Ctrl+Tab          Next Tab                             ░                                 │
+│                                 │   Ctrl+F7           Move                                 ↓                                 │
+│                                 └──────────────────────────────────────────────────────────┘                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Choose   Esc Cancel
+== far away
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────┘                                                                                               │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└────────────────────────────────────────────────────────────────────────────────────────────────────┌─ Keys ───────────────────
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== check: 0 wrong
+== closed
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│      ┌─ Keys ────────────[■]─┐                                                                                               │
+│      │ File                  │                                                                                               │
+│      │   Shift+F12         S │                                                                                               │
+│      └───────────────────────■                                                                                               │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== all closed
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom

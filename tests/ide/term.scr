@@ -1,0 +1,308 @@
+== start
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌─ Project ──────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────┐
+│ No project         ││ No file is open                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘│                                                                            │
+┌─ Structure ────[■]─┐│                                                                            │
+│ Nothing to show    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘└────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────[■]─┐
+│ No watches                                                                                       │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+cursor hidden - mouse on
+== Alt+F
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌┌─────────────────────────┐tor ───────────────────────────────────────────────────────────────────┐
+││  New                    │ile is open                                                            │
+││  Open...                │                                                                       │
+││  Close                  │                                                                       │
+│├─────────────────────────┤                                                                       │
+││  Save         Shift+F12 │                                                                       │
+││  Save As...         F12 │                                                                       │
+└│  Save All               │                                                                       │
+┌├─────────────────────────┤                                                                       │
+││  Exit            Alt+F4 │                                                                       │
+│└─────────────────────────┘                                                                       │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘└────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────[■]─┐
+│ No watches                                                                                       │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Starts a new file
+== Down
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌┌─────────────────────────┐tor ───────────────────────────────────────────────────────────────────┐
+││  New                    │ile is open                                                            │
+││  Open...                │                                                                       │
+││  Close                  │                                                                       │
+│├─────────────────────────┤                                                                       │
+││  Save         Shift+F12 │                                                                       │
+││  Save As...         F12 │                                                                       │
+└│  Save All               │                                                                       │
+┌├─────────────────────────┤                                                                       │
+││  Exit            Alt+F4 │                                                                       │
+│└─────────────────────────┘                                                                       │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘└────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────[■]─┐
+│ No watches                                                                                       │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Closes the current file
+== Esc; F6
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌─ Project ──────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────┐
+│ No project         ││ No file is open                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘│                                                                            │
+┌─ Structure ────[■]─┐│                                                                            │
+│ Nothing to show    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘└────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────[■]─┐
+│ No watches                                                                                       │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== F6
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌─ Project ──────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────┐
+│ No project         ││ No file is open                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘│                                                                            │
+┌─ Structure ────[■]─┐│                                                                            │
+│ Nothing to show    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘└────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────[■]─┐
+│ No watches                                                                                       │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== Ctrl+F8, Up
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌─ Project ──────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────┐
+│ No project         ││ No file is open                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘│                                                                            │
+┌─ Structure ────[■]─┐│                                                                            │
+│ Nothing to show    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘└────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────[■]─┐
+│ No watches                                                                                       │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== a click on Help
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌─ Project ──────[■]─┐┌─ Editor ────────────────────────────────────────────────┌────────────────┐─┐
+│ No project         ││ No file is open                                         │  Topic      F1 │ │
+│                    ││                                                         │  Keys          │ │
+│                    ││                                                         ├────────────────┤ │
+│                    ││                                                         │  About...      │ │
+│                    ││                                                         └────────────────┘ │
+│                    ││                                                                            │
+└────────────────────┘│                                                                            │
+┌─ Structure ────[■]─┐│                                                                            │
+│ Nothing to show    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+└────────────────────┘└────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────[■]─┐
+│ No watches                                                                                       │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+== Keys
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌─ Project ──────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────┐
+│ No project         ││ No file is open                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                   ┌─ Keys ───────────────────────────────────────────────[■]─┐                   │
+│                   │ File                                                     ↑                   │
+└───────────────────│   Shift+F12         Save                                 █                   │
+┌─ Structure ────[■]│   F12               Save As...                           ░                   │
+│ Nothing to show   │   Alt+F4            Exit                                 ░                   │
+│                   │                                                          ░                   │
+│                   │ Edit                                                     ░                   │
+│                   │   Alt+Backspace     Undo                                 ░                   │
+│                   │   Ctrl+Backspace    Redo                                 ░                   │
+│                   │   Shift+Del         Cut                                  ░                   │
+│                   │   Ctrl+Ins          Copy                                 ░                   │
+│                   │   Shift+Ins         Paste                                ░                   │
+│                   │   Del               Clear                                ░                   │
+└───────────────────│                                                          ░───────────────────┘
+┌─ Watches │ Locals │ View                                                     ░───────────────[■]─┐
+│ No watches        │   F2                SUBs and Classes...                  ░                   │
+│                   │   F4                Output Screen                        ↓                   │
+│                   └──────────────────────────────────────────────────────────■                   │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== the wheel
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
+┌─ Project ──────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────┐
+│ No project         ││ No file is open                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                    ││                                                                            │
+│                   ┌─ Keys ───────────────────────────────────────────────[■]─┐                   │
+│                   │   Alt+F4            Exit                                 ↑                   │
+└───────────────────│                                                          ░                   │
+┌─ Structure ────[■]│ Edit                                                     █                   │
+│ Nothing to show   │   Alt+Backspace     Undo                                 ░                   │
+│                   │   Ctrl+Backspace    Redo                                 ░                   │
+│                   │   Shift+Del         Cut                                  ░                   │
+│                   │   Ctrl+Ins          Copy                                 ░                   │
+│                   │   Shift+Ins         Paste                                ░                   │
+│                   │   Del               Clear                                ░                   │
+│                   │                                                          ░                   │
+│                   │ View                                                     ░                   │
+│                   │   F2                SUBs and Classes...                  ░                   │
+└───────────────────│   F4                Output Screen                        ░───────────────────┘
+┌─ Watches │ Locals │                                                          ░───────────────[■]─┐
+│ No watches        │ Search                                                   ░                   │
+│                   │   Ctrl+\            Selected Text                        ↓                   │
+│                   └──────────────────────────────────────────────────────────■                   │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== 90 x 26
+  File Edit View Search Project Build Debug Options Window                         Help
+┌─ Project ──────[■]─┐┌─ Editor ─────────────────────────────────────────────────────────┐
+│ No project         ││ No file is open                                                  │
+│                    ││                                                                  │
+│                    ││                                                                  │
+│                    ││                                                                  │
+│                   ┌─ Keys ───────────────────────────────────────────────[■]─┐         │
+│                   │   Alt+F4            Exit                                 ↑         │
+└───────────────────│                                                          ░         │
+┌─ Structure ────[■]│ Edit                                                     █         │
+│ Nothing to show   │   Alt+Backspace     Undo                                 ░         │
+│                   │   Ctrl+Backspace    Redo                                 ░         │
+│                   │   Shift+Del         Cut                                  ░         │
+│                   │   Ctrl+Ins          Copy                                 ░         │
+│                   │   Shift+Ins         Paste                                ░         │
+│                   │   Del               Clear                                ░         │
+│                   │                                                          ░         │
+└───────────────────│ View                                                     ░─────────┘
+┌─ Watches │ Locals │   F2                SUBs and Classes...                  ░─────[■]─┐
+│ No watches        │   F4                Output Screen                        ░         │
+│                   │                                                          ░         │
+│                   │ Search                                                   ░         │
+│                   │   Ctrl+\            Selected Text                        ↓         │
+│                   └──────────────────────────────────────────────────────────■         │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ PgUp PgDn Scroll   Esc Close
+== end 0 modes left: ['25'] not understood: []

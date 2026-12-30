@@ -1,0 +1,269 @@
+/*
+ * IDE16 - what is on the screen: menu bar, panels, windows, status bar.
+ */
+#include "app.h"
+#include "theme.h"
+
+#include <string.h>
+
+namespace b16 {
+
+/* The colors of the mock-up (wiki "IDE Design") */
+const U8 thePalette[16][3] = {
+    { 0, 0, 0 }, { 4, 8, 28 }, { 0, 34, 20 }, { 0, 40, 42 },
+    { 42, 8, 8 }, { 42, 0, 42 }, { 42, 28, 0 }, { 44, 45, 48 },
+    { 20, 22, 26 }, { 24, 34, 63 }, { 28, 58, 34 }, { 26, 56, 62 },
+    { 63, 26, 26 }, { 58, 36, 60 }, { 63, 56, 24 }, { 62, 62, 62 }
+};
+
+static const char *const panelNames[P_COUNT] = {
+    "", "Project", "Structure", "Editor", ""
+};
+static const char *const bottomTabs[] = {
+    "Watches", "Locals", "Calls", "Breakpoints", "Build", "Errors"
+};
+static const char *const emptyText[P_COUNT] = {
+    "", "No project", "Nothing to show", "No file is open", ""
+};
+static const char *const emptyTab[] = {
+    "No watches", "The program is not running", "The program is not running",
+    "No breakpoints", "Nothing has been built", "No errors"
+};
+
+static const char closeBox[] = "[\xFE]";
+
+int App::tabCount(int p) const
+{
+    return p == P_BOTTOM ? sizeof bottomTabs / sizeof bottomTabs[0] : 0;
+}
+
+const char *App::tabName(int, int i) const
+{
+    return bottomTabs[i];
+}
+
+int App::tabAt(int p, int i, int &end) const
+{
+    int x = panelRect(p).x + 2;
+    for (int t = 0;; ++t) {
+        end = x + (int)strlen(tabName(p, t)) + 2;
+        if (t == i)
+            return x;
+        x = end + 1;
+    }
+}
+
+bool App::panelShown(int p) const
+{
+    return zoomed_ ? p == panel_ : layout_.shown(p);
+}
+
+Rect App::panelRect(int p) const
+{
+    Rect r;
+    if (!zoomed_)
+        return layout_.rect(p);
+    r.set(0, 1, s_.cols(), s_.rows() - 2);
+    return r;
+}
+
+void App::place()
+{
+    Rect r;
+    r.set(0, 1, s_.cols(), s_.rows() - 2);
+    layout_.place(r);
+}
+
+void App::drawPanel(int p)
+{
+    Rect r = panelRect(p);
+    bool on = inPanel_ && p == panel_;
+    int attr = on ? A_FRAME_ON : A_FRAME, n = tabCount(p), i;
+    s_.clip(r);
+    s_.fill(r, ' ', A_TEXT);
+    s_.frame(r, attr);
+    if (!n) {
+        int x = s_.text(r.x + 3, r.y, attr, panelNames[p]);
+        s_.put(r.x + 2, r.y, ' ', attr);
+        s_.put(x, r.y, ' ', attr);
+    }
+    for (i = 0; i < n; ++i) {
+        int end, x = tabAt(p, i, end);
+        if (end >= r.right() - 6)
+            break;
+        int a = i == tab_ ? (on ? A_SELECT : A_TAB_ON) : attr;
+        s_.put(x, r.y, ' ', a);
+        s_.text(x + 1, r.y, a, tabName(p, i));
+        s_.put(end - 1, r.y, ' ', a);
+        s_.put(end, r.y, i < n - 1 ? 0xB3 : 0xC4, attr);
+    }
+    if (p != P_EDIT)
+        s_.text(r.right() - 5, r.y, attr, closeBox);
+    s_.text(r.x + 2, r.y + 1, A_WEAK,
+            p == P_BOTTOM ? emptyTab[tab_] : emptyText[p], r.w - 4);
+    s_.noClip();
+}
+
+void App::drawWindow(Window *w, bool active)
+{
+    const Rect &r = w->r;
+    s_.shadow(r);
+    s_.fill(r, ' ', A_WINDOW);
+    s_.frame(r, active ? A_WINDOW : A_BAR_OFF);
+    int a = active ? A_WINDOW : A_BAR_OFF, len = (int)strlen(w->title);
+    if (len > r.w - 11)
+        len = r.w - 11;
+    s_.put(r.x + 2, r.y, ' ', a);
+    s_.text(r.x + 3, r.y, a, w->title, len);
+    s_.put(r.x + 3 + len, r.y, ' ', a);
+    s_.text(r.right() - 5, r.y, a, closeBox);
+    if (w->sizable && active)
+        s_.put(r.right() - 1, r.bottom() - 1, 0xFE, a);
+    s_.clip(r);
+    w->draw(s_, active);
+    s_.noClip();
+}
+
+/* ------------------------------------------------------------------ */
+
+int App::menuX(int m) const
+{
+    if (m == menuCount - 1)
+        return s_.cols() - labelSize(menus[m].title) - 4;
+    int x = 1;
+    /* closer together when the screen is narrow */
+    for (int i = 0; i < m; ++i)
+        x += labelSize(menus[i].title) + (s_.cols() < 100 ? 1 : 2);
+    return x;
+}
+
+int App::menuAt(int x) const
+{
+    for (int i = 0; i < menuCount; ++i) {
+        int m = menuX(i);
+        if (x >= m && x < m + labelSize(menus[i].title) + 2)
+            return i;
+    }
+    return -1;
+}
+
+int App::itemCount(int m) const
+{
+    int n = 0;
+    while (menus[m].items[n] >= 0)
+        ++n;
+    return n;
+}
+
+Rect App::menuRect(int m) const
+{
+    char k[KEY_NAME];
+    int w = 0, kw = 0, n = itemCount(m);
+    for (int i = 0; i < n; ++i) {
+        int c = menus[m].items[i];
+        int a = labelSize(command(c).title), b = strlen(keyName(keys.key(c), k));
+        w = a > w ? a : w;
+        kw = b > kw ? b : kw;
+    }
+    Rect r;
+    w += 6 + (kw ? kw + 2 : 0);
+    int x = menuX(m);
+    if (x + w + 2 > s_.cols())
+        x = s_.cols() - w - 2;
+    r.set(x, 1, w, n + 2);
+    return r;
+}
+
+void App::drawBar()
+{
+    Rect r;
+    r.set(0, 0, s_.cols(), 1);
+    s_.fill(r, ' ', A_BAR);
+    for (int i = 0; i < menuCount; ++i) {
+        int x = menuX(i), a = i == menu_ ? A_BAR_SELECT : A_BAR;
+        s_.put(x, 0, ' ', a);
+        x = s_.label(x + 1, 0, a, i == menu_ ? a : A_BAR_HOT, menus[i].title);
+        s_.put(x, 0, ' ', a);
+    }
+}
+
+void App::drawMenu()
+{
+    char k[KEY_NAME];
+    Rect r = menuRect(menu_);
+    s_.shadow(r);
+    s_.fill(r, ' ', A_BAR);
+    s_.frame(r, A_BAR);
+    for (int i = 0; i < r.h - 2; ++i) {
+        int c = menus[menu_].items[i], y = r.y + 1 + i;
+        if (!c) {
+            s_.put(r.x, y, 0xC3, A_BAR);
+            for (int x = r.x + 1; x < r.right() - 1; ++x)
+                s_.put(x, y, 0xC4, A_BAR);
+            s_.put(r.right() - 1, y, 0xB4, A_BAR);
+            continue;
+        }
+        bool sel = i == item_, on = enabled(c);
+        int a = sel ? (on ? A_BAR_SELECT : A_BAR_SELECT_OFF)
+                    : (on ? A_BAR : A_BAR_OFF);
+        Rect l;
+        l.set(r.x + 1, y, r.w - 2, 1);
+        s_.fill(l, ' ', a);
+        if (checked(c))
+            s_.put(r.x + 1, y, 0xFB, a);
+        s_.label(r.x + 3, y, a, on && !sel ? A_BAR_HOT : a, command(c).title);
+        keyName(keys.key(c), k);
+        s_.text(r.right() - 2 - (int)strlen(k), y, a, k);
+    }
+}
+
+void App::drawStatus()
+{
+    static const int hints[] = { C_NEXTWIN, C_SIZE, C_ZOOM };
+    static const char *const words[] = { "Next panel", "Size", "Zoom" };
+    char k[KEY_NAME];
+    Rect r;
+    int cols = s_.cols(), y = s_.rows() - 1, x = 1;
+    r.set(0, y, cols, 1);
+    s_.fill(r, ' ', A_BAR);
+    Window *w = current();
+    const char *t = message_;
+    if (menu_ >= 0) {
+        int c = item_ >= 0 ? menus[menu_].items[item_] : 0;
+        t = command(c).help;
+    } else if (!t && w) {
+        t = w->hint();
+    }
+    if (t) {
+        s_.text(x, y, A_BAR, t, cols - 14);
+    } else {
+        s_.text(x, y, A_BAR, "Alt Menus");
+        x += 12;
+        for (int i = 0; i < 3; ++i)
+            if (enabled(hints[i]) && keys.key(hints[i])) {
+                x = s_.text(x, y, A_BAR, keyName(keys.key(hints[i]), k));
+                x = s_.text(x + 1, y, A_BAR, words[i]) + 3;
+            }
+    }
+    int l = script.on() ? script.locks : d_->locks();
+    s_.text(cols - 12, y, A_BAR, l & Display::NUM ? "NUM" : "   ");
+    s_.text(cols - 7, y, A_BAR, l & Display::CAPS ? "CAPS" : "    ");
+}
+
+void App::draw()
+{
+    int i;
+    s_.noCaret();
+    place();
+    drawBar();
+    for (i = 1; i < P_COUNT; ++i)
+        if (panelShown(i))
+            drawPanel(i);
+    for (i = 0; i < windows_; ++i)
+        drawWindow(win_[i], win_[i] == current());
+    if (menu_ >= 0)
+        drawMenu();
+    drawStatus();
+}
+
+} // namespace b16

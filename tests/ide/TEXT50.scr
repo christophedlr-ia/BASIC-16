@@ -1,0 +1,160 @@
+== 80 x 50
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────┐
+│ No project             ││ No file is open                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+└────────────────────────┘│                                                    │
+┌─ Structure ────────[■]─┐│                                                    │
+│ Nothing to show        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ No watches                                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== check: 0 wrong
+== the keyboard
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────┐
+│ No project             ││ No file is open                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│      ┌─ Keyboard ─────────────────────────────────────────────────[■]─┐      │
+│      │                                                                │      │
+│      │  Debug     Start                   Shift+F5                  ↑ │      │
+│      │  Debug     Continue                F5                        ░ │      │
+└──────│  Debug     Step                    F8                        ░ │      │
+┌─ Stru│  Debug     Procedure Step          F10                       ░ │      │
+│ Nothi│  Debug     Run to Cursor           F7                        ░ │      │
+│      │  Debug     Toggle Breakpoint       F9                        ░ │      │
+│      │  Debug     Clear All Breakpoints                             ░ │      │
+│      │  Debug     Add Watch...                                      ░ │      │
+│      │  Debug     Evaluate                Shift+F9                  ░ │      │
+│      │  Options   Display...                                        ░ │      │
+│      │  Options   Keyboard...                                       ░ │      │
+│      │  Options   Colors...                                         ░ │      │
+│      │  Options   Compiler and Linker...                            ░ │      │
+│      │  Window    Next                    F6                        ░ │      │
+│      │  Window    Previous                Shift+F6                  ░ │      │
+│      │  Window    Next Tab                Ctrl+Tab                  ░ │      │
+│      │  Window    Move                    Ctrl+F7                   ░ │      │
+│      │  Window    Size                    Ctrl+F8                   ░ │      │
+│      │  Window    Zoom                    Ctrl+F10                  ░ │      │
+│      │  Window    Close                   Ctrl+F4                   ░ │      │
+│      │  Window    List...                                           ░ │      │
+│      │  Help      Topic                   F1                        ░ │      │
+│      │  Help      Keys                                              █ │      │
+│      │  Help      About...                                          ↓ │      │
+└──────│                                                                │──────┘
+┌─ Watc│   Change...      Remove     Default     All Default     Close  │──[■]─┐
+│ No wa│                                                                │      │
+│      └────────────────────────────────────────────────────────────────┘      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Enter Change the key   Tab Next field   Esc Close
+== check: 0 wrong
+== zoom
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ No watches                                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F10 Zoom
+== check: 0 wrong
+== pointer: at 79 49
+== pointer: at 0 0
+== pointer: at 41 13
+== check: 0 wrong
