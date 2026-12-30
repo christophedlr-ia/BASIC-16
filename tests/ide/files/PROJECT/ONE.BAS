@@ -1,0 +1,2 @@
+DECLARE SUB Hello
+Hello

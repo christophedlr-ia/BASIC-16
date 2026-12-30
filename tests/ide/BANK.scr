@@ -43,10 +43,10 @@
 │                                                               │   Ctrl+\            Selected Text                        ░   │
 │                                                               │   F3                Repeat Last Find                     ░   │
 │                                                               │                                                          ░   │
-│                                                               │ Debug                                                    ░   │
-│                                                               │   Shift+F5          Start                                ░   │
-│                                                               │   F5                Continue                             ░   │
-│                                                               │   F8                Step                                 ░   │
-└───────────────────────────────────────────────────────────────│   F10               Procedure Step                       ░───┘
+│                                                               │ Build                                                    ░   │
+│                                                               │   Alt+F8            Next Error                           ░   │
+│                                                               │   Alt+F7            Previous Error                       ░   │
+│                                                               │                                                          ░   │
+└───────────────────────────────────────────────────────────────│ Debug                                                    ░───┘
  ↑↓ PgUp PgDn Scroll   Esc Close
 == check: 0 wrong

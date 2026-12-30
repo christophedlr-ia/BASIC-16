@@ -1,0 +1,60 @@
+== make FAM
+BC16 /NOLOGO /ZB PARENT.CLS,PARENT.BI;
+BC16 /NOLOGO /ZB CHILD.CLS,CHILD.BI;
+BC16 /NOLOGO /D /ZI MAIN.BAS,MAIN.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO /ZI PARENT.CLS,PARENT.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO /ZI CHILD.CLS,CHILD.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD /CO MAIN.OBJ+PARENT.OBJ+CHILD.OBJ,FAMILY.EXE,NUL,B16RT.LIB;
+FAMILY.EXE : made
+== make FAM.PRJ
+FAMILY.EXE : up to date
+== make FAM
+BC16 /NOLOGO /ZB CHILD.CLS,CHILD.BI;
+BC16 /NOLOGO /ZI CHILD.CLS,CHILD.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD /CO MAIN.OBJ+PARENT.OBJ+CHILD.OBJ,FAMILY.EXE,NUL,B16RT.LIB;
+FAMILY.EXE : made
+== make FAM
+BC16 /NOLOGO /ZB CHILD.CLS,CHILD.BI;
+BC16 /NOLOGO /D /ZI MAIN.BAS,MAIN.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO /ZI PARENT.CLS,PARENT.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO /ZI CHILD.CLS,CHILD.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD /CO MAIN.OBJ+PARENT.OBJ+CHILD.OBJ,FAMILY.EXE,NUL,B16RT.LIB;
+FAMILY.EXE : made
+== make FAM
+BC16 /NOLOGO /ZB PARENT.CLS,PARENT.BI;
+BC16 /NOLOGO /ZI PARENT.CLS,PARENT.OBJ;
+PARENT.CLS(7,20) : error : Syntax error
+
+    0 Warning Error(s)
+    1 Severe  Error(s)
+
+Not linked: 1 file with errors
+== make /C:PARENT.CLS FAM
+BC16 /NOLOGO /ZI PARENT.CLS,PARENT.OBJ;
+PARENT.CLS(7,20) : error : Syntax error
+
+    0 Warning Error(s)
+    1 Severe  Error(s)
+== make /C:NOTES.TXT FAM
+MAKE16 : fatal error : NOTES.TXT is not a source file of FAM.PRJ

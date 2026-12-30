@@ -81,6 +81,7 @@ class DosDisplay : public Display {
 public:
     virtual bool open();
     virtual void close();
+    virtual void pause();
     virtual void palette(const U8 (*rgb)[3]);
     virtual bool poll(Event &e);
     virtual void idle();
@@ -128,6 +129,24 @@ void DosDisplay::close()
     video(3);
     if (oldRows_ >= 42)
         video(oldRows_ >= 49 ? 0x1112 : 0x1111);
+}
+
+void DosDisplay::pause()
+{
+    static const char text[] = "\r\nPress any key to return to BASIC-16";
+    union REGS r;
+    int i;
+    for (i = 0; text[i]; ++i) {         /* in graphics modes too */
+        memset(&r, 0, sizeof r);
+        r.h.ah = 0x0E;
+        r.h.al = text[i];
+        r.h.bl = 15;
+        int386(0x10, &r, &r);
+    }
+    /* not a key pressed too late for the program */
+    *(volatile U16 *)(bda + 0x1A) = *(volatile U16 *)(bda + 0x1C);
+    memset(&r, 0, sizeof r);
+    int386(0x16, &r, &r);
 }
 
 void DosDisplay::startMouse()

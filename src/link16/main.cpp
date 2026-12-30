@@ -12,6 +12,7 @@
 #include "link.h"
 #include "linkcmd.h"
 #include "../common/cmdline.h"
+#include "../common/memory.h"
 #include "../common/path.h"
 #include "../common/platform.h"
 #include "../common/version.h"
@@ -94,6 +95,7 @@ int main(int argc, char **argv)
             usage();
             return 0;
         }
+    memoryMessage("LINK16 : fatal error L1102: out of memory");
     LinkCmd *lc = new LinkCmd(stdin);
     if (!lc->run(argc - 1, argv + 1))
         return 2;

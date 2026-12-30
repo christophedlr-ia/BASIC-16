@@ -199,6 +199,26 @@ Expr *Sema::node(ExprKind kind, const Expr *at)
 /* Declarations                                                       */
 /* ---------------------------------------------------------------- */
 
+/* A class of which only the name is known yet; 0: too many */
+Symbol *Sema::newClass(const char *name)
+{
+    Symbol *c = nclasses_ < MAX_CLASSES ? globals_->add(name, SK_CLASS) : 0;
+    if (c) {
+        c->number = (unsigned short)++nclasses_;
+        c->type = makeType(TB_OBJECT, c->number);
+        c->size = OBJ_HEADER;
+        classes_[nclasses_] = c;
+    }
+    return c;
+}
+
+/* A class whose members are known, or 0 */
+Symbol *Sema::knownClass(const char *name)
+{
+    Symbol *c = globals_->find(name, SK_CLASS);
+    return c && (c->flags & SYF_PARAMS) ? c : 0;
+}
+
 /* CLASS name, DECLARE CLASS name: the first reading starts */
 void Sema::classStmt(Stmt *s)
 {
@@ -207,19 +227,14 @@ void Sema::classStmt(Stmt *s)
     classScan_ = true;
     Symbol *c = globals_->find(name, SK_CLASS);
     if (globals_->find(name, SK_RECORD) ||
-        (c && ((c->flags & SYF_DEFINED) || s->op))) {
+        (c && ((c->flags & SYF_DEFINED) ||
+               (s->op && (c->flags & SYF_PARAMS))))) {
         error(s->line, s->col, D_DUP_DEF);
         c = 0;
     } else if (!c) {
-        c = nclasses_ < MAX_CLASSES ? globals_->add(name, SK_CLASS) : 0;
-        if (c) {
-            c->number = (unsigned short)++nclasses_;
-            c->type = makeType(TB_OBJECT, c->number);
-            c->size = OBJ_HEADER;
-            classes_[nclasses_] = c;
-        } else {
+        c = newClass(name);
+        if (!c)
             error(s->line, s->col, D_OUT_OF_MEMORY);
-        }
     }
     if (!c) {
         /* in error: a class that no name reaches */
@@ -796,7 +811,7 @@ TypeRef Sema::newObject(Expr *e)
 {
     if (e->type.base == TB_OBJECT)
         return e->type;                     /* done */
-    Symbol *c = globals_->find(e->typeName, SK_CLASS);
+    Symbol *c = knownClass(e->typeName);
     if (!c) {
         error(e, D_TYPE_NOT_DEF);
         return noType();

@@ -14,6 +14,7 @@
  *   dump FILE             the picture (PPM)
  *   memory KB             what the texts may still take; -1: no limit
  *   cat FILE              a file: ^M, ^I, ^Z are shown
+ *   text FILE             the same, whatever ends the lines of this system
  *   write FILE TEXT       another program changes a file
  *   speed                 how long the display takes (not for a test)
  *
@@ -207,12 +208,15 @@ void Script::next(Event &e, Screen &s, Display &d)
             textMemory = kb < 0 ? -1 : kb * 1024;
             continue;
         }
-        if (strcmp(word, "cat") == 0) {
+        bool text = strcmp(word, "text") == 0;
+        if (text || strcmp(word, "cat") == 0) {
             FILE *f = fopen(p, "rb");
             int c;
             fprintf(out_, "== %s%s\n", p, f ? "" : ": none");
             while (f && (c = getc(f)) != EOF)
-                if (c < 32 && c != '\n')
+                if (text && c == '\r')
+                    ;
+                else if (c < 32 && c != '\n')
                     fprintf(out_, "^%c", c + 64);
                 else
                     putc(c, out_);

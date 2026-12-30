@@ -11,13 +11,15 @@
 namespace b16 {
 
 static const char basicFiles[] = "*.BAS;*.BI;*.CLS;*.INC";
+static const char openFiles[] = "*.BAS;*.BI;*.CLS;*.INC;*.PRJ;*.MAK";
 
 /* ------------------------------------------------------------------ */
 
 /* File, Open and Save As */
 class FileDialog : public Dialog {
 public:
-    FileDialog(App &a, const char *title, const char *dir, const char *name);
+    FileDialog(App &a, const char *title, const char *dir, const char *name,
+               const char *pattern = basicFiles, const char *ext = ".BAS");
     virtual void act(int i, bool twice);
     virtual bool key(Key k);
     virtual void draw(Screen &s, bool active);
@@ -27,16 +29,18 @@ private:
     void refresh();
     void accept();
     App &a_;
+    const char *ext_;                   /* of a name without one */
     char name_[PATH_SIZE], pattern_[80];
     Names files_, dirs_;
     int in_, fileList_, dirList_;
 };
 
 FileDialog::FileDialog(App &a, const char *title, const char *d,
-                       const char *name) : Dialog(title, 62, 21), a_(a)
+                       const char *name, const char *pattern, const char *ext)
+    : Dialog(title, 62, 21), a_(a), ext_(ext)
 {
     strcpy(dir, d);
-    strcpy(pattern_, basicFiles);
+    strcpy(pattern_, pattern);
     strcpy(name_, name[0] ? name : pattern_);
     in_ = input(13, 1, 44, "File &Name:", name_, sizeof name_);
     label(2, 5, "&Files");
@@ -112,7 +116,7 @@ void FileDialog::accept()
     }
     if (!strchr(fileName(path), '.') && !fileExists(path) &&
         strlen(path) + 5 < PATH_SIZE)
-        strcat(path, ".BAS");
+        strcat(path, ext_);
     close(1);
 }
 
@@ -164,6 +168,18 @@ void App::shownPath(const char *path, char *out) const
     } else {
         strcpy(out, path);
     }
+}
+
+bool App::askFile(const char *title, const char *name, const char *pattern,
+                  const char *ext, char *path)
+{
+    FileDialog d(*this, title, dir_, name, pattern, ext);
+    d.center(s_.cols(), s_.rows());
+    if (!exec(d))
+        return false;
+    strcpy(dir_, d.dir);
+    strcpy(path, d.path);
+    return true;
 }
 
 bool App::editing() const
@@ -304,7 +320,7 @@ bool App::closeDoc(int i)
 }
 
 /* Every file that has changed is saved, or given up */
-bool App::leave()
+bool App::leave(const char *title)
 {
     for (int i = 0; i < docs_; ++i) {
         if (!docList_[i]->text.modified())
@@ -312,7 +328,7 @@ bool App::leave()
         char line[80];
         openAt(i);
         sprintf(line, "Save the changes of %.30s?", docList_[i]->name());
-        int r = ask("Exit", line, "&Yes|&No|Cancel");
+        int r = ask(title, line, "&Yes|&No|Cancel");
         if (r == 0 || r == 3 || (r == 1 && !saveDoc(i, false)))
             return false;
     }
@@ -501,12 +517,13 @@ void App::docCommand(int c)
         newDoc();
         break;
     case C_OPEN: {
-        FileDialog d(*this, "Open", dir_, "");
-        d.center(s_.cols(), s_.rows());
-        if (exec(d)) {
-            strcpy(dir_, d.dir);
-            openFile(d.path);
-        }
+        char path[PATH_SIZE];
+        if (!askFile("Open", "", openFiles, ".BAS", path))
+            break;
+        if (isProjectName(path) && fileExists(path))
+            openProject(path);
+        else
+            openFile(path);
         break;
     }
     case C_CLOSE: closeDoc(doc_); break;

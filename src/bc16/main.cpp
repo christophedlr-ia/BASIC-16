@@ -8,9 +8,12 @@
 #include <string.h>
 
 #include "../common/cmdline.h"
+#include "../common/include.h"
+#include "../common/memory.h"
 #include "../common/path.h"
 #include "../common/platform.h"
 #include "../common/version.h"
+#include "clsdecl.h"
 #include "codegen.h"
 #include "parser.h"
 #include "sema.h"
@@ -19,65 +22,12 @@ using namespace b16;
 
 enum { FNAME_MAX = 128 };
 
-/*
- * $INCLUDE files are searched as given, then in each directory of the
- * INCLUDE environment variable (';'-separated), as BC 7.1 does.
- */
 class FileIncludes : public IncludeHandler {
 public:
     Source *open(const char *name)
     {
-        FILE *f = tryOpen(name);
-        const char *dirs = getenv("INCLUDE");
-        char path[FNAME_MAX];
-        while (!f && dirs && *dirs) {
-            int n = 0;
-            while (*dirs && *dirs != ';' && n < FNAME_MAX - 2)
-                path[n++] = *dirs++;
-            if (*dirs == ';')
-                ++dirs;
-            if (n == 0)
-                continue;
-            if (path[n - 1] != '/' && path[n - 1] != '\\')
-                path[n++] = B16_PATH_SEP;
-            path[n] = '\0';
-            if ((int)(strlen(name) + n) < FNAME_MAX) {
-                strcat(path, name);
-                f = tryOpen(path);
-            }
-        }
+        FILE *f = openInclude(name);
         return f ? new FileSource(f, true) : 0;
-    }
-
-private:
-    /*
-     * DOS names are case-insensitive. On a Unix host, also try the file
-     * name (last component) in upper case, then in lower case.
-     */
-    static FILE *tryOpen(const char *path)
-    {
-        FILE *f = fopen(path, "rb");
-#ifdef B16_HOST_UNIX
-        char alt[FNAME_MAX];
-        int n = (int)strlen(path);
-        if (!f && n < FNAME_MAX) {
-            int base = n;
-            while (base > 0 && path[base - 1] != '/')
-                --base;
-            for (int pass = 0; pass < 2 && !f; ++pass) {
-                strcpy(alt, path);
-                for (int i = base; i < n; ++i) {
-                    char c = alt[i];
-                    if (pass == 0 && c >= 'a' && c <= 'z')
-                        alt[i] = (char)(c - 'a' + 'A');
-                    else if (pass == 1 && c >= 'A' && c <= 'Z')
-                        alt[i] = (char)(c - 'A' + 'a');
-                }
-                f = fopen(alt, "rb");
-            }
-        }
-#endif
-        return f;
     }
 };
 
@@ -104,11 +54,14 @@ static void usage()
            "  /FS      far strings (QBX's runtime only)\n"
            "  /IB:n /IE:n /II:n  ISAM buffers, EMS to reserve, indexes\n"
            "  /MBF     CVS, CVD, MKS$, MKD$ use the Microsoft Binary Format\n"
+           "  /NOLOGO  no banner\n"
            "  /R       arrays in row-major order\n"
            "  /V       event trapping, checked after each statement\n"
            "  /W       event trapping, checked at each line number or label\n"
            "  /X       error handling with RESUME, RESUME NEXT, RESUME 0 too\n"
            "  /ZA      print the syntax tree of each line (debugging)\n"
+           "  /ZB      write the declarations of the classes, for other modules:\n"
+           "           the .BI of a .CLS (object: its name); no object file\n"
            "  /ZI      write debugging information (for LINK16 /CO)\n"
            "  /ZS      check syntax and semantics only (no object file)\n"
            "\n"
@@ -119,7 +72,7 @@ static void usage()
    not supported */
 static const char *const switches[] = {
     "?", "AH", "C=", "D", "E", "ES", "FPI", "FS", "G2", "IB=", "IE=", "II=",
-    "LR", "MBF", "O", "OT", "R", "S", "T", "V", "W", "X", "ZA", "ZI", "ZS",
+    "LR", "MBF", "NOLOGO", "O", "OT", "R", "S", "T", "V", "W", "X", "ZA", "ZB", "ZI", "ZS",
     "!A", "!FBR", "!FBX", "!FPA", "!LP", "!Z", "!ZD", 0
 };
 
@@ -175,9 +128,68 @@ static void checkSwitches(const CmdLine &cmd)
     }
 }
 
+/* /ZB: writes the declarations of the classes in name, unless it holds them
+   already: its date must not change for nothing. The exit code */
+static int declarations(const char *source, const char *name, Source &src)
+{
+    ClassDecls *d = new ClassDecls;
+    if (!d->read(src))
+        outOfMemory();
+    if (!d->classes()) {
+        printf("BC16 : fatal error : no CLASS in %s\n", source);
+        return 1;
+    }
+    const char *base = source + strlen(source);
+    while (base > source && !strchr("/\\:", base[-1]))
+        --base;
+    /* what is there */
+    int mark = (int)strlen(declMark), n = 0, c;
+    const char *t = d->text();
+    bool same = true;
+    FILE *f = fopen(name, "rb");
+    if (f) {
+        for (; n < mark && (c = getc(f)) == (unsigned char)declMark[n]; ++n)
+            ;
+        if (n < mark) {
+            printf("BC16 : fatal error : %s was not written by BC16 /ZB, "
+                   "it is kept\n", name);
+            fclose(f);
+            return 1;
+        }
+        while ((c = getc(f)) != EOF && c != '\n')
+            ;
+        while (same && (c = getc(f)) != EOF)
+            if (c != '\r')
+                same = *t && (unsigned char)*t++ == c;
+        same = same && !*t;
+        fclose(f);
+        if (same)
+            return 0;
+    }
+    f = fopen(name, "w");
+    if (f) {
+        fprintf(f, "%s from %s: do not change it\n", declMark, base);
+        fputs(d->text(), f);
+        same = !ferror(f);
+        same = fclose(f) == 0 && same;
+    }
+    if (!f || !same) {
+        printf("BC16 : fatal error : cannot write %s\n", name);
+        return 2;
+    }
+    delete d;
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
-    banner();
+    bool logo = true;
+    for (int a = 1; a < argc; ++a)
+        if (isSwitchChar(argv[a][0]) && stricmp_a(argv[a] + 1, "NOLOGO") == 0)
+            logo = false;
+    if (logo)
+        banner();
+    memoryMessage("BC16 : fatal error : Out of memory");
 
     CmdLine &cmd = *new CmdLine;        /* not on the DOS stack */
     CmdError err = cmd.parse(argc - 1, argv + 1);
@@ -214,6 +226,13 @@ int main(int argc, char **argv)
     if (!f) {
         printf("BC16 : fatal error : cannot open source file %s\n", source);
         return 2;
+    }
+
+    if (cmd.findSwitch("ZB")) {
+        ok = obj ? defaultExt(obj, ".BI", object, FNAME_MAX)
+                 : replaceExt(source, ".BI", object, FNAME_MAX);
+        FileSource src(f, true);
+        return ok ? declarations(source, object, src) : 2;
     }
 
     bool dump = cmd.findSwitch("ZA") != 0;

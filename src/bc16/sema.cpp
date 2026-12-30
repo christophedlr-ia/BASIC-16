@@ -543,6 +543,18 @@ bool Sema::declType(Expr *d, TypeRef &t, bool &as, bool param)
             t = makeType(TB_OBJECT, r->number);
             return true;
         }
+        /* in DECLARE CLASS: a class that is declared later, since classes
+           may refer to each other */
+        if (class_ && classScan_ && !(class_->flags & SYF_DEFINED)) {
+            char name[NAME_SIZE];
+            upperName(name, sizeof name, d->typeName,
+                      (int)strlen(d->typeName));
+            r = newClass(name);
+            if (r) {
+                t = r->type;
+                return true;
+            }
+        }
     }
     error(d, D_TYPE_NOT_DEF);
     return false;
@@ -996,7 +1008,7 @@ TypeRef Sema::operand(Expr *e)
         t = operand(e->a);
         if (!err_ && t.base != TB_OBJECT)
             error(e->a, D_OBJECT_REQUIRED);
-        else if (!globals_->find(name, SK_CLASS))
+        else if (!knownClass(name))
             error(e, D_TYPE_NOT_DEF);
         t = makeType(err_ ? TB_NONE : TB_INTEGER);
         break;

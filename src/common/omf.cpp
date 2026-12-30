@@ -1,6 +1,7 @@
 /*
  * BASIC-16 - OMF objects.
  */
+#include "memory.h"
 #include "omf.h"
 
 #include <stdlib.h>
@@ -550,6 +551,7 @@ bool OmfReader::next()
     if (n > cap_) {
         unsigned char *b = (unsigned char *)realloc(buf_, n);
         if (!b) {
+            outOfMemory();
             error_ = true;
             return false;
         }

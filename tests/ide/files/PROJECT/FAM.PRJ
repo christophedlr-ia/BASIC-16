@@ -1,0 +1,5 @@
+exe = FAMILY
+debug = on
+file = MAIN.BAS /D
+file = PARENT.CLS
+file = CHILD.CLS

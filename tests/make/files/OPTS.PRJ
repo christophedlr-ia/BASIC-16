@@ -1,0 +1,3 @@
+compile = /AH
+link = /STACK:4096
+exe = OTHER

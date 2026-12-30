@@ -17,11 +17,14 @@ Switches:
   /FS      far strings (QBX's runtime only)
   /IB:n /IE:n /II:n  ISAM buffers, EMS to reserve, indexes
   /MBF     CVS, CVD, MKS$, MKD$ use the Microsoft Binary Format
+  /NOLOGO  no banner
   /R       arrays in row-major order
   /V       event trapping, checked after each statement
   /W       event trapping, checked at each line number or label
   /X       error handling with RESUME, RESUME NEXT, RESUME 0 too
   /ZA      print the syntax tree of each line (debugging)
+  /ZB      write the declarations of the classes, for other modules:
+           the .BI of a .CLS (object: its name); no object file
   /ZI      write debugging information (for LINK16 /CO)
   /ZS      check syntax and semantics only (no object file)
 

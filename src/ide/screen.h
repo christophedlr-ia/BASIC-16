@@ -73,6 +73,8 @@ public:
     int cols, rows;
     virtual bool open() = 0;
     virtual void close() = 0;
+    /* Closed: waits for a key, on the screen of a program that has ended */
+    virtual void pause() {}
     /* 16 colors, 0 to 63 for red, green, blue */
     virtual void palette(const U8 (*rgb)[3]) = 0;
     virtual void draw(int x, int y, const Cell *c, int n) = 0;

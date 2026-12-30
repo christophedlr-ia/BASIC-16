@@ -7,8 +7,10 @@
 #include "commands.h"
 #include "edit.h"
 #include "layout.h"
+#include "messages.h"
 #include "screen.h"
 #include "window.h"
+#include "../make16/project.h"
 
 #include <stdio.h>
 
@@ -36,6 +38,18 @@ private:
     Event later_[4];
 };
 
+class ProjectItems : public Items {
+public:
+    ProjectItems(Project &p) : p_(p) {}
+    virtual int count() { return p_.count(); }
+    virtual void item(int i, char *buf, int size);
+private:
+    Project &p_;
+};
+
+/* The tabs of the bottom panel */
+enum { T_WATCHES, T_LOCALS, T_CALLS, T_BREAKS, T_BUILD, T_ERRORS };
+
 class App {
 public:
     App();
@@ -44,6 +58,8 @@ public:
        best one */
     const char *begin(DisplayKind kind, bool test, bool banks,
                       const char *options);
+    /* Where MAKE16 is: beside this program */
+    void tools(const char *program);
     /* A file of the command line */
     void open(const char *name);
     void run();
@@ -100,7 +116,10 @@ private:
     bool openFile(const char *path);
     bool saveDoc(int i, bool as);
     bool closeDoc(int i);
-    bool leave();
+    bool leave(const char *title);
+    /* The name of a file; false: cancelled */
+    bool askFile(const char *title, const char *name, const char *pattern,
+                 const char *ext, char *path);
     int finderDialog(bool change);
     void findNext();
     void change();
@@ -109,6 +128,40 @@ private:
     bool docEnabled(int cmd) const;
     void docCommand(int cmd);
     void checkFull();
+
+    /* projects.cpp */
+    bool openProject(const char *path);
+    bool closeProject();
+    bool saveProject();
+    void sessionName(char *out) const;
+    void saveSession();
+    void loadSession();
+    bool fromProject(const char *path, char *out, int size) const;
+    void newProject();
+    void addToProject();
+    void removeFromProject();
+    void openSelected();
+    void compilerDialog();
+    bool projectEnabled(int cmd) const;
+    void projectCommand(int cmd);
+
+    /* build.cpp */
+    bool sourceAlone();
+    int make16(const char *dir, char **args);
+    bool build(int what);
+    void goToError(int i);
+    void nextError(int by);
+    void runExe(const char *dir, const char *exe);
+    void start();
+    bool buildEnabled(int cmd) const;
+    void buildCommand(int cmd);
+
+    /* A message in the status bar, up to the next key */
+    void note(const char *text);
+    /* The list of a panel, 0: it has none now; where it is */
+    List *listOf(int p);
+    Rect listRect(int p) const;
+    void choose(int p);                 /* its selected line */
 
     /* draw.cpp */
     void draw();
@@ -165,10 +218,23 @@ private:
     int docs_, doc_;
     int firstTab_;                      /* the first file whose tab is seen */
     char dir_[PATH_SIZE], start_[PATH_SIZE];
+    char tools_[PATH_SIZE];             /* with its separator, or "" */
     Finder finder_;
     char *clip_;
     int clipSize_;
     bool numbers_;
+
+    bool hasPrj_;
+    Project prj_, alone_;               /* alone_: without project */
+    char prjPath_[PATH_SIZE], prjDir_[PATH_SIZE];
+    ProjectItems prjItems_;
+    List prjList_;
+    char runArgs_[80];                  /* of the program */
+    Lines lines_;                       /* what the tools answered */
+    Errors errors_;
+    List buildList_, errorList_;
+    char buildDir_[PATH_SIZE];
+    char note_[120];
 
     Window *win_[WINDOWS];              /* the last one is above */
     int windows_;
@@ -179,7 +245,7 @@ private:
     bool dirty_, quit_;
     int mouseX_, mouseY_;
     enum { D_NONE, D_MOVE, D_SIZE, D_BORDER, D_WINDOW, D_TEXT,
-           D_SCROLL } drag_;
+           D_SCROLL, D_LIST } drag_;
     int dragX_, dragY_, border_;
 };
 

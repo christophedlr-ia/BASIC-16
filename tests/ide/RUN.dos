@@ -1,0 +1,149 @@
+== after the program
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ GAME.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 ' writes what it was given; leaves a graphics screen                                         ↑
+│                        ││     2 SCREEN 13                                                                                    █
+│                        ││     3 LINE (0, 0)-(319, 199), 4, BF                                                                ░
+│                        ││     4 OPEN "RES" FOR OUTPUT AS #1                                                                  ░
+│                        ││     5 PRINT #1, "run with ["; COMMAND$; "]"                                                        ░
+│                        ││     6 CLOSE #1                                                                                     ░
+│                        ││     7                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ BC16 /NOLOGO /ZI GAME.BAS,GAME.OBJ;                                                                                          │
+│                                                                                                                              │
+│     0 Warning Error(s)                                                                                                       │
+│     0 Severe  Error(s)                                                                                                       │
+│ LINK16 /NOLOGO /BATCH /NOD /CO GAME.OBJ,GAME.EXE,NUL,B16RT.LIB;                                                              │
+│ GAME.EXE : made                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ The program ended (exit code 0)                                                                                           1:1
+== check: 0 wrong
+== what it wrote
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ GAME.BAS │ RES ───────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 run with [HELLO 12]                                                                          ↑
+│                        ││     2                                                                                              █
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ BC16 /NOLOGO /ZI GAME.BAS,GAME.OBJ;                                                                                          │
+│                                                                                                                              │
+│     0 Warning Error(s)                                                                                                       │
+│     0 Severe  Error(s)                                                                                                       │
+│ LINK16 /NOLOGO /BATCH /NOD /CO GAME.OBJ,GAME.EXE,NUL,B16RT.LIB;                                                              │
+│ GAME.EXE : made                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save   Ctrl+Tab Next file                                                                           1:1
+== run again
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ GAME.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 ' writes what it was given; leaves a graphics screen                                         ↑
+│                        ││     2 SCREEN 13                                                                                    █
+│                        ││     3 LINE (0, 0)-(319, 199), 4, BF                                                                ░
+│                        ││     4 OPEN "RES" FOR OUTPUT AS #1                                                                  ░
+│                        ││     5 PRINT #1, "run with ["; COMMAND$; "]"                                                        ░
+│                        ││     6 CLOSE #1                                                                                     ░
+│                        ││     7                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ GAME.EXE : up to date                                                                                                        │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ The program ended (exit code 0)                                                                                           1:1
+== check: 0 wrong

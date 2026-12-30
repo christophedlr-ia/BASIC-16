@@ -30,13 +30,13 @@
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
-│                        ││       │ Debug                                                    ░                                 │
-│                        ││       │   Shift+F5          Start                                ░                                 │
-│                        ││       │   F5                Continue                             ░                                 │
-└────────────────────────┘└───────│   F8                Step                                 ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│   F10               Procedure Step                       ░─────────────────────────────[■]─┐
-│ No watches                      │   F7                Run to Cursor                        ░                                 │
-│                                 │   F9                Toggle Breakpoint                    ↓                                 │
+│                        ││       │ Build                                                    ░                                 │
+│                        ││       │   Alt+F8            Next Error                           ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│ Debug                                                    ░─────────────────────────────[■]─┐
+│ No watches                      │   Shift+F5          Start                                ░                                 │
+│                                 │   F5                Continue                             ↓                                 │
 │                                 └──────────────────────────────────────────────────────────■                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -59,13 +59,13 @@
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
 │                        ││       │                                                          ↑                                 │
-│                        ││       │ View                                                     ░                                 │
-│                        ││       │   F2                SUBs and Classes...                  ░                                 │
-│                        ││       │   F4                Output Screen                        ░                                 │
-└────────────────────────┘│       │                                                          ░                                 │
-┌─ Structure ────────[■]─┐│       │ Search                                                   ░                                 │
-│ Nothing to show        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │ Search                                                   ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
+└────────────────────────┘│       │                                                          ░                                 │
+┌─ Structure ────────[■]─┐│       │ Build                                                    ░                                 │
+│ Nothing to show        ││       │   Alt+F8            Next Error                           ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │

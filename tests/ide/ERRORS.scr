@@ -1,0 +1,514 @@
+== errors
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ BAD.BAS ──────────────────────────────────────[■]─┐
+│ No project             ││     1 DECLARE SUB Missing                          ↑
+│                        ││     2 CONST Pi = 3                                 █
+│                        ││     3 Pi = 4                                       ░
+│                        ││     4 PRINT "a" + 1                                ░
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│                        ││     7                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BAD.BAS(3,1) : error : Statement unrecognizable                              │
+│ BAD.BAS(4,14) : error : Type mismatch                                        │
+│ BAD.BAS(6,1) : error : FOR without NEXT                                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Statement unrecognizable                                                  3:1
+== check: 0 wrong
+== the next one
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ BAD.BAS ──────────────────────────────────────[■]─┐
+│ No project             ││     1 DECLARE SUB Missing                          ↑
+│                        ││     2 CONST Pi = 3                                 █
+│                        ││     3 Pi = 4                                       ░
+│                        ││     4 PRINT "a" + 1                                ░
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│                        ││     7                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BAD.BAS(3,1) : error : Statement unrecognizable                              │
+│ BAD.BAS(4,14) : error : Type mismatch                                        │
+│ BAD.BAS(6,1) : error : FOR without NEXT                                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Type mismatch                                                            4:14
+== the last one
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ BAD.BAS ──────────────────────────────────────[■]─┐
+│ No project             ││     1 DECLARE SUB Missing                          ↑
+│                        ││     2 CONST Pi = 3                                 █
+│                        ││     3 Pi = 4                                       ░
+│                        ││     4 PRINT "a" + 1                                ░
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│                        ││     7                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BAD.BAS(3,1) : error : Statement unrecognizable                              │
+│ BAD.BAS(4,14) : error : Type mismatch                                        │
+│ BAD.BAS(6,1) : error : FOR without NEXT                                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ FOR without NEXT                                                          6:1
+== chosen
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ BAD.BAS ──────────────────────────────────────[■]─┐
+│ No project             ││     1 DECLARE SUB Missing                          ↑
+│                        ││     2 CONST Pi = 3                                 █
+│                        ││     3 Pi = 4                                       ░
+│                        ││     4 PRINT "a" + 1                                ░
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│                        ││     7                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BAD.BAS(3,1) : error : Statement unrecognizable                              │
+│ BAD.BAS(4,14) : error : Type mismatch                                        │
+│ BAD.BAS(6,1) : error : FOR without NEXT                                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Type mismatch                                                            4:14
+== build
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ BAD.BAS ──────────────────────────────────────[■]─┐
+│ No project             ││     1 DECLARE SUB Missing                          ↑
+│                        ││     2 CONST Pi = 3                                 █
+│                        ││     3 Pi = 4                                       ░
+│                        ││     4 PRINT "a" + 1                                ░
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│                        ││     7                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BC16 /NOLOGO /ZI BAD.BAS,BAD.OBJ;                                            │
+│ BAD.BAS(3,1) : error : Statement unrecognizable                              │
+│ BAD.BAS(4,14) : error : Type mismatch                                        │
+│ BAD.BAS(6,1) : error : FOR without NEXT                                      │
+│                                                                              │
+│     0 Warning Error(s)                                                       │
+│     3 Severe  Error(s)                                                       │
+│                                                                              │
+│ Not linked: 1 file with errors                                               │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                 4:14
+== from the build tab
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ BAD.BAS ──────────────────────────────────────[■]─┐
+│ No project             ││     1 DECLARE SUB Missing                          ↑
+│                        ││     2 CONST Pi = 3                                 █
+│                        ││     3 Pi = 4                                       ░
+│                        ││     4 PRINT "a" + 1                                ░
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│                        ││     7                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BC16 /NOLOGO /ZI BAD.BAS,BAD.OBJ;                                            │
+│ BAD.BAS(3,1) : error : Statement unrecognizable                              │
+│ BAD.BAS(4,14) : error : Type mismatch                                        │
+│ BAD.BAS(6,1) : error : FOR without NEXT                                      │
+│                                                                              │
+│     0 Warning Error(s)                                                       │
+│     3 Severe  Error(s)                                                       │
+│                                                                              │
+│ Not linked: 1 file with errors                                               │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Type mismatch                                                            4:14
+== an error of the linker
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ LINKS.BAS ────────────────────────────────────[■]─┐
+│ No project             ││     1 DECLARE SUB Missing                          ↑
+│                        ││     2 PRINT 1                                      █
+│                        ││     3 Missing                                      ░
+│                        ││     4                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ LINKS.OBJ(LINKS.BAS) : error L2029: 'MISSING' : unresolved external          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ L2029: 'MISSING' : unresolved external                                    1:1
+== check: 0 wrong
+== not a source
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ LINKS.BAS │ NOTES.INC ────────────────────────[■]─┐
+│ No project             ││     1 text                                         ↑
+│                        ││     2                                              █
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                 ┌─ Build ──────────────────────────────[■]─┐                 ░
+│                 │                                          │                 ░
+│                 │  The current file is not a .BAS or .CLS  │                 ░
+│                 │                                          │                 ░
+│                 │                  ► OK ◄                  │                 ░
+│                 │                                          │                 ░
+│                 └──────────────────────────────────────────┘                 ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ LINKS.OBJ(LINKS.BAS) : error L2029: 'MISSING' : unresolved external          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                1:1
+== a name first
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ LINKS.BAS │ NOTES.INC │ UNTITLED.BAS * ───────[■]─┐
+│ No project             ││     1 PRINT 1                                      │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+└────────┌─ Save As ──────────────────────────────────────────────[■]─┐        │
+┌─ Struct│                                                            │        │
+│ Nothing│  File Name: UNTITLED.BAS                                   │        │
+│        │                                                            │        │
+│        │  .                                                         │        │
+│        │                                                            │        │
+│        │  Files                             Directories             │        │
+│        │   BAD.BAS                           ..                     │        │
+│        │   LINKS.BAS                                                │        │
+│        │   NOTES.INC                                                │        │
+│        │                                                            │        │
+│        │                                                            │        │
+│        │                                                            │        │
+│        │                                                            │        │
+│        │                                                            │        │
+│        │                                                            │        │
+│        │                                                            │        │
+│        │                                                            │        │
+│        │                    OK            Cancel                    │        │
+│        │                                                            │        │
+│        └────────────────────────────────────────────────────────────┘        │
+│                        ││                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ LINKS.OBJ(LINKS.BAS) : error L2029: 'MISSING' : unresolved external          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                1:8
+== compiled
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────────[■]─┐┌─ LINKS.BAS │ NOTES.INC │ FRESH.BAS ────────────[■]─┐
+│ No project             ││     1 PRINT 1                                      │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+└────────────────────────┘│                                                    │
+┌─ Structure ────────[■]─┐│                                                    │
+│ Nothing to show        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BC16 /NOLOGO /ZI FRESH.BAS,FRESH.OBJ;                                        │
+│                                                                              │
+│     0 Warning Error(s)                                                       │
+│     0 Severe  Error(s)                                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Compiled without errors                                                   1:8
+== FRESH.BAS
+PRINT 1<

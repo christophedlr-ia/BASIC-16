@@ -1,0 +1,6 @@
+ON ERROR GOTO h
+ERROR 7
+PRINT "back"
+END
+h: PRINT "error"; ERR
+RESUME NEXT

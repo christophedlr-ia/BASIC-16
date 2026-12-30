@@ -598,10 +598,7 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  View      Bottom Panel                                      ↑ │                              │
-│                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
+│                            │││  Search    Find...                                           ↑ │                              │
 │                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
 │                            │││  Search    Repeat Last Find        F3                        ░ │                              │
 │                            │││  Search    Change...                                         ░ │                              │
@@ -609,10 +606,13 @@
 │                            │││  Project   New Project...                                    ░ │                              │
 │                            │││  Project   Add File...                                       ░ │                              │
 │                            │││  Project   Remove File                                       ░ │                              │
+│                            │││  Project   Set as Main Module                                ░ │                              │
 │                            │││  Project   Close Project                                     ░ │                              │
 │                            │││  Build     Compile File                                      ░ │                              │
-│                            │││  Build     Make EXE File                                     █ │                              │
+│                            │││  Build     Make EXE File                                     ░ │                              │
 │                            │││  Build     Rebuild All                                       ░ │                              │
+│                            │││  Build     Next Error              Alt+F8                    █ │                              │
+│                            │││  Build     Previous Error          Alt+F7                    ░ │                              │
 │                            │││  Debug     Start                   Shift+F5                  ░ │                              │
 │                            │││  Debug     Continue                                          ░ │                              │
 │                            │││  Debug     Step                                              ░ │                              │

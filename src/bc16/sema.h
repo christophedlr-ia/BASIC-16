@@ -192,6 +192,8 @@ private:
 
     /* Classes (semacls.cpp) */
     void classStmt(Stmt *s);
+    Symbol *newClass(const char *name);
+    Symbol *knownClass(const char *name);
     void inheritsStmt(Stmt *s);
     void endClass(Stmt *s);
     void membersStmt(Stmt *s);

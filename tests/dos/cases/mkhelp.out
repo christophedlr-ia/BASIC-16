@@ -1,0 +1,18 @@
+BASIC-16 Project Builder Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+Usage: MAKE16 [switches] project | source
+
+  project   a .PRJ, or a .MAK of QBX
+  source    a .BAS or .CLS alone
+
+Switches:
+  /A        compile and link all, even what has not changed
+  /C:file   only compile this file of the project
+  /NOLOGO   no banner
+  /O:file   for a source alone: a project file, for its options
+  /?        show this help
+
+BC16, LINK16 and B16RT.LIB are taken in the directory of MAKE16,
+else through PATH and LIB.
+Exit code: 0: done, 1: errors in the program, 2: other errors

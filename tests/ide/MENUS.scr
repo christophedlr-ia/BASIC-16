@@ -539,14 +539,14 @@
  Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
 == Build
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
-┌─ Project ──────────[■]─┐┌─ Editor ┌─────────────────┐────────────────────────────────────────────────────────────────────────┐
-│ No project             ││ No file │  Compile File   │                                                                        │
-│                        ││         │  Make EXE File  │                                                                        │
-│                        ││         │  Rebuild All    │                                                                        │
-│                        ││         └─────────────────┘                                                                        │
-│                        ││                                                                                                    │
-│                        ││                                                                                                    │
-│                        ││                                                                                                    │
+┌─ Project ──────────[■]─┐┌─ Editor ┌──────────────────────────┐───────────────────────────────────────────────────────────────┐
+│ No project             ││ No file │  Compile File            │                                                               │
+│                        ││         │  Make EXE File           │                                                               │
+│                        ││         │  Rebuild All             │                                                               │
+│                        ││         ├──────────────────────────┤                                                               │
+│                        ││         │  Next Error       Alt+F8 │                                                               │
+│                        ││         │  Previous Error   Alt+F7 │                                                               │
+│                        ││         └──────────────────────────┘                                                               │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │

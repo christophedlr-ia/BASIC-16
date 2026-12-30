@@ -12,11 +12,17 @@ namespace b16 {
 
 App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
     panel_(P_EDIT), inPanel_(true), zoomed_(false), tab_(0), docs_(0),
-    doc_(0), firstTab_(0), clip_(0), clipSize_(0), numbers_(true), windows_(0),
+    doc_(0), firstTab_(0), clip_(0), clipSize_(0), numbers_(true), hasPrj_(false),
+    prjItems_(prj_), errors_(lines_), windows_(0),
     lastWindow_(0), menu_(-1), item_(0), message_(0), dirty_(true), quit_(false),
     mouseX_(-1), mouseY_(-1), drag_(D_NONE), dragX_(0), dragY_(0), border_(-1)
 {
-    options_[0] = '\0';
+    options_[0] = tools_[0] = runArgs_[0] = note_[0] = '\0';
+    prjPath_[0] = prjDir_[0] = buildDir_[0] = '\0';
+    alone_.debug = true;
+    prjList_.items = &prjItems_;
+    buildList_.items = &lines_;
+    errorList_.items = &errors_;
     currentDirectory(start_);
     if (!fullPath(start_, ".", dir_))
         strcpy(dir_, start_);
@@ -55,8 +61,17 @@ const char *App::begin(DisplayKind kind, bool test, bool banks,
     return err;
 }
 
+void App::tools(const char *program)
+{
+    char path[PATH_SIZE];
+    const char *n = fileName(program);
+    if (n > program && fullPath(start_, program, path))
+        sprintf(tools_, "%.*s", (int)(fileName(path) - path), path);
+}
+
 const char *App::end()
 {
+    saveSession();
     keepLayout();
     d_->close();
     return save() ? 0 : "Cannot write the options";
@@ -70,7 +85,10 @@ void App::open(const char *name)
     if (!strchr(fileName(path), '.') && !fileExists(path) &&
         strlen(path) + 5 < PATH_SIZE)
         strcat(path, ".BAS");
-    openFile(path);
+    if (isProjectName(path) && fileExists(path))
+        openProject(path);
+    else
+        openFile(path);
 }
 
 void App::run()
@@ -348,6 +366,9 @@ void App::dispatch(const Event &e)
         if (docs_ && panelShown(P_EDIT) &&
             panelRect(P_EDIT).has(e.x, e.y))
             docList_[doc_]->scroll(e.wheel);
+        for (int p = 1; p < P_COUNT; ++p)
+            if (panelShown(p) && listOf(p) && listRect(p).has(e.x, e.y))
+                listOf(p)->mouse(e, listRect(p));
         break;
     }
 }
@@ -356,6 +377,7 @@ void App::key(Key k)
 {
     Window *w = current();
     int c;
+    note_[0] = '\0';
     if (w) {
         if (w->key(k) || w->modal)
             return;
@@ -381,6 +403,17 @@ void App::key(Key k)
         tab_ = (tab_ + (k == KEY_LEFT ? n - 1 : 1)) % n;
         return;
     }
+    List *l = inPanel_ ? listOf(panel_) : 0;
+    if (l && k == KEY_ENTER) {
+        choose(panel_);
+        return;
+    }
+    if (l && l->key(k))
+        return;
+    if (l && panel_ == P_PROJECT && k == KEY_DEL) {
+        run(C_PRJDEL);
+        return;
+    }
     /* a command comes before what the key does in the text */
     c = keys.find(k);
     if (c && enabled(c)) {
@@ -395,6 +428,7 @@ void App::down(const Event &e)
 {
     int i;
     drag_ = D_NONE;
+    note_[0] = '\0';
     for (i = windows_ - 1; i >= 0; --i) {
         Window *w = win_[i];
         if (!w->r.has(e.x, e.y)) {
@@ -475,8 +509,52 @@ void App::down(const Event &e)
                    e.y > r.y && e.y < r.bottom() - 1) {
             drag_ = D_SCROLL;
             docList_[doc_]->scrollBar(e.y - r.y - 1);
+        } else if (listOf(i) && e.y > r.y && e.y < r.bottom() - 1) {
+            drag_ = D_LIST;
+            if (listOf(i)->mouse(e, listRect(i))) {
+                drag_ = D_NONE;
+                choose(i);
+            }
         }
         return;
+    }
+}
+
+void App::note(const char *text)
+{
+    sprintf(note_, "%.*s", (int)sizeof note_ - 1, text);
+}
+
+List *App::listOf(int p)
+{
+    List *l = p == P_PROJECT && hasPrj_ ? &prjList_
+            : p != P_BOTTOM ? 0
+            : tab_ == T_BUILD ? &buildList_
+            : tab_ == T_ERRORS ? &errorList_ : 0;
+    return l && l->items->count() ? l : 0;
+}
+
+/* The scroll bar takes the column after it, on the frame */
+Rect App::listRect(int p) const
+{
+    Rect r = panelRect(p);
+    r.set(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    return r;
+}
+
+void App::choose(int p)
+{
+    if (p == P_PROJECT)
+        openSelected();
+    else if (tab_ == T_ERRORS)
+        goToError(errorList_.sel);
+    else if (tab_ == T_BUILD) {
+        /* the same message in the other list, if this line is one */
+        int i = errors_.of(buildList_.sel);
+        if (i >= 0) {
+            errorList_.select(i);
+            goToError(i);
+        }
     }
 }
 
@@ -501,6 +579,10 @@ void App::drag(const Event &e)
     case D_TEXT:
         if (e.type == EV_MOVE)
             docList_[doc_]->mouse(e, textRect(), numbers_);
+        break;
+    case D_LIST:
+        if (e.type == EV_MOVE && listOf(panel_))
+            listOf(panel_)->mouse(e, listRect(panel_));
         break;
     case D_SCROLL:
         if (e.type == EV_MOVE)
@@ -562,6 +644,10 @@ bool App::enabled(int c) const
     if (c >= C_NEW && c <= C_SAVEALL || c >= C_UNDO && c <= C_SELALL ||
         c >= C_FIND && c <= C_GOTO)
         return docEnabled(c);
+    if (c >= C_PRJNEW && c <= C_PRJCLOSE)
+        return projectEnabled(c);
+    if (c >= C_COMPILE && c <= C_CONT)
+        return buildEnabled(c);
     return true;
 }
 
@@ -583,7 +669,7 @@ void App::run(int c)
         return;
     switch (c) {
     case C_EXIT:
-        quit_ = leave() || quit_;
+        quit_ = leave("Exit") || quit_;
         break;
     case C_PROJECT:
         showPanel(P_PROJECT, !layout_.shown(P_PROJECT));
@@ -623,7 +709,14 @@ void App::run(int c)
     case C_KEYS: keyDialog(); break;
     case C_HELPKEYS: helpKeys(); break;
     case C_ABOUT: about(); break;
-    default: docCommand(c);
+    case C_COMPILER: compilerDialog(); break;
+    default:
+        if (c >= C_PRJNEW && c <= C_PRJCLOSE)
+            projectCommand(c);
+        else if (c >= C_COMPILE && c <= C_CONT)
+            buildCommand(c);
+        else
+            docCommand(c);
     }
 }
 

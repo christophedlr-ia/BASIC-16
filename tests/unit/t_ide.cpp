@@ -5,6 +5,7 @@
 
 #include "../../src/ide/commands.h"
 #include "../../src/ide/layout.h"
+#include "../../src/ide/messages.h"
 
 using namespace b16;
 
@@ -152,4 +153,32 @@ TEST(ide_mouse)
     CHECK(m.feed(5, 5, 0, 1910, e));
     CHECK(m.feed(6, 5, 1, 1950, e) && e.type == EV_DOWN && !e.twice);
     CHECK(m.feed(7, 5, 1, 1960, e) && e.type == EV_MOVE && e.buttons == 1);
+}
+
+/* The messages of BC16, LINK16 and MAKE16 */
+TEST(ide_messages)
+{
+    Message m;
+    CHECK(parseMessage("SUB/A.BAS(12,5) : error : Type mismatch", m));
+    CHECK_STR(m.file, "SUB/A.BAS");
+    CHECK_INT(m.line, 12);
+    CHECK_INT(m.col, 5);
+    CHECK(!m.warning);
+    CHECK_STR(m.text, "Type mismatch");
+    CHECK(parseMessage("A.BAS(3) : warning : x : y", m));
+    CHECK(m.warning);
+    CHECK_INT(m.line, 3);
+    CHECK_INT(m.col, 0);
+    CHECK_STR(m.text, "x : y");
+    CHECK(parseMessage("A.OBJ(A.BAS) : error L2029: 'F' : unresolved external",
+                       m));
+    CHECK_STR(m.file, "A.OBJ");
+    CHECK_INT(m.line, 0);
+    CHECK(parseMessage("LINK16 : fatal error L1093: A.OBJ : not found", m));
+    CHECK_STR(m.file, "");
+    CHECK(!parseMessage("A.EXE : made", m));
+    CHECK(!parseMessage("A.EXE : errors were made", m));
+    CHECK(!parseMessage(" : error : x", m));
+    CHECK(!parseMessage("BC16 /NOLOGO A.BAS,A.OBJ;", m));
+    CHECK(!parseMessage("", m));
 }

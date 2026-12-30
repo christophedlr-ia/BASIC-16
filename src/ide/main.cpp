@@ -102,6 +102,7 @@ int main(int argc, char **argv)
         printf("IDE16: cannot read %s or write %s\n", keys, out);
         return 2;
     }
+    a->tools(argv[0]);
     const char *err = a->begin(kind, keys[0] != 0, banks, options);
     if (!err) {
         for (int k = 1; k < argc; ++k)

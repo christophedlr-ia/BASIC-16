@@ -34,6 +34,7 @@ else
     # (not those of a tool that this build does not have: DBG16, IDE16)
     [ -f "$build/DBG16.EXE" ] || cases=$(echo "$cases" | grep -v '^dbg')
     [ -f "$build/IDE16.EXE" ] || cases=$(echo "$cases" | grep -v '^ide')
+    [ -f "$build/MAKE16.EXE" ] || cases=$(echo "$cases" | grep -v '^mk')
 fi
 
 n=0

@@ -117,7 +117,10 @@ void App::drawPanel(int p)
     s_.fill(r, ' ', A_TEXT);
     s_.frame(r, attr);
     if (!n) {
-        int x = s_.text(r.x + 3, r.y, attr, panelNames[p]);
+        const char *t = panelNames[p];
+        if (p == P_PROJECT && hasPrj_)
+            t = fileName(prjPath_);
+        int x = s_.text(r.x + 3, r.y, attr, t, r.w - 11);
         s_.put(r.x + 2, r.y, ' ', attr);
         s_.put(x, r.y, ' ', attr);
     }
@@ -144,7 +147,14 @@ void App::drawPanel(int p)
         docList_[doc_]->draw(s_, textRect(), on, numbers_);
         return;
     }
+    List *l = listOf(p);
+    if (l) {
+        s_.noClip();
+        l->draw(s_, listRect(p), A_TEXT, on ? A_SELECT : A_TAB_ON);
+        return;
+    }
     s_.text(r.x + 2, r.y + 1, A_WEAK,
+            p == P_PROJECT && hasPrj_ ? "No files" :
             p == P_BOTTOM ? emptyTab[tab_] : emptyText[p], r.w - 4);
     s_.noClip();
 }
@@ -284,6 +294,8 @@ void App::drawStatus()
     } else if (!t && w) {
         t = w->hint();
     }
+    if (!t && note_[0])
+        t = note_;
     if (!t && editing() && docList_[doc_]->pending())
         t = "Ctrl+Q ...   S D Line   E X Window   R C File   Y Delete   "
             "F Find   A Change";

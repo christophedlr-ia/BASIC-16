@@ -1,0 +1,97 @@
+== make TRAP
+BC16 /NOLOGO /X TRAP.BAS,TRAP.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD TRAP.OBJ,TRAP.EXE,NUL,B16RT.LIB;
+TRAP.EXE : made
+== make TRAP.BAS
+TRAP.EXE : up to date
+== make /A TRAP.BAS
+BC16 /NOLOGO /X TRAP.BAS,TRAP.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD TRAP.OBJ,TRAP.EXE,NUL,B16RT.LIB;
+TRAP.EXE : made
+== make /O:OPTS.PRJ TRAP
+BC16 /NOLOGO /AH /X TRAP.BAS,TRAP.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD /STACK:4096 TRAP.OBJ,TRAP.EXE,NUL,B16RT.LIB;
+TRAP.EXE : made
+== make LONG
+BC16 /NOLOGO LONG1.BAS,LONG1.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM2.BAS,SUBDIR/LONGNAM2.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM3.BAS,SUBDIR/LONGNAM3.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM4.BAS,SUBDIR/LONGNAM4.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM5.BAS,SUBDIR/LONGNAM5.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD @B16LINK.$$$
+Object Modules [.OBJ]: LONG1.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM2.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM3.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM4.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM5.OBJ
+Run File [LONG1.exe]: LONG.EXE
+List File [NUL.MAP]: NUL
+Libraries [.LIB]: B16RT.LIB;
+LONG.EXE : made
+== make QB.MAK
+BC16 /NOLOGO LONG1.BAS,LONG1.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM2.BAS,SUBDIR/LONGNAM2.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM3.BAS,SUBDIR/LONGNAM3.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM4.BAS,SUBDIR/LONGNAM4.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+BC16 /NOLOGO SUBDIR/LONGNAM5.BAS,SUBDIR/LONGNAM5.OBJ;
+
+    0 Warning Error(s)
+    0 Severe  Error(s)
+LINK16 /NOLOGO /BATCH /NOD @B16LINK.$$$
+Object Modules [.OBJ]: LONG1.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM2.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM3.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM4.OBJ+
+Object Modules [.OBJ]: SUBDIR/LONGNAM5.OBJ
+Run File [LONG1.exe]: QB.EXE
+List File [NUL.MAP]: NUL
+Libraries [.LIB]: B16RT.LIB;
+QB.EXE : made
+== make TWICE.PRJ
+MAKE16 : fatal error : LONG1.BAS and LONG1.CLS would both give LONG1.OBJ
+== make WRONG.PRJ
+MAKE16 : fatal error : WRONG.PRJ(2) : not understood: fil = X
+== make NOTHERE.PRJ
+MAKE16 : fatal error : cannot open NOTHERE.PRJ
+== make NOTHERE.BAS
+MAKE16 : fatal error : cannot open NOTHERE.BAS
+
+Not linked: 1 file with errors
+== make /Q TRAP
+MAKE16 : fatal error : unknown switch /Q

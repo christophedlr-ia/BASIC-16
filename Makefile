@@ -18,6 +18,7 @@
 #   make dbgcheck   debugging information (BC16 /ZI, LINK16 /CO)
 #   make sescheck   sessions of the debugger DBG16
 #   make idecheck   the IDE driven by recorded keys (tests/ide)
+#   make makecheck  projects built by MAKE16
 #   make dbgrun     the programs of rtcheck under DBG16
 #   make linkcheck  cgcheck linked by LINK16 instead of the QBX LINK
 #   make check      test + dostest + omfcheck + cgcheck + rtcheck + linkcheck
@@ -43,10 +44,10 @@ DOS32_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=dos -mf -i=$(WATCOM)/h
 HOST_CXX := wpp386
 HOST_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=linux -i=$(WATCOM)/lh
 
-COMMON_SRC := src/common/cmdline.cpp src/common/dbginfo.cpp src/common/omf.cpp src/common/path.cpp \
+COMMON_SRC := src/common/cmdline.cpp src/common/dbginfo.cpp src/common/include.cpp src/common/memory.cpp src/common/omf.cpp src/common/path.cpp \
               src/common/platform.cpp
 # Compiler sources except main.cpp (also linked into the unit tests).
-BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
+BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/clsdecl.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/parsecls.cpp \
                 src/bc16/sema.cpp src/bc16/semacls.cpp \
                 src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp \
@@ -62,25 +63,29 @@ DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
              src/bc16/types.cpp
 # The development environment: 32 bits only
 IDE16_LIB_SRC := src/ide/commands.cpp src/ide/dialog.cpp src/ide/keys.cpp \
-             src/ide/layout.cpp src/ide/screen.cpp src/ide/syntax.cpp \
+             src/ide/layout.cpp src/ide/messages.cpp src/ide/screen.cpp src/ide/syntax.cpp \
              src/ide/text.cpp src/ide/window.cpp
-IDE16_SRC := src/ide/main.cpp src/ide/app.cpp src/ide/dosdisp.cpp \
+IDE16_SRC := src/ide/main.cpp src/common/spawn.cpp src/ide/app.cpp src/ide/dosdisp.cpp \
              src/ide/docs.cpp src/ide/draw.cpp src/ide/edit.cpp src/ide/disk.cpp \
              src/ide/menu.cpp src/ide/options.cpp \
+             src/ide/projects.cpp src/ide/build.cpp src/make16/project.cpp \
              src/ide/script.cpp src/ide/ttydisp.cpp $(IDE16_LIB_SRC)
+# Projects: the builder; the IDE shares project.cpp
+MAKE16_LIB_SRC := src/make16/project.cpp src/make16/scan.cpp
+MAKE16_SRC := src/make16/main.cpp src/make16/build.cpp src/bc16/clsdecl.cpp src/common/spawn.cpp $(MAKE16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
 # The unit tests: one program on the host, two under DOS, where one would
 # not leave enough memory: UNITTEST (the compiler) and UNITTES2 (the rest)
 UNIT2_TESTS := $(addprefix tests/unit/t_,cmdl.cpp dbg.cpp link.cpp num.cpp omf.cpp)
 # (the IDE: 32 bits only)
-UNIT3_TESTS := tests/unit/t_ide.cpp tests/unit/t_text.cpp
+UNIT3_TESTS := tests/unit/t_ide.cpp tests/unit/t_make.cpp tests/unit/t_text.cpp
 UNIT2_LIB  := src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp \
               src/dbg16/srcmap.cpp src/dbg16/number.cpp
 UNIT1_SRC  := tests/unit/runner.cpp \
               $(filter-out $(UNIT2_TESTS) $(UNIT3_TESTS),$(wildcard tests/unit/t_*.cpp)) $(BC16_LIB_SRC)
 UNIT2_SRC  := tests/unit/runner.cpp $(UNIT2_TESTS) $(UNIT2_LIB)
-UNIT_SRC   := $(UNIT1_SRC) $(UNIT2_TESTS) $(UNIT2_LIB) $(UNIT3_TESTS) $(IDE16_LIB_SRC)
+UNIT_SRC   := $(UNIT1_SRC) $(UNIT2_TESTS) $(UNIT2_LIB) $(UNIT3_TESTS) $(IDE16_LIB_SRC) $(MAKE16_LIB_SRC)
 
 objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 
@@ -89,13 +94,13 @@ DOS32_COMMON := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
 .PHONY: all dos dos16 host rt test dostest samples omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck \
-        dbgcheck sescheck dbgrun swaprun idecheck check clean
+        dbgcheck sescheck dbgrun swaprun idecheck makecheck check clean
 
 all: dos dos16 host rt
 
-dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/DBG16.EXE $(DOSDIR)/IDE16.EXE $(DOSDIR)/UNITTEST.EXE
+dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/MAKE16.EXE $(DOSDIR)/DBG16.EXE $(DOSDIR)/IDE16.EXE $(DOSDIR)/UNITTEST.EXE
 dos16: $(DOS16DIR)/BC16.EXE $(DOS16DIR)/LINK16.EXE $(DOS16DIR)/UNITTEST.EXE $(DOS16DIR)/UNITTES2.EXE
-host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/ide16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
+host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/make16 $(HOSTDIR)/ide16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
 
 # One compile rule per source, for each target. The literals of the unit
 # tests are kept out of DGROUP (-zc), which they would fill.
@@ -107,7 +112,7 @@ $(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOSDI
 $(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(HOSTDIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -fo=$$@ $$<
 endef
-$(foreach s,$(sort $(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(DBG16_SRC) $(IDE16_SRC) $(UNIT_SRC) $(OMFTOOL_SRC)),$(eval $(call compile_rule,$(s))))
+$(foreach s,$(sort $(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(DBG16_SRC) $(IDE16_SRC) $(MAKE16_SRC) $(UNIT_SRC) $(OMFTOOL_SRC)),$(eval $(call compile_rule,$(s))))
 
 comma := ,
 empty :=
@@ -130,6 +135,8 @@ $(DOSDIR)/BC16.EXE: $(call objs,$(DOSDIR),$(BC16_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
 $(DOSDIR)/LINK16.EXE: $(call objs,$(DOSDIR),$(LINK16_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
+$(DOSDIR)/MAKE16.EXE: $(call objs,$(DOSDIR),$(MAKE16_SRC)) $(DOS32_COMMON)
+	$(DOS32_LINK)
 # the real-mode part of the debugger: a binary image, as a list of bytes
 $(DOSDIR)/trap.inc: src/dbg16/trap.asm | $(DOSDIR)
 	wasm -q -0 -fo=$(DOSDIR)/trap.obj $<
@@ -139,7 +146,7 @@ $(DOSDIR)/src_dbg16_target.obj: $(DOSDIR)/trap.inc
 $(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) \
                       $(filter-out %_omf.obj %_cmdline.obj,$(DOS32_COMMON))
 	$(DOS32_LINK)
-$(DOSDIR)/IDE16.EXE: $(call objs,$(DOSDIR),$(IDE16_SRC) src/common/platform.cpp src/bc16/keywords.cpp)
+$(DOSDIR)/IDE16.EXE: $(call objs,$(DOSDIR),$(IDE16_SRC) src/common/platform.cpp src/common/path.cpp src/bc16/keywords.cpp)
 	$(DOS32_LINK)
 $(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
@@ -157,7 +164,9 @@ $(HOSTDIR)/bc16: $(call objs,$(HOSTDIR),$(BC16_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
 $(HOSTDIR)/link16: $(call objs,$(HOSTDIR),$(LINK16_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
-$(HOSTDIR)/ide16: $(call objs,$(HOSTDIR),$(IDE16_SRC) src/common/platform.cpp src/bc16/keywords.cpp)
+$(HOSTDIR)/make16: $(call objs,$(HOSTDIR),$(MAKE16_SRC)) $(HOST_COMMON)
+	$(HOST_LINK)
+$(HOSTDIR)/ide16: $(call objs,$(HOSTDIR),$(IDE16_SRC) src/common/platform.cpp src/common/path.cpp src/bc16/keywords.cpp)
 	$(HOST_LINK)
 $(HOSTDIR)/omftool: $(call objs,$(HOSTDIR),$(OMFTOOL_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
@@ -190,9 +199,10 @@ $(DOSDIR) $(DOS16DIR) $(HOSTDIR) $(RTDIR):
 test: $(HOSTDIR)/unittest
 	$(HOSTDIR)/unittest
 
-dostest: dos dos16
+dostest: dos dos16 host rt
 	tests/dos/run.sh $(DOSDIR)
 	tests/dos/run.sh $(DOS16DIR)
+	tests/dos/lowmem.sh $(DOS16DIR)
 
 # Needs the QBX reference install in ref/QBX (not in git).
 samples: $(HOSTDIR)/bc16
@@ -213,7 +223,10 @@ dbgrun: host dos rt
 	B16_LINK16=1 B16_DBG16=1 tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
 # The IDE, driven by recorded keys and clicks
-idecheck: $(HOSTDIR)/ide16 $(DOSDIR)/IDE16.EXE
+makecheck: host $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/MAKE16.EXE rt
+	tests/make/makecheck.sh
+
+idecheck: host dos rt
 	tests/ide/idecheck.sh $(HOSTDIR) $(DOSDIR)
 
 # The same, the debugger having a screen of its own
@@ -240,7 +253,7 @@ dbgcheck: host dos rt
 sescheck: host dos rt
 	tests/dbg16/ses.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
-check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck dbgcheck sescheck dbgrun swaprun idecheck
+check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck dbgcheck sescheck dbgrun swaprun idecheck makecheck
 
 clean:
 	rm -rf build

@@ -1,0 +1,877 @@
+== the project
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PARENT.BI'                                                                       ↑
+│   PARENT.CLS           ││     2 '$INCLUDE: 'CHILD.BI'                                                                        █
+│   CHILD.CLS            ││     3 DIM p AS Parent, c AS Child                                                                  ░
+│                        ││     4 p = NEW Parent                                                                               ░
+│                        ││     5 p.Add NEW Child("one")                                                                       ░
+│                        ││     6 p.Add NEW Child("two")                                                                       ░
+│                        ││     7 c = p.Head                                                                                   ░
+│                        ││     8 WHILE NOT c IS NOTHING                                                                       ░
+│                        ││     9   c.Show                                                                                     ░
+│                        ││    10   c = c.NextOne                                                                              ░
+│                        ││    11 WEND                                                                                         ░
+│                        ││    12 PRINT p.Count                                                                                ░
+└────────────────────────┘│    13                                                                                              ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                1:1
+== check: 0 wrong
+== the menu
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BA┌──────────────────────────┐───────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$│  Compile File            │                                                               ↑
+│   PARENT.CLS           ││     2 '$│  Make EXE File           │                                                               █
+│   CHILD.CLS            ││     3 DI│  Rebuild All             │                                                               ░
+│                        ││     4 p ├──────────────────────────┤                                                               ░
+│                        ││     5 p.│  Next Error       Alt+F8 │                                                               ░
+│                        ││     6 p.│  Previous Error   Alt+F7 │                                                               ░
+│                        ││     7 c └──────────────────────────┘                                                               ░
+│                        ││     8 WHILE NOT c IS NOTHING                                                                       ░
+│                        ││     9   c.Show                                                                                     ░
+│                        ││    10   c = c.NextOne                                                                              ░
+│                        ││    11 WEND                                                                                         ░
+│                        ││    12 PRINT p.Count                                                                                ░
+└────────────────────────┘│    13                                                                                              ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Compiles the current file with BC16                                                                                       1:1
+== made
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PARENT.BI'                                                                       ↑
+│   PARENT.CLS           ││     2 '$INCLUDE: 'CHILD.BI'                                                                        █
+│   CHILD.CLS            ││     3 DIM p AS Parent, c AS Child                                                                  ░
+│                        ││     4 p = NEW Parent                                                                               ░
+│                        ││     5 p.Add NEW Child("one")                                                                       ░
+│                        ││     6 p.Add NEW Child("two")                                                                       ░
+│                        ││     7 c = p.Head                                                                                   ░
+│                        ││     8 WHILE NOT c IS NOTHING                                                                       ░
+│                        ││     9   c.Show                                                                                     ░
+│                        ││    10   c = c.NextOne                                                                              ░
+│                        ││    11 WEND                                                                                         ░
+│                        ││    12 PRINT p.Count                                                                                ░
+└────────────────────────┘│    13                                                                                              ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ BC16 /NOLOGO /ZI PARENT.CLS,PARENT.OBJ;                                                                                      ↑
+│                                                                                                                              ░
+│     0 Warning Error(s)                                                                                                       ░
+│     0 Severe  Error(s)                                                                                                       ░
+│ BC16 /NOLOGO /ZI CHILD.CLS,CHILD.OBJ;                                                                                        ░
+│                                                                                                                              ░
+│     0 Warning Error(s)                                                                                                       ░
+│     0 Severe  Error(s)                                                                                                       ░
+│ LINK16 /NOLOGO /BATCH /NOD /CO MAIN.OBJ+PARENT.OBJ+CHILD.OBJ,FAMILY.EXE,NUL,B16RT.LIB;                                       █
+│ FAMILY.EXE : made                                                                                                            ↓
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ FAMILY.EXE : made                                                                                                         1:1
+== check: 0 wrong
+== up to date
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PARENT.BI'                                                                       ↑
+│   PARENT.CLS           ││     2 '$INCLUDE: 'CHILD.BI'                                                                        █
+│   CHILD.CLS            ││     3 DIM p AS Parent, c AS Child                                                                  ░
+│                        ││     4 p = NEW Parent                                                                               ░
+│                        ││     5 p.Add NEW Child("one")                                                                       ░
+│                        ││     6 p.Add NEW Child("two")                                                                       ░
+│                        ││     7 c = p.Head                                                                                   ░
+│                        ││     8 WHILE NOT c IS NOTHING                                                                       ░
+│                        ││     9   c.Show                                                                                     ░
+│                        ││    10   c = c.NextOne                                                                              ░
+│                        ││    11 WEND                                                                                         ░
+│                        ││    12 PRINT p.Count                                                                                ░
+└────────────────────────┘│    13                                                                                              ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ FAMILY.EXE : up to date                                                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ FAMILY.EXE : up to date                                                                                                   1:1
+== the switches
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PARENT.BI'                                                                       ↑
+│   PARENT.CLS           ││     2 '$INCLUDE: 'CHILD.BI'                                                                        █
+│   CHILD.CLS            ││     3 DIM p AS Parent, c AS Child                                                                  ░
+│                        ││     4 p = NEW Parent                                                                               ░
+│                        ││     5 p.Add NEW Child("one")                                                                       ░
+│                        ││     6 p.Add NEW Child("two")                                                                       ░
+│                        ││     7 c = p.Head                                                                                   ░
+│                        ││     8 WHILE NOT c IS NOTHING                                                                       ░
+│                        ││     9   c.Show                                                                                     ░
+│                        ││    10   c = c.NextOne                                                                              ░
+│                        ││    11 WEND                                                                                         ░
+│                        ││    12 PRINT p.Count                                                                                ░
+└────────────────────────┘│    13                                                                                              ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││     ┌─ Compiler and Linker: Project ───────────────────────────[■]─┐                               ░
+│                        ││     │                                                              │                               ░
+│                        ││     │      BC16 Switches:                                          │                               ░
+│                        ││     │                                                              │                               ░
+│                        ││     │    LINK16 Switches:                                          │                               ░
+│                        ││     │                                                              │                               ░
+│                        ││     │           EXE File: FAMILY                                   │                               ░
+│                        ││     │                                                              │                               ░
+│                        ││     │  Program Arguments:                                          │                               ░
+│                        ││     │                                                              │                               ░
+│                        ││     │   [x] Debugging Information      (•) BASIC-16 Runtime        │                               ░
+│                        ││     │                                  ( ) QBX Runtime             │                               ░
+│                        ││     │                                                              │                               ░
+│                        ││     │                    OK            Cancel                      │                               ░
+│                        ││     │                                                              │                               ░
+│                        ││     └──────────────────────────────────────────────────────────────┘                               ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ FAMILY.EXE : up to date                                                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                                1:1
+== FAM.PRJ
+' BASIC-16 project
+exe = FAMI.EXE
+debug = on
+file = MAIN.BAS /D
+file = PARENT.CLS
+file = CHILD.CLS
+<
+== the second file
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS ────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'CHILD.BI'                                                                        ↑
+│   PARENT.CLS           ││     2 DEFINT A-Z                                                                                   █
+│   CHILD.CLS            ││     3 CLASS Parent                                                                                 ░
+│                        ││     4   PRIVATE first AS Child, n                                                                  ░
+│                        ││     5   SUB Add (c AS Child)                                                                       ░
+│                        ││     6     c.Link ME, first                                                                         ░
+│                        ││     7     first = c: n = n + 1                                                                     ░
+│                        ││     8   END SUB                                                                                    ░
+│                        ││     9   FUNCTION Count                                                                             ░
+│                        ││    10     Count = n                                                                                ░
+│                        ││    11   END FUNCTION                                                                               ░
+│                        ││    12   FUNCTION Head AS Child                                                                     ░
+└────────────────────────┘│    13     Head = first                                                                             ░
+┌─ Structure ────────[■]─┐│    14   END FUNCTION                                                                               ░
+│ Nothing to show        ││    15 END CLASS                                                                                    ░
+│                        ││    16                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ FAMILY.EXE : up to date                                                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save   Ctrl+Tab Next file                                                                           1:1
+== add a file
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS ────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'CHILD.BI'                                                                        ↑
+│   PARENT.CLS           ││     2 DEFINT A-Z                                                                                   █
+│   CHILD.CLS            ││     3 CLASS Parent                                                                                 ░
+│                        ││     4   PRIVATE first AS Child, n                                                                  ░
+│                        ││     5   SUB Add (c AS Child)                                                                       ░
+│                        ││     6     c.Link ME, first                                                                         ░
+│                        ││     7     first = c: n = n + 1                                                                     ░
+│                        ││     8   END SUB                                                                                    ░
+│                        ││     9   FUNCTION Count                                                                             ░
+│                        ││    10     Count = n                                                                                ░
+│                        ││    11   END FUNCTION                                                                               ░
+│                        ││    12┌─ Add File ─────────────────────────────────────────────[■]─┐                                ░
+└────────────────────────┘│    13│                                                            │                                ░
+┌─ Structure ────────[■]─┐│    14│  File Name: *.BAS;*.CLS;*.BI;*.OBJ;*.LIB                   │                                ░
+│ Nothing to show        ││    15│                                                            │                                ░
+│                        ││    16│  .                                                         │                                ░
+│                        ││      │                                                            │                                ░
+│                        ││      │  Files                             Directories             │                                ░
+│                        ││      │   CHILD.BI                          ..                     │                                ░
+│                        ││      │   CHILD.CLS                                                │                                ░
+│                        ││      │   CHILD.OBJ                                                │                                ░
+│                        ││      │   MAIN.BAS                                                 │                                ░
+│                        ││      │   MAIN.OBJ                                                 │                                ░
+│                        ││      │   ONE.BAS                                                  │                                ░
+│                        ││      │   PARENT.BI                                                │                                ░
+│                        ││      │   PARENT.CLS                                               │                                ░
+│                        ││      │   PARENT.OBJ                                               │                                ░
+│                        ││      │   TWO.BAS                                                  │                                ░
+│                        ││      │                                                            │                                ░
+│                        ││      │                    OK            Cancel                    │                                ░
+│                        ││      │                                                            │                                ░
+│                        ││      └────────────────────────────────────────────────────────────┘                                ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ FAMILY.EXE : up to date                                                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                                1:1
+== it does not exist
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS ────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'CHILD.BI'                                                                        ↑
+│   PARENT.CLS           ││     2 DEFINT A-Z                                                                                   █
+│   CHILD.CLS            ││     3 CLASS Parent                                                                                 ░
+│                        ││     4   PRIVATE first AS Child, n                                                                  ░
+│                        ││     5   SUB Add (c AS Child)                                                                       ░
+│                        ││     6     c.Link ME, first                                                                         ░
+│                        ││     7     first = c: n = n + 1                                                                     ░
+│                        ││     8   END SUB                                                                                    ░
+│                        ││     9   FUNCTION Count                                                                             ░
+│                        ││    10     Count = n                                                                                ░
+│                        ││    11   END FUNCTION                                                                               ░
+│                        ││    12   FUNCTION Head AS Child                                                                     ░
+└────────────────────────┘│    13     Head = first                                                                             ░
+┌─ Structure ────────[■]─┐│    14   END FUNCTION                                                                               ░
+│ Nothing to show        ││    15 END CLASS                                                                                    ░
+│                        ││    16                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                ┌─ Open ─────────────────────────────[■]─┐                                          ░
+│                        ││                │                                        │                                          ░
+│                        ││                │  EXTRA.BAS does not exist. Create it?  │                                          ░
+│                        ││                │                                        │                                          ░
+│                        ││                │            ► Yes ◄    No               │                                          ░
+│                        ││                │                                        │                                          ░
+│                        ││                └────────────────────────────────────────┘                                          ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ FAMILY.EXE : up to date                                                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                                1:1
+== added
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS │ EXTRA.BAS * ──────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 SUB Extra: END SUB                                                                           │
+│   PARENT.CLS           ││                                                                                                    │
+│   CHILD.CLS            ││                                                                                                    │
+│   EXTRA.BAS            ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ FAMILY.EXE : up to date                                                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save   Ctrl+Tab Next file                                                                          1:19
+== FAM.PRJ
+' BASIC-16 project
+exe = FAMI.EXE
+debug = on
+file = EXTRA.BAS
+file = MAIN.BAS /D
+file = PARENT.CLS
+file = CHILD.CLS
+<
+== save it first
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS │ EXTRA.BAS * ──────────────────────────────────────────────────────────[■]─┐
+│ ► EXTRA.BAS            ││     1 SUB Extra: END SUB                                                                           │
+│   MAIN.BAS             ││                                                                                                    │
+│   PARENT.CLS           ││                                                                                                    │
+│   CHILD.CLS            ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                   ┌─ Close Project ──────────────[■]─┐                                             │
+│                        ││                   │                                  │                                             │
+│                        ││                   │  Save the changes of EXTRA.BAS?  │                                             │
+│                        ││                   │                                  │                                             │
+│                        ││                   │   ► Yes ◄    No      Cancel      │                                             │
+│                        ││                   │                                  │                                             │
+│                        ││                   └──────────────────────────────────┘                                             │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ FAMILY.EXE : up to date                                                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                               1:19
+== FAM.SES
+' BASIC-16: what was open
+args = one two
+open = 1 1 MAIN.BAS
+open = 1 1 PARENT.CLS
+current = 1 19 EXTRA.BAS
+<
+== closed
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ Nothing has been built                                                                                                       │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== as it was
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS │ EXTRA.BAS ────────────────────────────────────────────────────────────[■]─┐
+│ ► EXTRA.BAS            ││     1 SUB Extra: END SUB                                                                           │
+│   MAIN.BAS             ││                                                                                                    │
+│   PARENT.CLS           ││                                                                                                    │
+│   CHILD.CLS            ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ Nothing has been built                                                                                                       │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save   Ctrl+Tab Next file                                                                          1:19
+== compiled alone
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS │ EXTRA.BAS │ CHILD.CLS ────────────────────────────────────────────────[■]─┐
+│ ► EXTRA.BAS            ││     1 '$INCLUDE: 'PARENT.BI'                                                                       ↑
+│   MAIN.BAS             ││     2 '$INCLUDE: 'CHILD.BI'                                                                        █
+│   PARENT.CLS           ││     3 CLASS Child                                                                                  ░
+│   CHILD.CLS            ││     4   PRIVATE up AS Parent                                                                       ░
+│                        ││     5   PUBLIC NextOne AS Child, Nam AS STRING                                                     ░
+│                        ││     6   SUB NEW (n$): Nam = n$: END SUB                                                            ░
+│                        ││     7   SUB Link (p AS Parent, c AS Child)                                                         ░
+│                        ││     8     up = p: NextOne = c                                                                      ░
+│                        ││     9   END SUB                                                                                    ░
+│                        ││    10   SUB Show: PRINT Nam; up.Count: END SUB                                                     ░
+│                        ││    11 END CLASS                                                                                    ░
+│                        ││    12                                                                                              ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ BC16 /NOLOGO /ZI CHILD.CLS,CHILD.OBJ;                                                                                        │
+│                                                                                                                              │
+│     0 Warning Error(s)                                                                                                       │
+│     0 Severe  Error(s)                                                                                                       │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Compiled without errors                                                                                                   1:1
+== check: 0 wrong
+== remove
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ FAM.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PARENT.CLS │ EXTRA.BAS │ CHILD.CLS ────────────────────────────────────────────────[■]─┐
+│ ► EXTRA.BAS            ││     1 '$INCLUDE: 'PARENT.BI'                                                                       ↑
+│   MAIN.BAS             ││     2 '$INCLUDE: 'CHILD.BI'                                                                        █
+│   PARENT.CLS           ││     3 CLASS Child                                                                                  ░
+│   CHILD.CLS            ││     4   PRIVATE up AS Parent                                                                       ░
+│                        ││     5   PUBLIC NextOne AS Child, Nam AS STRING                                                     ░
+│                        ││     6   SUB NEW (n$): Nam = n$: END SUB                                                            ░
+│                        ││     7   SUB Link (p AS Parent, c AS Child)                                                         ░
+│                        ││     8     up = p: NextOne = c                                                                      ░
+│                        ││     9   END SUB                                                                                    ░
+│                        ││    10   SUB Show: PRINT Nam; up.Count: END SUB                                                     ░
+│                        ││    11 END CLASS                                                                                    ░
+│                        ││    12                                                                                              ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││               ┌─ Remove File ────────────────────────[■]─┐                                         ░
+│                        ││               │                                          │                                         ░
+│                        ││               │  Remove CHILD.CLS? It stays on the disk  │                                         ░
+│                        ││               │                                          │                                         ░
+│                        ││               │             ► Yes ◄    No                │                                         ░
+│                        ││               │                                          │                                         ░
+│                        ││               └──────────────────────────────────────────┘                                         ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ BC16 /NOLOGO /ZI CHILD.CLS,CHILD.OBJ;                                                                                        │
+│                                                                                                                              │
+│     0 Warning Error(s)                                                                                                       │
+│     0 Severe  Error(s)                                                                                                       │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                                1:1
+== FAM.PRJ
+' BASIC-16 project
+exe = FAMI.EXE
+debug = on
+file = EXTRA.BAS
+file = MAIN.BAS /D
+file = PARENT.CLS
+<
+== a project of QBX
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ OLD.PRJ ──────────[■]─┐┌─ ONE.BAS ──────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► ONE.BAS              ││     1 DECLARE SUB Hello                                                                            ↑
+│   TWO.BAS              ││     2 Hello                                                                                        █
+│                        ││     3                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ Nothing has been built                                                                                                       │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                1:1
+== OLD.PRJ
+' BASIC-16 project
+file = ONE.BAS
+file = TWO.BAS
+<
+== replace
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ OLD.PRJ ──────────[■]─┐┌─ ONE.BAS ──────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► ONE.BAS              ││     1 DECLARE SUB Hello                                                                            ↑
+│   TWO.BAS              ││     2 Hello                                                                                        █
+│                        ││     3                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                ┌─ New Project ─────────────────────[■]─┐                                           ░
+│                        ││                │                                       │                                           ░
+│                        ││                │  FAM.PRJ exists already. Replace it?  │                                           ░
+│                        ││                │                                       │                                           ░
+│                        ││                │            ► Yes ◄    No              │                                           ░
+│                        ││                │                                       │                                           ░
+│                        ││                └───────────────────────────────────────┘                                           ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ Nothing has been built                                                                                                       │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                                1:1
+== new
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ NEW.PRJ ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No files               ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘│                                                                                                    │
+┌─ Structure ────────[■]─┐│                                                                                                    │
+│ Nothing to show        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ Nothing has been built                                                                                                       │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+== NEW.PRJ
+' BASIC-16 project
+debug = on
+<

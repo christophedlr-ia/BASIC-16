@@ -6,7 +6,9 @@
 #   tests/ide/idecheck.sh [-r] [HOSTDIR [DOSDIR]]
 #
 # NAME.opt: switches of IDE16; NAME.ini: the options to begin with, NAME.ino:
-# those written at the end; files/NAME: the test runs in a copy of it. -r writes NAME.scr and NAME.ino from the host (to
+# those written at the end; files/NAME: the test runs in a copy of it;
+# NAME.dos: the screens under DOS, if they are others (programs only run
+# there). -r writes NAME.scr and NAME.ino from the host, NAME.dos from DOS (to
 # be checked by hand). B16_ONLY="NAME ..." runs only these.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -20,7 +22,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/b16ide.XXXXXX")
     trap 'rm -rf "$work"' EXIT
 mkdir "$work/HOST" "$work/DOS"
 names=
-printf '@ECHO OFF\r\n' > "$work/DOS/RUN.BAT"
+printf '@ECHO OFF\r\nSET LIB=F:\\\r\n' > "$work/DOS/RUN.BAT"
 for f in "$here"/*.key; do
     n=$(basename "$f" .key)
     if [ -n "${B16_ONLY:-}" ]; then
@@ -41,7 +43,7 @@ for f in "$here"/*.key; do
         up=../
         printf 'CD %s\r\n' "$n" >> "$work/DOS/RUN.BAT"
     fi
-    (cd "$work/HOST/${up:+$n}" && timeout 20 "$host/ide16" $opt "-KEYS:$f" \
+    (cd "$work/HOST/${up:+$n}" && LIB="$root/build/rt" timeout 20 "$host/ide16" $opt "-KEYS:$f" \
         "-OUT:$work/HOST/$n.SCR" > "$work/HOST/$n.LOG" 2>&1) || echo "exit $?" >> "$work/HOST/$n.LOG"
     if [ $record = 1 ]; then
         cp "$work/HOST/$n.SCR" "$here/$n.scr"
@@ -55,9 +57,12 @@ for f in "$here"/*.key; do
 done
 printf 'EXIT\r\n' >> "$work/DOS/RUN.BAT"
 
+# (DOSBox SVN's dynamic core crashes when a 32-bit program has run five others)
+sed 's/^core=.*/core=normal/' "$root/tests/dos/dosbox.conf" > "$work/dosbox.conf"
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 100 \
-    dosbox -conf "$root/tests/dos/dosbox.conf" -c "mount c \"$work/DOS\"" \
-    -c "mount e \"$dos\"" -c "c:" -c "RUN.BAT" > "$work/dosbox.log" 2>&1 ||
+    dosbox -conf "$work/dosbox.conf" -c "mount c \"$work/DOS\"" \
+    -c "mount e \"$dos\"" -c "mount f \"$root/build/rt\"" \
+    -c "c:" -c "RUN.BAT" > "$work/dosbox.log" 2>&1 ||
     echo "DOSBox failed or timed out"
 
 pass=0 fail=0
@@ -67,7 +72,11 @@ for n in $names; do
         for x in SCR INI LOG; do
             w=$work/$d/$n.$x
             case $x in
-            SCR) want=$here/$n.scr ;;
+            SCR) want=$here/$n.scr
+                 if [ $d = DOS ] && [ -f "$here/$n.dos" ]; then
+                     [ $record = 0 ] || tr -d '\r' < "$w" > "$here/$n.dos"
+                     want=$here/$n.dos
+                 fi ;;
             INI) want=$here/$n.ino ;;
             LOG) want=/dev/null ;;
             esac
