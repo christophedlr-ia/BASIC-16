@@ -6,6 +6,8 @@
  *   omftool dump FILE  lists the records of an object file with OmfReader
  *   omftool seg FILE N OUT  writes the image of segment N (LEDATA records
  *                      applied in order, fixups not applied) to OUT
+ *   omftool dbg FILE.EXE [-a]  the debugging information LINK16 /CO left in
+ *                      it, without addresses, or with them
  *
  * tests/omf/omfcheck.sh links the generated modules with wlink and with
  * the QBX LINK.EXE, runs them in DOSBox, and checks the reader on objects
@@ -16,6 +18,8 @@
 #include <string.h>
 
 #include "../../src/common/omf.h"
+#include "../../src/common/dbginfo.h"
+#include "../../src/bc16/types.h"
 
 using namespace b16;
 
@@ -313,8 +317,227 @@ static int dump(const char *file)
     return bad ? 1 : 0;
 }
 
+/* ---------------------------------------------------------------- */
+
+static bool dbgAddrs;
+
+static const char *dbgType(DbgRecord &r)
+{
+    static char t[32];
+    int base = r.byte();
+    unsigned arg = r.word();
+    if (base == TB_FIXSTR || base == TB_RECORD || base == TB_OBJECT)
+        sprintf(t, "%s:%u", typeName(base), arg);
+    else
+        strcpy(t, typeName(base));
+    return t;
+}
+
+static void dbgAddr(DbgRecord &r)
+{
+    unsigned seg = r.word(), off = r.word();
+    if (dbgAddrs)
+        printf(" %04X:%04X", seg, off);
+}
+
+static void dbgFlags(unsigned f)
+{
+    static const char *const names[] = { "as", "shared", "static", "param",
+                                         "result" };
+    for (int i = 0; i < 5; ++i)
+        if (f & (1u << i))
+            printf(" %s", names[i]);
+}
+
+static void dbgPlace(DbgRecord &r)
+{
+    int how = r.byte();
+    int off = r.sword();
+    if (how == DST_NONE)
+        printf(" (unused)");
+    else if (how == DST_FRAME || how == DST_POINTER)
+        printf(how == DST_FRAME ? " [bp%+d]" : " [[bp%+d]]", off);
+}
+
+static int dbgDump(const char *path)
+{
+    static DbgFile d;
+    static DbgRecord r;
+    FILE *f = fopen(path, "rb");
+    if (!f || !d.open(f)) {
+        fprintf(stderr, "omftool: no debugging information in %s\n", path);
+        return 1;
+    }
+    for (unsigned i = 0; i < d.modules(); ++i) {
+        d.module(i);
+        while (d.next(r)) {
+            switch (r.tag) {
+            case DBG_MODULE: {
+                printf("MODULE");
+                dbgAddr(r);
+                unsigned v = r.byte(), fl = r.word();
+                printf(" v%u flags %u %s\n", v, fl, r.rest());
+                break;
+            }
+            case DBG_END: {
+                unsigned n = r.word();
+                printf("END");
+                if (dbgAddrs)
+                    printf(" %u bytes", n);
+                printf("\n");
+                break;
+            }
+            case DBG_FILE: {
+                unsigned n = r.byte();
+                printf("FILE %u %s\n", n, r.rest());
+                break;
+            }
+            case DBG_LINES: {
+                printf("LINES");
+                unsigned seg = r.word(), base = r.word();
+                printf(" file %u:", r.byte());
+                while (r.pos < r.len) {
+                    unsigned off = r.word(), line = r.word(), col = r.byte();
+                    printf(" %u.%u", line, col);
+                    if (dbgAddrs)
+                        printf("=%04X:%04X", seg, base + off);
+                }
+                printf("\n");
+                break;
+            }
+            case DBG_TYPE: {
+                unsigned n = r.word(), size = r.word();
+                printf("TYPE %u %s size %u\n", n, r.rest(), size);
+                break;
+            }
+            case DBG_ELEM:
+            case DBG_FIELD: {
+                const char *t = dbgType(r);
+                unsigned off = r.word();
+                unsigned dims = r.tag == DBG_FIELD ? r.byte() : 0;
+                printf("  +%u %s %s", off, r.rest(), t);
+                if (dims)
+                    printf(" dims %u", dims);
+                printf("\n");
+                break;
+            }
+            case DBG_CLASS: {
+                unsigned n = r.word(), base = r.word(), size = r.word();
+                printf("CLASS %u %s base %u size %u\n", n, r.rest(), base,
+                       size);
+                break;
+            }
+            case DBG_CLASSAT:
+                printf("CLASSAT");
+                dbgAddr(r);
+                printf(" %u\n", r.word());
+                break;
+            case DBG_CONST: {
+                const char *t = dbgType(r);
+                bool str = r.data[0] == TB_STRING;
+                int fp = r.data[0] == TB_SINGLE || r.data[0] == TB_DOUBLE;
+                printf("CONST %s %s = ", r.rest(), t);
+                r.pos += strlen(r.rest()) + 1;
+                double x;
+                long long n;
+                memcpy(&x, r.rest(), 8);
+                memcpy(&n, r.rest(), 8);
+                if (str)
+                    printf("\"%s\"\n", r.rest());
+                else if (fp)
+                    printf("%g\n", x);
+                else
+                    printf("%lld\n", n);
+                break;
+            }
+            case DBG_VARAT:
+            case DBG_VAR:
+            case DBG_ARRAYAT:
+            case DBG_ARRAY: {
+                bool arr = (r.tag & 0x7F) == DBG_ARRAY;
+                printf(arr ? "ARRAY" : "VAR");
+                if (r.tag & DBG_ADDR)
+                    dbgAddr(r);
+                const char *t = dbgType(r);
+                unsigned fl = r.byte();
+                dbgPlace(r);
+                unsigned dims = arr ? r.byte() : 0;
+                printf(" %s", r.rest());
+                if (arr)
+                    printf("(%u)", dims);
+                printf(" %s", t);
+                dbgFlags(fl);
+                printf("\n");
+                break;
+            }
+            case DBG_STATICARRAY: {
+                printf("ARRAY");
+                dbgAddr(r);
+                const char *t = dbgType(r);
+                unsigned fl = r.byte(), dims = r.byte();
+                printf(" (");
+                while (dims--) {
+                    int lb = r.sword();
+                    printf("%d TO %ld%s", lb, lb + (long)r.word() - 1,
+                           dims ? ", " : "");
+                }
+                printf(") %s %s", r.rest(), t);
+                dbgFlags(fl);
+                printf("\n");
+                break;
+            }
+            case DBG_SHARED: {
+                const char *t = dbgType(r);
+                unsigned arr = r.byte();
+                printf("SHARED %s%s %s\n", r.rest(), arr ? "()" : "", t);
+                break;
+            }
+            case DBG_PROC: {
+                static const char *const kinds[] = { "SUB", "FUNCTION",
+                                                     "DEF" };
+                printf("PROC");
+                dbgAddr(r);
+                unsigned n = r.word(), k = r.byte(), fl = r.byte();
+                const char *t = dbgType(r);
+                printf(" %s %s", k < 3 ? kinds[k] : "?", r.rest());
+                if (k != DPK_SUB)
+                    printf(" %s", t);
+                if (fl & DPF_STATIC)
+                    printf(" static");
+                if (fl & DPF_METHOD)
+                    printf(" method");
+                if (dbgAddrs)
+                    printf(" %u bytes", n);
+                printf("\n");
+                break;
+            }
+            case DBG_ENDPROC:
+                printf("ENDPROC\n");
+                break;
+            default:
+                printf("?? %02X\n", r.tag);
+                break;
+            }
+        }
+    }
+    if (dbgAddrs) {
+        static char name[256];
+        unsigned seg, off;
+        d.rewindPublics();
+        while (d.nextPublic(seg, off, name, sizeof name))
+            printf("PUBLIC %04X:%04X %s\n", seg, off, name);
+        printf("DGROUP %04X, %lu bytes\n", d.dgroup(), d.size());
+    }
+    fclose(f);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc >= 3 && strcmp(argv[1], "dbg") == 0) {
+        dbgAddrs = argc > 3 && strcmp(argv[3], "-a") == 0;
+        return dbgDump(argv[2]);
+    }
     if (argc == 3 && strcmp(argv[1], "gen") == 0)
         return genHello(argv[2]) && genPut(argv[2]) ? 0 : 1;
     if (argc == 3 && strcmp(argv[1], "dump") == 0)

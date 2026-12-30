@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "link.h"
+#include "../common/dbginfo.h"
 #include "linkcmd.h"
 #include "../common/platform.h"
 
@@ -70,7 +71,7 @@ const Group *Linker::dgroup() const
 }
 
 Linker::Linker()
-    : ignoreCase(true), noDefaultLibs(false), dosseg(false), quick(false), stackSize(-1),
+    : ignoreCase(true), noDefaultLibs(false), dosseg(false), quick(false), debugInfo(false), stackSize(-1),
       askLibraries(false),
       errors_(0), pools_(0), pool_(0), poolLeft_(0), undefFirst_(0), undefLast_(0),
       segs_(0), segsLast_(0), nsegs_(0), nclasses_(0), groups_(0),
@@ -79,7 +80,7 @@ Linker::Linker()
       nameUsed_(0), nlnames_(0), nsegdefs_(0), nlgroups_(0), nlexterns_(0),
       hasStart_(false), startSym_(0), startDisp_(0), startGroup_(0),
       order_(0), stackSeg_(0), imageEnd_(0), total_(0), csip_(0), sssp_(0),
-      out_(0), headerSize_(0), nrelocs_(0), relocRoom_(0), quickAddr_(0),
+      out_(0), headerSize_(0), nrelocs_(0), relocRoom_(0), dbgEnd_(0), quickAddr_(0),
       quickSize_(0), quickCode_(0), quickData_(0), quickSegs_(0),
       quickNames_(0), dataLen_(0), dataOff_(0),
       dataPending_(false), dataIter_(false),
@@ -619,6 +620,7 @@ Module *Linker::newModule(const char *path, long pos)
     Module *m = (Module *)alloc(sizeof(Module));
     m->path = path;
     m->pos = pos;
+    m->dbgPos = m->dbgLen = 0;
     m->id = ++nmodules_;
     if (modulesLast_)
         modulesLast_->next = m;
@@ -1151,8 +1153,11 @@ bool Linker::readModule(Module *m, bool pass2)
         case OMF_COMENT: {
             r.getByte();
             unsigned cls = r.getByte();
-            if (pass2)
+            if (pass2) {
+                if (cls == DBG_COMENT && debugInfo && !quick)
+                    ok = debugRecords(r, m);
                 break;
+            }
             if (cls == OMF_CC_DEFLIB && !noDefaultLibs) {
                 unsigned n = r.remaining();
                 if (n >= sizeof name)

@@ -109,6 +109,7 @@ static void usage()
            "  /W       event trapping, checked at each line number or label\n"
            "  /X       error handling with RESUME, RESUME NEXT, RESUME 0 too\n"
            "  /ZA      print the syntax tree of each line (debugging)\n"
+           "  /ZI      write debugging information (for LINK16 /CO)\n"
            "  /ZS      check syntax and semantics only (no object file)\n"
            "\n"
            "/FPI, /G2, /LR, /O, /OT, /S, /T are accepted: they change nothing.\n");
@@ -118,8 +119,8 @@ static void usage()
    not supported */
 static const char *const switches[] = {
     "?", "AH", "C=", "D", "E", "ES", "FPI", "FS", "G2", "IB=", "IE=", "II=",
-    "LR", "MBF", "O", "OT", "R", "S", "T", "V", "W", "X", "ZA", "ZS",
-    "!A", "!FBR", "!FBX", "!FPA", "!LP", "!Z", "!ZD", "!ZI", 0
+    "LR", "MBF", "O", "OT", "R", "S", "T", "V", "W", "X", "ZA", "ZI", "ZS",
+    "!A", "!FBR", "!FBX", "!FPA", "!LP", "!Z", "!ZD", 0
 };
 
 /* /C:n, /Ib:n...: the number, or none */
@@ -257,6 +258,7 @@ int main(int argc, char **argv)
         o.mbf = cmd.findSwitch("MBF") != 0;
         o.farStrings = cmd.findSwitch("FS") != 0;
         o.noPacking = cmd.findSwitch("S") != 0;
+        o.info = cmd.findSwitch("ZI") != 0;
         o.shareEms = cmd.findSwitch("ES") != 0;
         o.comBuffer = number(cmd, "C", 0xFFFF);
         o.isamBuffers = number(cmd, "IB", 0);

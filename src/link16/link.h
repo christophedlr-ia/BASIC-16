@@ -124,6 +124,8 @@ struct Module {
     unsigned id;                /* 1, 2... */
     unsigned firstContrib;
     unsigned ncontrib;
+    unsigned long dbgPos;       /* debugging information in the .EXE */
+    unsigned long dbgLen;
 };
 
 /* An OMF library: page size and dictionary (MS LIB / wlib format) */
@@ -146,6 +148,7 @@ public:
     bool noDefaultLibs;         /* /NOD */
     bool dosseg;                /* /DOSSEG (also a COMENT 9Eh) */
     bool quick;                 /* /QU: a Quick Library, for QBX.EXE */
+    bool debugInfo;             /* /CO: copy BC16's debugging information */
     long stackSize;             /* /STACK:n, -1 if not given */
     bool askLibraries;          /* ask for a library not found (not /BATCH) */
 
@@ -208,6 +211,9 @@ private:
     bool addFixup(const OmfFixup &f, unsigned at);
     bool applyFixup(const OmfFixup &f, unsigned char *p, unsigned room,
                     unsigned long loc);
+    bool debugRecords(OmfReader &r, Module *m);
+    bool debugEnd();
+    bool append(const unsigned char *p, unsigned n);
     bool target(const OmfFixup &f, unsigned long &linear,
                 unsigned long &frame, bool &absolute);
     unsigned long segFrame(const Segment *s) const { return s->addr >> 4; }
@@ -274,6 +280,7 @@ private:
     FILE *out_;
     unsigned long headerSize_;
     unsigned long nrelocs_, relocRoom_;
+    unsigned long dbgEnd_;      /* where the next debugging record goes */
     unsigned long quickAddr_, quickSize_;   /* SYMBOL, its tables */
     unsigned long quickCode_, quickData_, quickSegs_, quickNames_;
     enum { MAX_DATA = 8192 };

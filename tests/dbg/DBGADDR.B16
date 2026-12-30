@@ -1,0 +1,8 @@
+' Second module of DBGADDR
+DEFINT A-Z
+DIM SHARED InTwo
+
+SUB Other
+    InTwo = 2
+    PRINT "=INTWO"; VARPTR(InTwo)
+END SUB

@@ -51,6 +51,9 @@ public:
 
     /* Module-level symbol (tests). */
     Symbol *global(const char *name, SymKind kind) const;
+    /* The symbols of the module, and of the procedure being analyzed */
+    const SymTable &globalTable() const { return *globals_; }
+    const SymTable &localTable() const { return *locals_; }
     /* Default type of names starting with letter (DEFxxx). */
     TypeBase defType(char letter) const;
     /* Size in bytes of a variable of type t (records included). */

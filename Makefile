@@ -12,6 +12,7 @@
 #   make rtcheck    the same with the BASIC-16 runtime (tests/rt/LIST),
 #                   linked by LINK16
 #   make qlbcheck   Quick Libraries loaded by QBX.EXE
+#   make dbgcheck   debugging information (BC16 /ZI, LINK16 /CO)
 #   make linkcheck  cgcheck linked by LINK16 instead of the QBX LINK
 #   make check      test + dostest + omfcheck + cgcheck + rtcheck + linkcheck
 #   make clean
@@ -33,7 +34,7 @@ DOS_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=dos -ml -i=$(WATCOM)/h
 HOST_CXX := wpp386
 HOST_CXXFLAGS := $(CXXFLAGS_COMMON) -bt=linux -i=$(WATCOM)/lh
 
-COMMON_SRC := src/common/cmdline.cpp src/common/omf.cpp src/common/path.cpp \
+COMMON_SRC := src/common/cmdline.cpp src/common/dbginfo.cpp src/common/omf.cpp src/common/path.cpp \
               src/common/platform.cpp
 # Compiler sources except main.cpp (also linked into the unit tests).
 BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
@@ -41,10 +42,11 @@ BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/sema.cpp src/bc16/semacls.cpp \
                 src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp \
                 src/bc16/codegen.cpp src/bc16/cgarr.cpp \
-                src/bc16/cgio.cpp src/bc16/cgobj.cpp src/bc16/cgtry.cpp src/bc16/x86.cpp
+                src/bc16/cgio.cpp src/bc16/cgobj.cpp src/bc16/cgtry.cpp \
+                src/bc16/cgdbg.cpp src/bc16/x86.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
-OMFTOOL_SRC := tests/omf/omftool.cpp
+OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
 UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC) \
               src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 
@@ -54,7 +56,7 @@ DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
 .PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck \
-        check clean
+        dbgcheck check clean
 
 all: dos host rt
 
@@ -152,7 +154,11 @@ mixcheck: host dos rt
 qlbcheck: host $(DOSDIR)/LINK16.EXE
 	tests/qlb/qlbcheck.sh $(HOSTDIR) $(DOSDIR)
 
-check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck
+# Debugging information: BC16 /ZI, LINK16 /CO
+dbgcheck: host dos rt
+	tests/dbg/dbgcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
+
+check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck dbgcheck
 
 clean:
 	rm -rf build

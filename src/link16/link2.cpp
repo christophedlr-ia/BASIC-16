@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "link.h"
+#include "../common/dbginfo.h"
 #include "../common/path.h"
 
 namespace b16 {
@@ -460,6 +461,106 @@ bad:
 }
 
 /* ------------------------------------------------------------------ */
+/* Debugging information (common/dbginfo.h), after the image: the header of
+   the .EXE does not count it, so that DOS does not load it */
+
+bool Linker::append(const unsigned char *p, unsigned n)
+{
+    if (fseek(out_, (long)dbgEnd_, SEEK_SET) != 0 ||
+        fwrite(p, 1, n, out_) != n) {
+        error(0, "fatal error L1085: cannot write the executable", 0);
+        return false;
+    }
+    dbgEnd_ += n;
+    return true;
+}
+
+/* A COMENT of BC16: whole records, whose addresses become those of the
+   program */
+bool Linker::debugRecords(OmfReader &r, Module *m)
+{
+    static unsigned char rec[2 + 255];
+    if (!m->dbgLen)
+        m->dbgPos = dbgEnd_;
+    while (!r.atEnd()) {
+        unsigned n = 2 + r.getByte();
+        rec[0] = (unsigned char)(n - 2);
+        for (unsigned i = 1; i < n; ++i)
+            rec[i] = (unsigned char)r.getByte();
+        if (rec[1] & DBG_ADDR) {
+            unsigned si = n >= 6 ? get16(rec + 2) : 0;
+            if (!si || si > nsegdefs_ || !contribs_[m->firstContrib + si - 1].seg)
+                break;
+            const Contrib &c = contribs_[m->firstContrib + si - 1];
+            unsigned long frame = c.seg->group ? c.seg->group->frame
+                                               : segFrame(c.seg);
+            put16(rec + 2, frame);
+            put16(rec + 4, c.seg->addr + c.off + get16(rec + 4) -
+                               (frame << 4));
+        }
+        if (r.bad())
+            break;
+        if (!append(rec, n))
+            return false;
+        m->dbgLen += n;
+    }
+    if (r.atEnd() && !r.bad())
+        return true;
+    error(m, "fatal error L1101: invalid object module", 0);
+    return false;
+}
+
+/* The publics, the directory of the modules and the trailer */
+bool Linker::debugEnd()
+{
+    unsigned char b[5 + 255];
+    unsigned long publics = dbgEnd_;
+    unsigned npublics = 0, nmodules = 0;
+    for (unsigned h = 0; h < HASH_SIZE; ++h)
+        for (Symbol *s = table_[h]; s; s = s->next) {
+            if (s->module || s->kind != SYM_PUBLIC)
+                continue;
+            unsigned long frame = s->group ? s->group->frame : segFrame(s->seg);
+            unsigned n = (unsigned)strlen(s->name);
+            if (n > 255)
+                n = 255;
+            put16(b, frame);
+            put16(b + 2, s->seg->addr + s->off - (frame << 4));
+            b[4] = (unsigned char)n;
+            memcpy(b + 5, s->name, n);
+            if (!append(b, 5 + n))
+                return false;
+            ++npublics;
+        }
+    unsigned long dir = dbgEnd_;
+    for (Module *m = modules_; m; m = m->next) {
+        if (!m->dbgLen)
+            continue;
+        put16(b, m->dbgPos);
+        put16(b + 2, m->dbgPos >> 16);
+        put16(b + 4, m->dbgLen);
+        put16(b + 6, m->dbgLen >> 16);
+        if (!append(b, 8))
+            return false;
+        ++nmodules;
+    }
+    const Group *dg = dgroup();
+    unsigned long size = dbgEnd_ + DBG_TRAILER - (headerSize_ + imageEnd_);
+    put16(b, dir);
+    put16(b + 2, dir >> 16);
+    put16(b + 4, publics);
+    put16(b + 6, publics >> 16);
+    put16(b + 8, nmodules);
+    put16(b + 10, npublics);
+    put16(b + 12, dg ? dg->frame : 0);
+    put16(b + 14, DBG_VERSION);
+    put16(b + 16, size);
+    put16(b + 18, size >> 16);
+    memcpy(b + 20, "B16D", 4);
+    return append(b, DBG_TRAILER);
+}
+
+/* ------------------------------------------------------------------ */
 /* The .EXE */
 
 bool Linker::writeExe(const char *path)
@@ -501,8 +602,11 @@ bool Linker::writeExe(const char *path)
     if (!ok)
         error(0, "fatal error L1085: cannot write the executable", 0);
 
+    dbgEnd_ = headerSize_ + imageEnd_;
     for (Module *m = modules_; m && ok; m = m->next)
         ok = readModule(m, true);
+    if (ok && debugInfo && !quick)
+        ok = debugEnd();
     if (ok && quick)
         ok = quickSymbols();
 

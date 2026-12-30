@@ -114,6 +114,7 @@ public:
         bool farStrings;        /* /Fs */
         bool noPacking;         /* /S */
         bool shareEms;          /* /Es */
+        bool info;              /* /ZI: debugging information */
         unsigned comBuffer;     /* /C:n, or FFFFh */
         unsigned isamBuffers;   /* /Ib:n */
         unsigned isamIndexes;   /* /Ii:n */
@@ -452,6 +453,30 @@ private:
     void runNext(const Block *b);
     void writeRanges();
 
+    /* Debugging information (cgdbg.cpp) */
+    struct Debug;
+    void dbgByte(unsigned v);
+    void dbgWord(unsigned v);
+    void dbgText(const char *s);
+    void dbgType(TypeRef t);
+    void dbgBegin(int tag);
+    void dbgAt(int tag, unsigned seg, unsigned off);
+    void dbgEnd();
+    void dbgFlush();
+    void dbgStart(const char *module);
+    void dbgFree();
+    void dbgLines();
+    void dbgStmt(const Stmt *s);
+    void dbgBefore(const Stmt *s);
+    void dbgAfter(unsigned pc0);
+    void dbgVar(const char *name, TypeRef t, unsigned flags, const Mem *m,
+                int dims);
+    void dbgSymbol(Symbol *s);
+    void dbgSymbols(const SymTable &t);
+    void dbgProc(const Symbol *p, unsigned start, const Mem *result);
+    void dbgClassAt(const Symbol *c, unsigned off);
+    void dbgFinish(unsigned codeSize);
+
     /* Classes (cgobj.cpp) */
     static bool isMe(const Expr *e) { return !e || e->kind == E_ME; }
     static const Expr *fieldRoot(const Expr *e);
@@ -619,6 +644,8 @@ private:
     unsigned curLine_;          /* last line number seen */
     EntryBlock *entries_;
     EntryBlock *lastEntries_;
+    Debug *dbg_;                /* 0 without /ZI */
+    unsigned fnStart_;
 };
 
 } // namespace b16

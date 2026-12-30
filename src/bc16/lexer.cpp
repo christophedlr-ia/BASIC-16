@@ -125,8 +125,7 @@ bool Lexer::pushSource(Source *src, const char *name)
     }
     i.name[n] = '\0';
     src_ = src;
-    physLine_ = 0;
-    diag_.setFile(i.name);
+    physLine_ = 0;                      /* see readPhysical() */
     return true;
 }
 
@@ -158,6 +157,9 @@ void Lexer::rewind()
 bool Lexer::readPhysical(char *buf, int size, int *len, bool *truncated)
 {
     for (;;) {
+        /* an $INCLUDE file starts: the line that names it is analyzed */
+        if (nInc_ > 0 && physLine_ == 0)
+            diag_.setFile(inc_[nInc_ - 1].name);
         if (src_->readLine(buf, size, len, truncated))
             return true;
         if (nInc_ == 0 || (marked_ && nInc_ == markInc_))

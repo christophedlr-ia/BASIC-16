@@ -39,6 +39,7 @@ static void usage()
            "\n"
            "Switches (may be abbreviated as in MS LINK):\n"
            "  /MAP          write a map file (exe name, .MAP)\n"
+           "  /CO           keep the debugging information of BC16 /ZI\n"
            "  /NOD          ignore the default libraries named in objects\n"
            "  /NOI          names are case-sensitive\n"
            "  /DOSSEG       DOS segment order (also set by an object)\n"
@@ -118,6 +119,8 @@ int main(int argc, char **argv)
             lk->dosseg = true;
         } else if (isSwitch(s.name, "QUICKLIB", 1)) {
             lk->quick = true;
+        } else if (isSwitch(s.name, "CODEVIEW", 2)) {
+            lk->debugInfo = true;
         } else if (isSwitch(s.name, "MAP", 1)) {
             map = true;
         } else if (isSwitch(s.name, "STACK", 2)) {
@@ -133,7 +136,6 @@ int main(int argc, char **argv)
                    isSwitch(s.name, "EXEPACK", 1) ||
                    isSwitch(s.name, "FARCALLTRANSLATION", 1) ||
                    isSwitch(s.name, "PACKCODE", 5) ||
-                   isSwitch(s.name, "CODEVIEW", 2) ||
                    isSwitch(s.name, "LINENUMBERS", 2) ||
                    isSwitch(s.name, "INFORMATION", 1)) {
             /* accepted, no effect */

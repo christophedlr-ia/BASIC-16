@@ -28,7 +28,7 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
       fpDirty_(false), fidrqq_(false), nhoist_(0), errMode_(ERR_NONE),
       evMode_(EV_NONE), evCheck_(0), codeStart_(0), evPending_(false),
       evOff_(false), checkedLine_(-1),
-      curLine_(0), entries_(0), lastEntries_(0)
+      curLine_(0), entries_(0), lastEntries_(0), dbg_(0), fnStart_(0)
 {
     memset(&opt_, 0, sizeof opt_);
     opt_.comBuffer = 0xFFFF;
@@ -83,6 +83,7 @@ CodeGen::~CodeGen()
             labels_[i] = n;
         }
     }
+    dbgFree();
     delete code_;
     delete w_;
 }
@@ -233,6 +234,7 @@ void CodeGen::begin(const char *source)
         code_->bind(over);
     }
     codeStart_ = code_->pc();
+    dbgStart(module);
 }
 
 /*
@@ -597,6 +599,7 @@ bool CodeGen::finish()
         /* BC_DS: the DATA statements, then the end mark */
         static const unsigned char dsEnd[3] = { 0xFF, 0xFF, 0x01 };
         w_->data(SEG_DS, dsSize_, dsEnd, 3);
+        dbgFinish(code_->pc());
         w_->space(SEG_DATA, dataSize_);
         w_->space(SEG_COMMON, commonSize_);
         for (CommonBlock *b = blocks2_; b; b = b->next)
@@ -665,6 +668,8 @@ void CodeGen::statement(Stmt *s)
         }
     }
     unsigned pc0 = code_->pc();
+    if (dbg_)
+        dbgBefore(s);
     if (errMode_ == ERR_X && s->kind != S_LABEL)
         stmtEntry(curLine_);
     if (opt_.debug)
@@ -894,6 +899,7 @@ void CodeGen::statement(Stmt *s)
         break;
     }
     dropSlots();
+    dbgAfter(pc0);
     /* a DIM that allocates (dynamic arrays) is a statement too */
     if (s->kind == S_DIM && evMode_ == EV_V && code_->pc() != pc0)
         evAfter = true;
@@ -1291,6 +1297,7 @@ void CodeGen::elseIf(Stmt *s, bool isElse)
         code_->bind(b->next);
     b->next = 0;
     if (!isElse) {
+        dbgStmt(s);
         b->next = code_->newLabel();
         cond(s->a, false, b->next);
     }
@@ -1565,6 +1572,7 @@ void CodeGen::doStmt(Stmt *s)
     b->top = code_->newLabel();
     b->exit = code_->newLabel();
     code_->bind(b->top);
+    dbgStmt(s);
     if (s->op == KW_WHILE)
         cond(s->a, false, b->exit);
     else if (s->op == KW_UNTIL)
@@ -1594,6 +1602,7 @@ void CodeGen::whileStmt(Stmt *s)
     b->top = code_->newLabel();
     b->exit = code_->newLabel();
     code_->bind(b->top);
+    dbgStmt(s);
     cond(s->a, false, b->exit);
 }
 
@@ -1640,6 +1649,7 @@ void CodeGen::caseStmt(Stmt *s)
     b->caseSeen = true;
     if (s->flags & SF_ELSE)
         return;
+    dbgStmt(s);
     unsigned body = code_->newLabel();
     b->next = code_->newLabel();
     for (Expr *item = s->list; item && active(); item = item->next)
@@ -3859,6 +3869,7 @@ void CodeGen::procStmt(Stmt *s)
             else
                 obj_[nobj_++] = (int)paramOffset(p, j);
         }
+    dbgStmt(s);
 }
 
 /* AS type: the result is 0 until it is set, as in VB (without AS, BC's
@@ -3886,6 +3897,7 @@ void CodeGen::endProc(Stmt *s)
         return;
     }
     code_->bind(procExit_);
+    dbgStmt(s);
     unsigned release = code_->pc();
     for (int i = 0; i < nerase_; ++i) {
         Mem m;
@@ -3939,6 +3951,7 @@ void CodeGen::endProc(Stmt *s)
         addRange(&procs_, procStart_, code_->pc(), release);
     }
     code_->patchWord(frameSite_, frame_);
+    dbgProc(proc_, procStart_, proc_->kind == SK_FUNCTION ? &result_ : 0);
     code_->bind(procAfter_);
     endArrays();
     nslots_ = procSlot_;
@@ -4017,8 +4030,10 @@ void CodeGen::defFn(Stmt *s)
     fnExit_ = code_->newLabel();
     code_->jmp(fnAfter_);
     code_->bind(info->label);
+    fnStart_ = code_->pc();
     callRt("B$ENFA");
     fn_ = info;
+    dbgStmt(s);
     if (s->a) {
         /* DEF FNx(...) = expression */
         if (rk == K_STR) {
@@ -4032,6 +4047,7 @@ void CodeGen::defFn(Stmt *s)
                 --fdepth_;                          /* returned in ST0 */
         }
         callRt("B$EXFA");
+        dbgProc(f, fnStart_, 0);        /* never in info->result */
         code_->bind(fnAfter_);
         fn_ = 0;
     }
@@ -4044,6 +4060,7 @@ void CodeGen::endDef(Stmt *s)
         return;
     }
     code_->bind(fnExit_);
+    dbgStmt(s);
     int rk = kindOf(fn_->fn->type);
     if (isFloat(rk)) {
         fpLoad(fn_->result, rk);                    /* returned in ST0 */
@@ -4052,6 +4069,7 @@ void CodeGen::endDef(Stmt *s)
         loadResult(rk, fn_->result);
     }
     callRt("B$EXFA");
+    dbgProc(fn_->fn, fnStart_, &fn_->result);
     code_->bind(fnAfter_);
     endArrays();
     fn_ = 0;

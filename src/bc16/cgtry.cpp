@@ -162,6 +162,7 @@ void CodeGen::catchStmt(Stmt *s)
         return;
     }
     b->next = code_->newLabel();
+    dbgStmt(s);
     if (s->a) {
         Symbol *c = sema_.classType(s->a->type);
         if (!c) {

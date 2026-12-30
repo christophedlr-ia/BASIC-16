@@ -22,6 +22,7 @@ Switches:
   /W       event trapping, checked at each line number or label
   /X       error handling with RESUME, RESUME NEXT, RESUME 0 too
   /ZA      print the syntax tree of each line (debugging)
+  /ZI      write debugging information (for LINK16 /CO)
   /ZS      check syntax and semantics only (no object file)
 
 /FPI, /G2, /LR, /O, /OT, /S, /T are accepted: they change nothing.

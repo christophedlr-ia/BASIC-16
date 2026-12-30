@@ -463,6 +463,7 @@ void CodeGen::classEnd(Stmt *s)
     strcpy(name, c->name);
     strcat(name, "@");
     w_->publicSym(name, GRP_DGROUP, SEG_CN, at);
+    dbgClassAt(c, at);
     b[0] = (unsigned char)(c->size & 0xFF);
     b[1] = (unsigned char)(c->size >> 8);
     w_->data(SEG_CN, at, b, 2);
