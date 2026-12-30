@@ -1,0 +1,62 @@
+(dbg16) run
+one
+Ctrl+Break, at BREAK.BAS:9
+9	PRINT "two"
+(dbg16) c
+two
+Ctrl+Break, at BREAK.BAS:11
+11	PRINT "three"
+(dbg16) # below the level of next
+(dbg16) break 12
+Breakpoint 1 at BREAK.BAS:12
+(dbg16) c
+three
+Breakpoint 1, at BREAK.BAS:12
+12	Work
+(dbg16) next
+work 1 
+Ctrl+Break, SUB WORK at BREAK.BAS:27
+27	        PRINT "work"; I%
+(dbg16) next
+work 2 
+28	    NEXT
+(dbg16) c
+work 3 
+four
+INT 3 of the program, at XXXX:XXXX
+(dbg16) c
+five
+Ctrl+Break, at BREAK.BAS:19
+19	    IF N% > 1000 THEN EXIT DO
+(dbg16) c
+six 1001 
+[Program ended with code 0]
+(dbg16) # in the assembly module
+(dbg16) break breakkey
+Breakpoint 2 at XXXX:XXXX
+(dbg16) info b
+1   BREAK.BAS:12
+2   XXXX:XXXX
+(dbg16) run
+one
+Breakpoint 2, at XXXX:XXXX
+(dbg16) finish
+Not in a procedure
+(dbg16) c
+Ctrl+Break, at BREAK.BAS:9
+9	PRINT "two"
+(dbg16) delete
+(dbg16) c
+two
+Ctrl+Break, at BREAK.BAS:11
+11	PRINT "three"
+(dbg16) c
+three
+work 1 
+Ctrl+Break, SUB WORK at BREAK.BAS:27
+27	        PRINT "work"; I%
+(dbg16) c
+work 2 
+work 3 
+four
+INT 3 of the program, at XXXX:XXXX

@@ -3,7 +3,7 @@
 #
 #   tests/dos/run.sh BUILD_DIR [CASE...]
 #
-# 1. UNITTEST.EXE: must print "... 0 failed" and exit with 0.
+# 1. UNITTEST.EXE and UNITTES2.EXE: must print "... 0 failed" and exit with 0.
 # 2. Each tests/dos/cases/NAME.cmd (NAME: 8.3 compatible) holds one DOS
 #    command line; *.bas, *.bi
 #    and *.lnk files there are copied as input files. Its stdout must match NAME.out, and NAME.rc (if present)
@@ -52,8 +52,10 @@ emit_rc() { # emit_rc NAME: batch lines saving ERRORLEVEL to NAME.RC
 
 {
     printf '@ECHO OFF\r\n'
-    printf 'UNITTEST.EXE > UNITTEST.OUT\r\n'
-    emit_rc UNITTEST
+    for u in UNITTEST UNITTES2; do
+        printf '%s.EXE > %s.OUT\r\n' "$u" "$u"
+        emit_rc "$u"
+    done
     for c in $cases; do
         printf '%s > %s.OUT\r\n' "$(tr -d '\r\n' < "$here/cases/$c.cmd")" "$c"
         emit_rc "$c"
@@ -83,13 +85,15 @@ check_rc() { # check_rc NAME EXPECTED
     fi
 }
 
-if check_rc UNITTEST 0 && tail -n 1 "$work/UNITTEST.OUT" | grep -q ' 0 failed'; then
-    pass=$((pass + 1))
-else
-    echo "FAIL UNITTEST:"
-    tr -d '\r' < "$work/UNITTEST.OUT" 2>/dev/null || true
-    fail=$((fail + 1))
-fi
+for u in UNITTEST UNITTES2; do
+    if check_rc $u 0 && tail -n 1 "$work/$u.OUT" | grep -q ' 0 failed'; then
+        pass=$((pass + 1))
+    else
+        echo "FAIL $u:"
+        tr -d '\r' < "$work/$u.OUT" 2>/dev/null || true
+        fail=$((fail + 1))
+    fi
+done
 
 for c in $cases; do
     ok=1

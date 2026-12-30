@@ -1,0 +1,3 @@
+PRINT "second"
+FOR I% = 1 TO 3: PRINT I%: NEXT
+END

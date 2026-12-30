@@ -121,7 +121,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 600 \
 
 pass=0
 for name in $names; do
-    [ -f "$work/$name.OBJ" ] || continue
+    [ -f "$work/$name.OBJ" ] || { echo "FAIL $name: no object"; fail=1; continue; }
     ok=1
     run=1
     [ -f "$root/tests/cg/$name.rt" ] && run=0

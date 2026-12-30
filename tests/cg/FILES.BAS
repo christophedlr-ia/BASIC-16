@@ -114,8 +114,8 @@ PRINT DIR$("*.TXT")
 CHDIR ".."
 KILL "SUBD\X.TXT"
 RMDIR "SUBD"
-KILL "T*.*"
-PRINT DIR$("T*.*"); "/"
+KILL "T?.*"
+PRINT DIR$("T?.*"); "/"
 
 ' WRITE to the screen; TAB/SPC end a PRINT like ';'
 WRITE 1, "two", 3.5

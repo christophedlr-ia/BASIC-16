@@ -432,7 +432,10 @@ is_call:
     mov  es, ax
     mov  di, dx
     cmp  BYTE PTR es:[di-5], 9Ah
-    jne  ic_no
+    je   ic_far
+    cmp  BYTE PTR es:[di-5], 0CCh   ; the call starts a statement, and
+    jne  ic_no                      ; DBG16 has put a breakpoint there
+ic_far:
     mov  bx, cs
     cmp  es:[di-2], bx
     jne  ic_no

@@ -90,8 +90,9 @@ int24:
     mov  al, 3
     iret
 
-; INT 23h: Ctrl+C / Ctrl+Break
-int23:
+; INT 23h: Ctrl+C / Ctrl+Break (DBG16 stops here)
+PUBLIC rt_int23
+rt_int23:
     mov  ax, DGROUP
     mov  ds, ax
     mov  es, ax
@@ -119,7 +120,7 @@ rt_vec_on PROC FAR
     push ds
     push cs
     pop  ds
-    mov  dx, OFFSET int23
+    mov  dx, OFFSET rt_int23
     mov  ax, 2523h
     int  21h
     mov  dx, OFFSET int24

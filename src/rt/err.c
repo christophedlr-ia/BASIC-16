@@ -70,7 +70,7 @@ void __far rt_exit(int code)
 /* The messages, in the code segment (DGROUP is the string space): a
    code byte, the text, a 0 byte; a 0 code ends the list */
 #define CODESEG __based(__segname("B16_TEXT"))
-static const char CODESEG messages[] =
+const char CODESEG rt_messages[] =     /* (DBG16 reads them) */
     "\002Syntax error\0"
     "\003RETURN without GOSUB\0"
     "\004Out of DATA\0"
@@ -282,13 +282,17 @@ static void caller_of(ushort f, ushort *cs, ushort *ip)
         *cs = p[5];
         return;
     }
-    for (p += 3; p < end; ++p)
-        if (is_module(p[1]) && p[0] > 5 &&
-            *(const uchar __far *)MK_FP(p[1], p[0] - 5) == 0x9A) {
+    for (p += 3; p < end; ++p) {
+        uchar call;
+        if (!is_module(p[1]) || p[0] <= 5)
+            continue;
+        call = *(const uchar __far *)MK_FP(p[1], p[0] - 5);
+        if (call == 0x9A || call == 0xCC) {     /* (DBG16: see rt_caller) */
             *ip = p[0];
             *cs = p[1];
             return;
         }
+    }
 }
 
 static ushort stmt_sp(ushort f, ushort gos)
@@ -314,7 +318,13 @@ static int handler_of(ushort cs)
     return -1;
 }
 
-static void fatal(int code, ushort cs, ushort ip, int fault);
+/* DBG16 stops at the start of rt_fatal and rt_trap, and at B$STOP, and reads
+   their first arguments in registers: AX = code, DX:BX = the address, and
+   for rt_fatal CX = fault */
+void __far rt_fatal(int code, ushort cs, ushort ip, int fault);
+#pragma aux rt_fatal "*" parm [ax] [dx] [bx] [cx]
+#pragma aux rt_trap "*"
+#pragma aux rt_messages "*"
 
 /* CLEAR: no handlers, no error */
 void err_reset(void)
@@ -386,11 +396,11 @@ static ushort try_at(ushort f, ushort cs, ushort k, ushort *gos)
  * the innermost procedure that has a TRY around it or a local handler (the
  * error is then the statement of that procedure that was running), else to
  * the module-level handler of the module (the error stays where it was).
- * at_cs, at_ip, fault: where it happened first (see fatal()); atline:
+ * at_cs, at_ip, fault: where it happened first (see rt_fatal()); atline:
  * its line, or -1; obj: the object thrown, or 0.
  */
-static void trap(int code, ushort cs, ushort k, ushort at_cs, ushort at_ip,
-                 int fault, long atline, ushort obj)
+void __far rt_trap(int code, ushort cs, ushort k, ushort at_cs, ushort at_ip,
+                   int fault, long atline, ushort obj)
 {
     ushort f = rt_frame, c = cs, ip = k, gos, pad;
     ushort stmt, next, line, hcs, hip, hbp;
@@ -533,9 +543,9 @@ void __far B_TRYR(Try *t)
     t->obj = 0;
     err_num = t->prev;
     err_line = t->prevl;
-    trap(code, (ushort)at, (ushort)(at >> 16), t->cs, t->ip, t->fault,
+    rt_trap(code, (ushort)at, (ushort)(at >> 16), t->cs, t->ip, t->fault,
          t->line, obj);
-    fatal(code, t->cs, t->ip, t->fault);
+    rt_fatal(code, t->cs, t->ip, t->fault);
 }
 
 /* Is the object thrown one of the class cls? */
@@ -578,11 +588,11 @@ void __far rt_error(int code)
     input_end();
     out_screen();
     rt_errcs = 0;                   /* FINALIZE may run now */
-    trap(code, cs, fault ? ip + 1 : ip, cs, ip, fault, -1, obj);
-    fatal(code, cs, ip, fault);
+    rt_trap(code, cs, fault ? ip + 1 : ip, cs, ip, fault, -1, obj);
+    rt_fatal(code, cs, ip, fault);
 }
 
-static void fatal(int code, ushort cs, ushort ip, int fault)
+void __far rt_fatal(int code, ushort cs, ushort ip, int fault)
 {
     const char __far *text = 0, __far *m;
     const char __far *name;
@@ -590,7 +600,7 @@ static void fatal(int code, ushort cs, ushort ip, int fault)
     char buf[12];
     int i;
 
-    for (m = messages; *m; ) {
+    for (m = rt_messages; *m; ) {
         if ((uchar)*m == code) {
             text = m + 1;
             break;
@@ -636,7 +646,7 @@ static void fatal(int code, ushort cs, ushort ip, int fault)
 void __far B_STOP(void)
 {
     unsigned long at = rt_caller_at();
-    fatal(0, (ushort)at, (ushort)(at >> 16), 0);
+    rt_fatal(0, (ushort)at, (ushort)(at >> 16), 0);
 }
 
 /* ERR = n */
@@ -665,7 +675,7 @@ void __far B_OEGA(ushort cs, ushort ip)
             /* ON ERROR GOTO 0 in a handler: the error is fatal */
             unsigned long at = rt_caller_at();
             in_handler = 0;
-            fatal(err_num, (ushort)at, (ushort)(at >> 16), 0);
+            rt_fatal(err_num, (ushort)at, (ushort)(at >> 16), 0);
         }
         return;
     }
@@ -694,7 +704,7 @@ void __far B_OEGP(ushort ip)
     if (ip == 0xFFFF && in_handler && h_bp == f) {
         unsigned long at = rt_caller_at();
         in_handler = 0;
-        fatal(err_num, (ushort)at, (ushort)(at >> 16), 0);
+        rt_fatal(err_num, (ushort)at, (ushort)(at >> 16), 0);
     }
 }
 

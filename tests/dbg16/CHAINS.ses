@@ -1,0 +1,29 @@
+(dbg16) start
+at CHAINS.BAS:2
+2	PRINT "first"
+(dbg16) next
+first
+3	SHELL "ECHO shell"
+(dbg16) next
+shell
+4	PRINT "back"
+(dbg16) next
+back
+5	CHAIN "CHAINS2"
+(dbg16) next
+second
+ 1 
+ 2 
+ 3 
+(another program took its place, without the debugger)
+[Program ended with code 0]
+(dbg16) run
+first
+shell
+back
+second
+ 1 
+ 2 
+ 3 
+(another program took its place, without the debugger)
+[Program ended with code 0]

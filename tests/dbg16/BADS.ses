@@ -1,0 +1,20 @@
+BADS.EXE has no debugging information (BC16 /ZI, LINK16 /CO): it can only be run
+(dbg16) break 2
+No statement at line 2 or after it
+(dbg16) start
+The program has no debugging information
+(dbg16) run
+args [ONE]
+[Program ended with code 7]
+(dbg16) run two  words
+args [TWO  WORDS]
+[Program ended with code 7]
+(dbg16) run
+args [TWO  WORDS]
+[Program ended with code 7]
+(dbg16) continue
+The program is not running
+(dbg16) finish
+The program is not running
+(dbg16) list
+No source

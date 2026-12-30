@@ -1,0 +1,29 @@
+run
+where
+next
+next
+continue
+where
+list
+step
+run
+c
+catch
+run
+next
+c
+next
+c
+c
+c
+catch off
+start
+next 4
+next
+next
+next
+next
+next
+c
+kill
+run

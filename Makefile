@@ -1,7 +1,7 @@
 # BASIC-16 build (GNU make + Open Watcom).
 #
 #   make            build DOS 16-bit and Linux host tools
-#   make dos        build build/dos/{BC16,LINK16,UNITTEST}.EXE
+#   make dos        build build/dos/{BC16,LINK16,DBG16,UNITTEST}.EXE
 #   make rt         build the runtime library build/rt/B16RT.LIB
 #   make host       build build/host/{bc16,link16,unittest}
 #   make test       run unit tests on the host
@@ -13,6 +13,8 @@
 #                   linked by LINK16
 #   make qlbcheck   Quick Libraries loaded by QBX.EXE
 #   make dbgcheck   debugging information (BC16 /ZI, LINK16 /CO)
+#   make sescheck   sessions of the debugger DBG16
+#   make dbgrun     the programs of rtcheck under DBG16
 #   make linkcheck  cgcheck linked by LINK16 instead of the QBX LINK
 #   make check      test + dostest + omfcheck + cgcheck + rtcheck + linkcheck
 #   make clean
@@ -45,10 +47,20 @@ BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/cgio.cpp src/bc16/cgobj.cpp src/bc16/cgtry.cpp \
                 src/bc16/cgdbg.cpp src/bc16/x86.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
+# The debugger: DOS only, except its map of the statements (unit tests)
+DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
+             src/dbg16/target.cpp src/dbg16/srcmap.cpp
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
-UNIT_SRC   := tests/unit/runner.cpp $(wildcard tests/unit/t_*.cpp) $(BC16_LIB_SRC) \
-              src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
+# The unit tests: one program on the host, two under DOS, where one would
+# not leave enough memory: UNITTEST (the compiler) and UNITTES2 (the rest)
+UNIT2_TESTS := $(addprefix tests/unit/t_,cmdl.cpp dbg.cpp link.cpp omf.cpp)
+UNIT2_LIB  := src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp \
+              src/dbg16/srcmap.cpp
+UNIT1_SRC  := tests/unit/runner.cpp \
+              $(filter-out $(UNIT2_TESTS),$(wildcard tests/unit/t_*.cpp)) $(BC16_LIB_SRC)
+UNIT2_SRC  := tests/unit/runner.cpp $(UNIT2_TESTS) $(UNIT2_LIB)
+UNIT_SRC   := $(UNIT1_SRC) $(UNIT2_TESTS) $(UNIT2_LIB)
 
 objs = $(addprefix $(1)/,$(addsuffix .obj,$(subst /,_,$(basename $(2)))))
 
@@ -56,11 +68,11 @@ DOS_COMMON  := $(call objs,$(DOSDIR),$(COMMON_SRC))
 HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
 .PHONY: all dos host rt test dostest samples omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck \
-        dbgcheck check clean
+        dbgcheck sescheck dbgrun check clean
 
 all: dos host rt
 
-dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/UNITTEST.EXE
+dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/DBG16.EXE $(DOSDIR)/UNITTEST.EXE $(DOSDIR)/UNITTES2.EXE
 host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
 
 # One compile rule per source, for each target. The literals of the unit
@@ -71,7 +83,7 @@ $(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOSDI
 $(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(HOSTDIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -fo=$$@ $$<
 endef
-$(foreach s,$(sort $(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(UNIT_SRC) $(OMFTOOL_SRC)),$(eval $(call compile_rule,$(s))))
+$(foreach s,$(sort $(COMMON_SRC) $(BC16_SRC) $(LINK16_SRC) $(DBG16_SRC) $(UNIT_SRC) $(OMFTOOL_SRC)),$(eval $(call compile_rule,$(s))))
 
 comma := ,
 empty :=
@@ -81,14 +93,23 @@ filelist = $(subst $(space),$(comma),$(strip $(1)))
 # wlink "system dos" uses the 16-bit runtime libraries matching -ml.
 # The stack lives in DGROUP (64 KB with the static data): 16 KB, and large
 # objects (Lexer, Parser, buffers) go to the heap, not the stack.
-DOS_LINK  = wlink option quiet system dos option stack=16384 name $@ file $(call filelist,$^)
+STACK := 16384
+DOS_LINK  = wlink option quiet system dos option stack=$(STACK) name $@ file $(call filelist,$^)
 HOST_LINK = wlink option quiet system linux name $@ file $(call filelist,$^)
 
 $(DOSDIR)/BC16.EXE: $(call objs,$(DOSDIR),$(BC16_SRC)) $(DOS_COMMON)
 	$(DOS_LINK)
 $(DOSDIR)/LINK16.EXE: $(call objs,$(DOSDIR),$(LINK16_SRC)) $(DOS_COMMON)
 	$(DOS_LINK)
-$(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT_SRC)) $(DOS_COMMON)
+$(DOSDIR)/src_dbg16_trap.obj: src/dbg16/trap.asm | $(DOSDIR)
+	wasm -q -0 -fo=$@ $<
+# (small: the program needs the memory)
+$(DOSDIR)/DBG16.EXE: STACK := 6144
+$(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) $(DOSDIR)/src_dbg16_trap.obj $(DOS_COMMON)
+	$(DOS_LINK)
+$(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT1_SRC)) $(DOS_COMMON)
+	$(DOS_LINK)
+$(DOSDIR)/UNITTES2.EXE: $(call objs,$(DOSDIR),$(UNIT2_SRC)) $(DOS_COMMON)
 	$(DOS_LINK)
 
 $(HOSTDIR)/bc16: $(call objs,$(HOSTDIR),$(BC16_SRC)) $(HOST_COMMON)
@@ -143,6 +164,10 @@ cgcheck: $(HOSTDIR)/bc16 $(DOSDIR)/BC16.EXE
 rtcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/LINK16.EXE $(RTDIR)/B16RT.LIB
 	B16_LINK16=1 tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
+# every program of rtcheck under DBG16, freely and stopped at each statement
+dbgrun: host dos rt
+	B16_LINK16=1 B16_DBG16=1 tests/rt/rtcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
+
 linkcheck: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE
 	B16_LINK16=1 tests/cg/cgcheck.sh $(HOSTDIR) $(DOSDIR)
 
@@ -158,7 +183,11 @@ qlbcheck: host $(DOSDIR)/LINK16.EXE
 dbgcheck: host dos rt
 	tests/dbg/dbgcheck.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
 
-check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck dbgcheck
+# Sessions of the debugger
+sescheck: host dos rt
+	tests/dbg16/ses.sh $(HOSTDIR) $(RTDIR)/B16RT.LIB $(DOSDIR)
+
+check: test dostest omfcheck cgcheck rtcheck linkcheck mixcheck qlbcheck dbgcheck sescheck dbgrun
 
 clean:
 	rm -rf build

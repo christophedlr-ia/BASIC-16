@@ -1,0 +1,725 @@
+/*
+ * DBG16 - the commands (see commands.h).
+ */
+#include "commands.h"
+
+#include <ctype.h>
+#include <direct.h>
+#include <dos.h>
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "../common/platform.h"
+
+namespace b16 {
+
+static const char PROMPT[] = "(dbg16) ";
+
+Commands::Commands(Engine &e, FILE *out)
+    : e_(e), out_(out), proc_(0), file_(0), listFile_(0), listLine_(0)
+{
+    args_[0] = last_[0] = dir_[0] = '\0';
+    if (!getcwd(start_, sizeof start_))
+        start_[0] = '\0';
+}
+
+void Commands::setArgs(const char *args)
+{
+    strncpy(args_, args, sizeof args_ - 1);
+    args_[sizeof args_ - 1] = '\0';
+}
+
+void Commands::say(const char *format, ...)
+{
+    va_list a;
+    va_start(a, format);
+    vfprintf(out_, format, a);
+    va_end(a);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sources. The program may have changed the current directory, and its
+   files are counted by DOS too: no file stays open. */
+
+static bool absolute(const char *name)
+{
+    return name[0] == '\\' || name[0] == '/' || (name[0] && name[1] == ':');
+}
+
+static int openIn(const char *dir, const char *name)
+{
+    char path[200];
+    size_t n = strlen(dir);
+    if (n + strlen(name) + 2 > sizeof path)
+        return -1;
+    strcpy(path, dir);
+    if (n && !strchr("\\/:", path[n - 1]))
+        strcat(path, "\\");
+    strcat(path, name);
+    return sopen(path, O_RDONLY | O_BINARY | O_NOINHERIT, SH_DENYNO);
+}
+
+/* Its name as BC16 got it; then in the directories "directory" gave, of
+   the program, and of the start */
+int Commands::openSource(const char *name)
+{
+    int h = openIn(absolute(name) ? "" : start_, name);
+    const char *base = baseName(name);
+    if (h < 0 && dir_[0])
+        h = openIn(dir_, base);
+    if (h < 0) {
+        char d[128];
+        size_t n = (size_t)(baseName(e_.path()) - e_.path());
+        memcpy(d, e_.path(), n);
+        d[n] = '\0';
+        if (absolute(d) || !n) {
+            h = openIn(n ? d : start_, base);
+        } else {
+            char t[200];
+            strcpy(t, d);
+            strcat(t, base);
+            h = strlen(d) + strlen(base) < sizeof t ? openIn(start_, t) : -1;
+        }
+    }
+    return h;
+}
+
+/* Lines from to to, with their numbers; mark: the statement to show in its
+   line. False: no such file */
+bool Commands::showLines(const SrcFile *f, unsigned from, unsigned to,
+                         const Place *mark)
+{
+    static char buf[512], text[256];
+    int h = openSource(f->name);
+    if (h < 0)
+        return false;
+    unsigned line = 1, len = 0;
+    bool cr = false, end = false, any = false;
+    while (!end && line <= to) {
+        int n = ::read(h, buf, sizeof buf);
+        if (n <= 0) {
+            end = true;
+            n = 1;
+            buf[0] = '\n';              /* a last line without its end */
+            if (!any)
+                break;
+        }
+        for (int i = 0; i < n && line <= to; ++i) {
+            char c = buf[i];
+            if (c == '\n' && cr) {
+                cr = false;
+                continue;
+            }
+            cr = c == '\r';
+            if (c == 0x1A) {
+                end = true;
+                c = '\n';
+                if (!any)
+                    break;
+            }
+            if (c != '\r' && c != '\n') {
+                any = true;
+                if (line >= from && len < sizeof text - 1)
+                    text[len++] = c;
+                continue;
+            }
+            if (line >= from) {
+                text[len] = '\0';
+                say("%u\t%s\n", line, text);
+                if (mark && mark->stmt().line == line && mark->stmt().col) {
+                    unsigned col = mark->stmt().col - 1;
+                    for (unsigned k = 0; k < len && k < col; ++k)
+                        if (text[k] != '\t')
+                            text[k] = ' ';
+                    if (col <= len) {
+                        text[col] = '\0';
+                        say("\t%s^\n", text);
+                    }
+                }
+            }
+            len = 0;
+            any = false;
+            ++line;
+            if (c == '\n' && buf[i] == 0x1A)
+                break;
+        }
+    }
+    close(h);
+    return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Where the program is */
+
+static const char *kindName(const Proc *q)
+{
+    return q->kind == DPK_SUB ? "SUB"
+         : q->kind == DPK_FUNCTION ? "FUNCTION" : "DEF";
+}
+
+void Commands::showPlace(const Place &p)
+{
+    unsigned line = p.stmt().line;
+    if (!showLines(p.run->file, line, line, e_.map().notFirst(p) ? &p : 0))
+        say("%u\t(%s not found)\n", line, p.run->file->name);
+    listFile_ = p.run->file;
+    listLine_ = line > 5 ? line - 5 : 1;
+}
+
+/* "FILE:LINE" or an address */
+void Commands::place(char *buf, U16 seg, U16 off, const Place &p)
+{
+    if (p.run)
+        sprintf(buf, "%.80s:%u", p.run->file->name, p.stmt().line);
+    else
+        sprintf(buf, "%04X:%04X", seg, off);
+}
+
+void Commands::where()
+{
+    const Stop &s = e_.stop();
+    char buf[100];
+    if (!e_.loaded() || s.reason == SR_NONE) {
+        say("The program is not running\n");
+        return;
+    }
+    const Proc *q = e_.map().procAt(s.seg, s.off);
+    place(buf, s.seg, s.off, s.at);
+    if (q)
+        say("%s %s ", kindName(q), q->name);
+    say("at %s\n", buf);
+    if (s.at.run)
+        showPlace(s.at);
+}
+
+/* The program may have left the cursor in the middle of a line */
+static void freshLine(FILE *out)
+{
+    union REGS r;
+    if (!isatty(fileno(out)))
+        return;
+    r.h.ah = 0x0F;                      /* BH = the page */
+    int86(0x10, &r, &r);
+    r.h.ah = 3;
+    int86(0x10, &r, &r);
+    if (r.h.dl)
+        fputc('\n', out);
+}
+
+void Commands::showStop()
+{
+    const Stop &s = e_.stop();
+    char text[60];
+    freshLine(out_);
+    if (s.reason == SR_END) {
+        if (s.chained)
+            say("(another program took its place, without the debugger)\n");
+        if (s.kind == 1)
+            say("[Program ended by Ctrl+C]\n");
+        else if (s.kind == 2)
+            say("[Program ended by a device error]\n");
+        else if (s.kind == 3)
+            say("[Program ended, but it stays resident]\n");
+        else
+            say("[Program ended with code %d]\n", s.code);
+        proc_ = 0;
+        file_ = 0;
+        here_.run = 0;
+        return;
+    }
+    const Proc *q = e_.map().procAt(s.seg, s.off);
+    const SrcFile *f = s.at.run ? s.at.run->file : 0;
+    bool head = s.reason != SR_STEP || q != proc_ || f != file_ || !f;
+    switch (s.reason) {
+    case SR_BREAK:
+        say("%s %d, ", s.temporary ? "Temporary breakpoint" : "Breakpoint",
+            s.number);
+        break;
+    case SR_CTRLBREAK:
+        say("Ctrl+Break, ");
+        break;
+    case SR_STOP:
+        say("STOP, ");
+        break;
+    case SR_INT3:
+        say("INT 3 of the program, ");
+        break;
+    case SR_ERROR:
+    case SR_CATCH:
+        e_.errorText(s.code, text, sizeof text);
+        say("%s %d%s%s%s, ",
+            s.reason == SR_ERROR ? "Error not trapped:" : "Error", s.code,
+            text[0] ? " (" : "", text, text[0] ? ")" : "");
+        break;
+    default:
+        break;
+    }
+    if (head) {
+        char buf[100];
+        place(buf, s.seg, s.off, s.at);
+        if (q)
+            say("%s %s at %s\n", kindName(q), q->name, buf);
+        else
+            say("at %s\n", buf);
+    }
+    if (s.at.run)
+        showPlace(s.at);
+    proc_ = q;
+    file_ = f;
+    here_ = s.at;
+}
+
+/* ------------------------------------------------------------------ */
+/* Running */
+
+void Commands::run(const char *args, bool first)
+{
+    if (!e_.path()[0]) {
+        say("No program\n");
+        return;
+    }
+    if (first && !e_.hasInfo()) {
+        say("The program has no debugging information\n");
+        return;
+    }
+    if (*args)
+        setArgs(args);
+    fflush(stdout);
+    fflush(out_);
+    const char *err = e_.load(args_);
+    if (err) {
+        say("%s: %s\n", e_.path(), err);
+        return;
+    }
+    proc_ = 0;
+    file_ = 0;
+    go(first ? GO_STEP : GO_RUN, "");
+}
+
+void Commands::go(GoMode mode, const char *arg)
+{
+    long n = 1;
+    if (*arg) {
+        char *end;
+        n = strtol(arg, &end, 10);
+        if (*end || n < 1) {
+            say("Not a number: %s\n", arg);
+            return;
+        }
+    }
+    if (!e_.loaded()) {
+        if (mode == GO_STEP || mode == GO_NEXT)
+            run("", true);
+        else
+            say("The program is not running\n");
+        return;
+    }
+    if (mode == GO_FINISH && !e_.canFinish()) {
+        say("Not in a procedure\n");
+        return;
+    }
+    fflush(stdout);
+    fflush(out_);
+    e_.go(mode, n);
+    showStop();
+}
+
+/* ------------------------------------------------------------------ */
+/* Breakpoints */
+
+bool Commands::location(const char *text, U16 &seg, U16 &off, Place &p)
+{
+    char buf[120];
+    const SrcMap &m = e_.map();
+    p.run = 0;
+    if (!*text) {
+        const Stop &s = e_.stop();
+        if (!e_.loaded() || s.reason == SR_NONE) {
+            say("The program is not running\n");
+            return false;
+        }
+        seg = s.seg;
+        off = s.off;
+        p = s.at;
+        if (p.run)
+            off = p.stmt().off;
+        return true;
+    }
+    if (strlen(text) >= sizeof buf) {
+        say("Too long\n");
+        return false;
+    }
+    strcpy(buf, text);
+    const SrcFile *f = here_.run ? here_.run->file
+                     : m.runs() ? m.runs()->file : 0;
+    /* (the module level of the first module, not an $INCLUDE file) */
+    if (!here_.run && m.files())
+        f = m.files();
+    char *num = buf;
+    char *colon = strrchr(buf, ':');
+    if (colon) {
+        *colon = '\0';
+        num = colon + 1;
+        f = m.file(buf);
+        if (!f) {
+            say("No file %s in the program\n", buf);
+            return false;
+        }
+    }
+    if (isdigit((unsigned char)*num)) {
+        char *end;
+        unsigned long line = strtoul(num, &end, 10), col = 0;
+        if (*end == '.')
+            col = strtoul(end + 1, &end, 10);
+        if (*end) {
+            say("Not a line number: %s\n", num);
+            return false;
+        }
+        if (!f || line > 0xFFFFUL || col > 256 ||
+            !m.line(f, (unsigned)line, (unsigned)col, p)) {
+            say("No statement at line %lu or after it\n", line);
+            return false;
+        }
+        seg = p.run->seg;
+        off = p.stmt().off;
+        return true;
+    }
+    if (!colon) {
+        const Proc *q = m.proc(buf);
+        if (q && m.first(q, p)) {
+            seg = p.run->seg;
+            off = p.stmt().off;
+            return true;
+        }
+        if (e_.publicAt(buf, seg, off))
+            return true;
+    }
+    say("No procedure %s in the program\n", num);
+    return false;
+}
+
+void Commands::setBreak(const char *arg, bool temporary)
+{
+    U16 seg, off;
+    Place p;
+    char buf[100];
+    if (!location(arg, seg, off, p))
+        return;
+    int n = e_.addBreak(seg, off, temporary);
+    if (!n) {
+        say("Too many breakpoints\n");
+        return;
+    }
+    place(buf, seg, off, p);
+    say("%s %d at %s\n", temporary ? "Temporary breakpoint" : "Breakpoint",
+        n, buf);
+}
+
+/* delete (0), disable (1), enable (2): numbers, or none for all */
+void Commands::change(const char *arg, int what)
+{
+    int i;
+    if (!*arg) {
+        const Breakpoint *b = e_.breaks();
+        for (i = 0; i < Engine::MAX_BREAKS; ++i) {
+            Breakpoint *q = e_.findBreak(b[i].number);
+            if (!q)
+                continue;
+            if (what == 0)
+                q->number = 0;
+            else
+                q->enabled = what == 2;
+        }
+        return;
+    }
+    while (*arg) {
+        char *end;
+        long n = strtol(arg, &end, 10);
+        Breakpoint *q = n > 0 && n < 32767 ? e_.findBreak((int)n) : 0;
+        if (end == arg || (*end && *end != ' ')) {
+            say("Not a number: %s\n", arg);
+            return;
+        }
+        if (!q)
+            say("No breakpoint %ld\n", n);
+        else if (what == 0)
+            q->number = 0;
+        else
+            q->enabled = what == 2;
+        for (arg = end; *arg == ' '; ++arg)
+            ;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+
+/* arg is at least min characters of word, and nothing else */
+static bool isWord(const char *arg, const char *word, int min)
+{
+    int n = (int)strlen(arg);
+    return n >= min && n <= (int)strlen(word) && strnicmp(arg, word, n) == 0;
+}
+
+void Commands::info(const char *arg)
+{
+    const SrcMap &m = e_.map();
+    if (isWord(arg, "breakpoints", 1)) {
+        bool any = false;
+        /* in the order of their numbers */
+        int last = 0;
+        for (;;) {
+            const Breakpoint *b = 0;
+            for (int i = 0; i < Engine::MAX_BREAKS; ++i) {
+                const Breakpoint *q = &e_.breaks()[i];
+                if (q->number > last && (!b || q->number < b->number))
+                    b = q;
+            }
+            if (!b)
+                break;
+            last = b->number;
+            Place p;
+            char buf[100];
+            m.exact(b->seg, b->off, p);
+            place(buf, b->seg, b->off, p);
+            const Proc *q = m.procAt(b->seg, b->off);
+            say("%-3d %s%s%s%s%s\n", b->number, buf, q ? " in " : "",
+                q ? q->name : "", b->temporary ? ", temporary" : "",
+                b->enabled ? "" : ", disabled");
+            any = true;
+        }
+        if (!any)
+            say("No breakpoints\n");
+        if (e_.catchErrors)
+            say("All errors stop the program\n");
+    } else if (isWord(arg, "files", 1)) {
+        for (const SrcFile *f = m.files(); f; f = f->next)
+            say("%s\n", f->name);
+    } else if (isWord(arg, "procedures", 1)) {
+        for (const Proc *q = m.procs(); q; q = q->next) {
+            Place p;
+            char buf[100];
+            m.first(q, p);
+            place(buf, q->seg, q->off, p);
+            say("%s %s at %s\n", kindName(q), q->name, buf);
+        }
+    } else {
+        say("info breakpoints, info files or info procedures\n");
+    }
+}
+
+void Commands::list(const char *arg)
+{
+    enum { COUNT = 10 };
+    if (*arg) {
+        U16 seg, off;
+        Place p;
+        const char *num = strrchr(arg, ':');
+        num = num ? num + 1 : arg;
+        if (!location(arg, seg, off, p))
+            return;
+        if (!p.run) {
+            say("No source for %s\n", arg);
+            return;
+        }
+        unsigned line = isdigit((unsigned char)*num)
+                      ? (unsigned)strtoul(num, 0, 10) : p.stmt().line;
+        listFile_ = p.run->file;
+        listLine_ = line > 5 ? line - 5 : 1;
+    }
+    if (!listFile_) {
+        listFile_ = e_.map().files();
+        listLine_ = 1;
+    }
+    if (!listFile_) {
+        say("No source\n");
+        return;
+    }
+    if (!showLines(listFile_, listLine_, listLine_ + COUNT - 1, 0))
+        say("%s not found (see \"directory\")\n", listFile_->name);
+    listLine_ += COUNT;
+}
+
+void Commands::help()
+{
+    say("run [ARGS]        start the program (again), with a command line\n"
+        "start             the same, up to its first statement\n"
+        "continue          go on up to a breakpoint, an error or the end\n"
+        "step [N]          N statements, into procedures\n"
+        "next [N]          N statements, over procedures and GOSUB\n"
+        "finish            up to the return of the procedure\n"
+        "break [PLACE]     a breakpoint; PLACE is [FILE:]LINE[.COLUMN] or a\n"
+        "                  procedure; without it, the current statement\n"
+        "tbreak [PLACE]    the same for one stop\n"
+        "delete [N...]     remove breakpoints (all without a number)\n"
+        "disable, enable   [N...]\n"
+        "catch [off]       stop at every error, also those trapped\n"
+        "where             the current statement\n"
+        "list [PLACE]      10 lines of the source\n"
+        "directory DIR     where to look for the sources\n"
+        "info breakpoints, info files, info procedures\n"
+        "kill              end the program\n"
+        "quit              leave the debugger\n"
+        "Commands may be shortened (r, c, s, n, b...); an empty line repeats\n"
+        "step, next or list. Ctrl+Break stops the program at its next\n"
+        "statement.\n");
+}
+
+/* ------------------------------------------------------------------ */
+
+enum CmdId {
+    C_BREAK, C_CATCH, C_CONTINUE, C_DELETE, C_DIRECTORY, C_DISABLE, C_ENABLE,
+    C_FINISH, C_HELP, C_INFO, C_KILL, C_LIST, C_NEXT, C_QUIT, C_RUN, C_START,
+    C_STEP, C_TBREAK, C_WHERE
+};
+
+/* min: the shortest form */
+static const struct {
+    const char *name;
+    int min;
+    CmdId id;
+} commands[] = {
+    { "break", 1, C_BREAK }, { "catch", 2, C_CATCH },
+    { "continue", 1, C_CONTINUE }, { "delete", 1, C_DELETE },
+    { "directory", 3, C_DIRECTORY }, { "disable", 3, C_DISABLE },
+    { "enable", 2, C_ENABLE }, { "finish", 3, C_FINISH },
+    { "help", 1, C_HELP }, { "info", 1, C_INFO }, { "kill", 1, C_KILL },
+    { "list", 1, C_LIST }, { "next", 1, C_NEXT }, { "quit", 1, C_QUIT },
+    { "exit", 2, C_QUIT }, { "run", 1, C_RUN }, { "start", 3, C_START },
+    { "step", 1, C_STEP }, { "tbreak", 2, C_TBREAK },
+    { "where", 1, C_WHERE }
+};
+
+bool Commands::execute(char *line)
+{
+    char word[16];
+    int n = 0;
+    while (*line == ' ' || *line == '\t')
+        ++line;
+    char *end = line + strlen(line);
+    while (end > line && isspace((unsigned char)end[-1]))
+        *--end = '\0';
+    while (*line && *line != ' ' && *line != '\t' && n < 15)
+        word[n++] = *line++;
+    word[n] = '\0';
+    while (*line == ' ' || *line == '\t')
+        ++line;
+    if (!n || word[0] == '#' || word[0] == '\'')
+        return true;
+    int i;
+    for (i = 0; i < sizeof commands / sizeof commands[0]; ++i)
+        if (isWord(word, commands[i].name, commands[i].min))
+            break;
+    last_[0] = '\0';
+    if (i == sizeof commands / sizeof commands[0]) {
+        say("Unknown command: %s (see \"help\")\n", word);
+        return true;
+    }
+    switch (commands[i].id) {
+    case C_BREAK:
+        setBreak(line, false);
+        break;
+    case C_TBREAK:
+        setBreak(line, true);
+        break;
+    case C_CATCH:
+        if (!e_.canCatch())
+            say("Only with the BASIC-16 runtime and debugging information\n");
+        else if (*line && !isWord(line, "off", 3) && !isWord(line, "on", 2))
+            say("catch, or catch off\n");
+        else
+            e_.catchErrors = !isWord(line, "off", 3);
+        break;
+    case C_CONTINUE:
+        go(GO_RUN, line);
+        break;
+    case C_DELETE:
+        change(line, 0);
+        break;
+    case C_DISABLE:
+        change(line, 1);
+        break;
+    case C_ENABLE:
+        change(line, 2);
+        break;
+    case C_DIRECTORY:
+        if (strlen(line) >= sizeof dir_)
+            say("Too long\n");
+        else
+            strcpy(dir_, line);
+        break;
+    case C_FINISH:
+        go(GO_FINISH, "");
+        break;
+    case C_HELP:
+        help();
+        break;
+    case C_INFO:
+        info(line);
+        break;
+    case C_KILL:
+        if (!e_.loaded())
+            say("The program is not running\n");
+        else {
+            fflush(stdout);
+            fflush(out_);
+            e_.kill();
+        }
+        here_.run = 0;
+        break;
+    case C_LIST:
+        list(line);
+        strcpy(last_, "list");
+        break;
+    case C_NEXT:
+        go(GO_NEXT, line);
+        strcpy(last_, "next");
+        break;
+    case C_QUIT:
+        return false;
+    case C_RUN:
+        run(line, false);
+        break;
+    case C_START:
+        run(line, true);
+        break;
+    case C_STEP:
+        go(GO_STEP, line);
+        strcpy(last_, "step");
+        break;
+    case C_WHERE:
+        where();
+        break;
+    }
+    return true;
+}
+
+bool Commands::read(FILE *in, bool ask)
+{
+    static char line[256];
+    for (;;) {
+        if (ask) {
+            fflush(out_);
+            printf("%s", PROMPT);
+            fflush(stdout);
+        }
+        if (!fgets(line, sizeof line, in))
+            return true;
+        if (!ask) {
+            size_t n = strcspn(line, "\r\n\x1A");
+            line[n] = '\0';
+            if (!n)
+                continue;
+            say("%s%s\n", PROMPT, line);
+        } else if (line[strspn(line, " \t\r\n")] == '\0') {
+            strcpy(line, last_);
+        }
+        if (!execute(line))
+            return false;
+    }
+}
+
+} // namespace b16

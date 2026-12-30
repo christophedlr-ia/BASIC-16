@@ -1,0 +1,110 @@
+(dbg16) run
+before
+handler 53 
+after
+risky 1 
+caught 9 
+STOP, at ERRORS.BAS:13
+13	STOP
+(dbg16) where
+at ERRORS.BAS:13
+13	STOP
+(dbg16) next
+14	PRINT "after stop"
+(dbg16) next
+after stop
+15	Risky 2
+(dbg16) continue
+risky 2 
+Error not trapped: 11 (Division by zero), SUB RISKY at ERRORS.BAS:26
+26	    PRINT 10 \ (N - 2)
+(dbg16) where
+SUB RISKY at ERRORS.BAS:26
+26	    PRINT 10 \ (N - 2)
+(dbg16) list
+21	
+22	SUB Risky (N AS INTEGER)
+23	    DIM A AS INTEGER: A = N
+24	    PRINT "risky"; N
+25	    IF N = 1 THEN ERROR 9
+26	    PRINT 10 \ (N - 2)
+27	END SUB
+(dbg16) step
+
+Division by zero in line 0 of module ERRORS   at address XXXX:XXXX
+[Program ended with code 255]
+(dbg16) run
+before
+handler 53 
+after
+risky 1 
+caught 9 
+STOP, at ERRORS.BAS:13
+13	STOP
+(dbg16) c
+after stop
+risky 2 
+Error not trapped: 11 (Division by zero), SUB RISKY at ERRORS.BAS:26
+26	    PRINT 10 \ (N - 2)
+(dbg16) catch
+(dbg16) run
+before
+Error 53 (File not found), at ERRORS.BAS:5
+5	ERROR 53
+(dbg16) next
+19	PRINT "handler"; ERR
+(dbg16) c
+handler 53 
+after
+risky 1 
+Error 9 (Subscript out of range), SUB RISKY at ERRORS.BAS:25
+25	    IF N = 1 THEN ERROR 9
+	                  ^
+(dbg16) next
+at ERRORS.BAS:11
+11	    PRINT "caught"; ERR
+(dbg16) c
+caught 9 
+STOP, at ERRORS.BAS:13
+13	STOP
+(dbg16) c
+after stop
+risky 2 
+Error 11 (Division by zero), SUB RISKY at ERRORS.BAS:26
+26	    PRINT 10 \ (N - 2)
+(dbg16) c
+Error not trapped: 11 (Division by zero), SUB RISKY at ERRORS.BAS:26
+26	    PRINT 10 \ (N - 2)
+(dbg16) catch off
+(dbg16) start
+at ERRORS.BAS:3
+3	ON ERROR GOTO Handler
+(dbg16) next 4
+before
+handler 53 
+20	RESUME NEXT
+(dbg16) next
+6	PRINT "after"
+(dbg16) next
+after
+7	ON ERROR GOTO 0
+(dbg16) next
+9	    Risky 1
+(dbg16) next
+risky 1 
+11	    PRINT "caught"; ERR
+(dbg16) next
+caught 9 
+13	STOP
+(dbg16) c
+STOP, at ERRORS.BAS:13
+13	STOP
+(dbg16) kill
+(dbg16) run
+before
+handler 53 
+after
+risky 1 
+caught 9 
+STOP, at ERRORS.BAS:13
+13	STOP

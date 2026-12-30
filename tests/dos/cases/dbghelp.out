@@ -1,0 +1,16 @@
+BASIC-16 Debugger Version 0.0.1
+Copyright (c) 2026 BASIC-16 contributors (MIT License)
+
+Usage: DBG16 [switches] program [its command line]
+
+  program  an .EXE compiled by BC16 /ZI and linked by LINK16 /CO
+
+Switches:
+  /X:file    read the commands from this file first
+  /BATCH     leave at the end of that file
+  /OUT:file  what the debugger says goes there (a file, or a
+             device such as PRN or COM1)
+  /NOLOGO    no banner
+  /?         show this help
+
+The command "help" lists the commands.

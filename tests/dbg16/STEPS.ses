@@ -1,0 +1,157 @@
+(dbg16) # over everything
+(dbg16) start
+at STEPS.BAS:7
+7	PRINT Fact&(4)
+(dbg16) next
+ 24 
+8	GOSUB Part
+(dbg16) next
+part
+inner
+9	Busy Total
+(dbg16) next
+10	PRINT "total"; Total
+(dbg16) next
+total 20000 
+11	Even 3
+(dbg16) next
+even 3 
+odd 2 
+even 1 
+odd 0 
+odd end 0 
+even end 1 
+odd end 2 
+even end 3 
+12	FOR I% = 1 TO 2
+(dbg16) next
+13	    IF I% = 2 THEN GOTO Out1
+(dbg16) next
+14	NEXT
+(dbg16) next
+13	    IF I% = 2 THEN GOTO Out1
+(dbg16) next
+16	X! = 1.5
+(dbg16) next
+17	X! = X! * 2: PRINT X!
+(dbg16) next
+17	X! = X! * 2: PRINT X!
+	             ^
+(dbg16) next
+ 3 
+18	END
+(dbg16) # into GOSUB, over the inner one
+(dbg16) run
+ 24 
+part
+inner
+total 20000 
+even 3 
+odd 2 
+even 1 
+odd 0 
+odd end 0 
+even end 1 
+odd end 2 
+even end 3 
+ 3 
+[Program ended with code 0]
+(dbg16) start
+at STEPS.BAS:7
+7	PRINT Fact&(4)
+(dbg16) next
+ 24 
+8	GOSUB Part
+(dbg16) step
+20	PRINT "part"
+(dbg16) next
+part
+21	GOSUB Inner
+(dbg16) next
+inner
+22	RETURN
+(dbg16) next
+9	Busy Total
+(dbg16) # recursion: next stays at its level, finish leaves one level
+(dbg16) break 30
+Breakpoint 1 at STEPS.BAS:31
+(dbg16) run
+Breakpoint 1, FUNCTION FACT at STEPS.BAS:31
+31	        F& = Fact&(N - 1)
+(dbg16) delete
+(dbg16) next
+32	        Fact& = F& * N
+(dbg16) next
+34	END FUNCTION
+(dbg16) next
+ 24 
+at STEPS.BAS:8
+8	GOSUB Part
+(dbg16) next
+part
+inner
+9	Busy Total
+(dbg16) tbreak 41
+Temporary breakpoint 2 at STEPS.BAS:43
+(dbg16) continue
+total 20000 
+Temporary breakpoint 2, SUB EVEN at STEPS.BAS:43
+43	    PRINT "even"; N
+(dbg16) next
+even 3 
+44	    IF N > 0 THEN Odd N - 1
+(dbg16) next
+44	    IF N > 0 THEN Odd N - 1
+	                  ^
+(dbg16) next
+odd 2 
+even 1 
+odd 0 
+odd end 0 
+even end 1 
+odd end 2 
+45	    PRINT "even end"; N
+(dbg16) tbreak 41
+Temporary breakpoint 3 at STEPS.BAS:43
+(dbg16) run
+ 24 
+part
+inner
+total 20000 
+Temporary breakpoint 3, SUB EVEN at STEPS.BAS:43
+43	    PRINT "even"; N
+(dbg16) tbreak 47
+Temporary breakpoint 4 at STEPS.BAS:49
+(dbg16) c
+even 3 
+Temporary breakpoint 4, SUB ODD at STEPS.BAS:49
+49	    PRINT "odd"; N
+(dbg16) finish
+odd 2 
+even 1 
+odd 0 
+odd end 0 
+even end 1 
+odd end 2 
+SUB EVEN at STEPS.BAS:45
+45	    PRINT "even end"; N
+(dbg16) finish
+even end 3 
+at STEPS.BAS:12
+12	FOR I% = 1 TO 2
+(dbg16) finish
+Not in a procedure
+(dbg16) finish
+Not in a procedure
+(dbg16) # a loop below the level of next
+(dbg16) tbreak busy
+Temporary breakpoint 5 at STEPS.BAS:37
+(dbg16) run
+ 24 
+part
+inner
+Temporary breakpoint 5, SUB BUSY at STEPS.BAS:37
+37	    FOR I% = 1 TO 20000
+(dbg16) finish
+at STEPS.BAS:10
+10	PRINT "total"; Total

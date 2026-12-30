@@ -1,0 +1,58 @@
+(dbg16) start
+at QBXRT.BAS:4
+4	PRINT "start"
+(dbg16) next
+start
+5	Show 1
+(dbg16) next
+show 1 
+show 2 
+show 3 
+6	X# = Twice#(2.5#)
+(dbg16) next
+7	GOSUB Part
+(dbg16) next
+part
+8	STOP
+(dbg16) next
+STOP, at QBXRT.BAS:8
+8	STOP
+(dbg16) next
+9	PRINT "after stop"; X#
+(dbg16) c
+after stop 5 
+
+Illegal function call in module QBXRT    at address XXXX:XXXX
+[Program ended with code 255]
+(dbg16) break 17
+Breakpoint 1 at QBXRT.BAS:17
+(dbg16) run
+start
+show 1 
+Breakpoint 1, SUB SHOW at QBXRT.BAS:17
+17	    IF N% < 3 THEN Show N% + 1
+(dbg16) c
+show 2 
+Breakpoint 1, SUB SHOW at QBXRT.BAS:17
+17	    IF N% < 3 THEN Show N% + 1
+(dbg16) finish
+show 3 
+Breakpoint 1, SUB SHOW at QBXRT.BAS:17
+17	    IF N% < 3 THEN Show N% + 1
+(dbg16) finish
+18	END SUB
+(dbg16) delete
+(dbg16) step 4
+FUNCTION TWICE at QBXRT.BAS:21
+21	END FUNCTION
+(dbg16) kill
+(dbg16) catch
+Only with the BASIC-16 runtime and debugging information
+(dbg16) run
+start
+show 1 
+show 2 
+show 3 
+part
+STOP, at QBXRT.BAS:8
+8	STOP
