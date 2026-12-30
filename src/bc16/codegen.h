@@ -151,7 +151,8 @@ private:
 
     /* Kinds of values the generator handles: in AX, DX:AX, AX (address
        of a descriptor), ST0 (K_SNG, K_DBL), the CPU stack (K_CY) */
-    enum { K_INT, K_LONG, K_STR, K_SNG, K_DBL, K_CY, K_BAD };
+    enum { K_INT, K_LONG, K_STR, K_SNG, K_DBL, K_CY,
+           K_OBJ, K_BAD };  /* K_OBJ: the address of an object in AX */
     enum { MAX_HOIST = 64, FPU_DEPTH = 7 };
 
     /* An operand of a two-operand instruction */
@@ -207,6 +208,7 @@ private:
     struct ArrInfo {
         ArrInfo *next;
         Symbol *sym;
+        const Expr *at;         /* array field: its expression, else 0 */
         unsigned char dims;
         bool isStatic;          /* else dynamic: through desc */
         bool placed;            /* static: data allocated */
@@ -411,7 +413,33 @@ private:
     void declare(Stmt *s);
     void callStmt(Stmt *s);
     /* Calls procedure p; a FUNCTION leaves its result as value() does */
-    void call(Symbol *p, Expr *args, int line, int col, bool farAddr = false);
+    void call(Symbol *p, Expr *args, int line, int col, bool farAddr = false,
+              const Mem *self = 0);
+
+    /* Classes (cgobj.cpp) */
+    static bool isMe(const Expr *e) { return !e || e->kind == E_ME; }
+    static const Expr *fieldRoot(const Expr *e);
+    static bool isCall(const Expr *e);
+    void callFn(Expr *e);
+    Mem meMem() const;
+    Mem objVar();
+    Mem objSlot();
+    void slotDone(const Mem &m);
+    void dropSlots();
+    static bool makesObject(const Expr *e);
+    static Mem through(const Mem &pointer);
+    void objValue(Expr *e, bool &owned);
+    void objStore(const Mem &m, Expr *e);
+    void objSet(const Mem &m, bool owned);
+    bool objBase(Expr *obj, Mem &m);
+    void objCheck(const Mem &pointer);
+    void objNew(Expr *e);
+    void objCompare(Expr *e);
+    void objLet(Expr *target, Expr *v);
+    void methodCall(Expr *e);
+    void methodStmt(Stmt *s);
+    void classEnd(Stmt *s);
+    void freeFieldArrays();
     void fnCall(Symbol *fn, Expr *args, int line, int col);
     void loadResult(int k, const Mem &m);
     void swapStmt(Stmt *s);
@@ -462,7 +490,7 @@ private:
     static bool isFloat(int k) { return k == K_SNG || k == K_DBL; }
     static unsigned kindSize(int k)
     {
-        return k == K_INT ? 2 : (k == K_DBL || k == K_CY) ? 8 : 4;
+        return k == K_INT || k == K_OBJ ? 2 : (k == K_DBL || k == K_CY) ? 8 : 4;
     }
     /* Compared with unsigned conditions (B$SCMP, B$FCMP) */
     static bool unsignedCmp(int k) { return k == K_STR || isFloat(k); }
@@ -495,6 +523,23 @@ private:
     int free_[MAX_FREE];        /* BP offsets of the local strings */
     int nerase_;
     int erase_[MAX_FREE];       /* BP offsets of local dynamic arrays */
+    bool eraseObj_[MAX_FREE];   /* ... of objects */
+    int nobj_;
+    int obj_[MAX_FREE];         /* BP offsets of local objects */
+    /* Hidden references: used once in a statement, released at its end.
+       Those of the current procedure start at procSlot_. */
+    struct Slot {
+        Mem m;
+        bool busy;
+        bool held;              /* to be released */
+    };
+    enum { MAX_SLOTS = 32 };
+    int nslots_;
+    int procSlot_;
+    Slot slots_[MAX_SLOTS];
+    bool condValue_;            /* cond(): the value is being computed */
+    bool keepBase_;             /* objBase(): the object must outlive the
+                                   use of its field (arguments) */
     FnInfo *fn_;                /* DEF FN being generated */
     unsigned fnExit_;
     unsigned fnAfter_;

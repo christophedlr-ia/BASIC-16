@@ -89,7 +89,9 @@ static bool startsWithFn(const char *name)
 
 Parser::Parser(Lexer &lx, Diag &diag)
     : lx_(lx), diag_(diag), err_(false), lineIf_(0), selectPending_(false),
-      inType_(false), typeSkip_(false), depth_(0), subs_(0), include_(0)
+      inType_(false), typeSkip_(false), depth_(0), subs_(0), include_(0),
+      pending_(0), scan_(SCAN_NONE), scanBody_(false), inClass_(false),
+      propArena_(0), propName_(0), propList_(0), propType_(0), propFlags_(0)
 {
 }
 
@@ -100,6 +102,7 @@ Parser::~Parser()
         free(subs_);
         subs_ = n;
     }
+    delete propArena_;
 }
 
 bool Parser::accept(TokKind k)
@@ -237,7 +240,8 @@ void Parser::reportOpen(const Block &b)
     static const DiagCode codes[] = {
         D_FOR_WITHOUT_NEXT, D_DO_WITHOUT_LOOP, D_WHILE_WITHOUT_WEND,
         D_IF_WITHOUT_ENDIF, D_SELECT_WITHOUT_END, D_SUB_WITHOUT_END,
-        D_SUB_WITHOUT_END, D_DEF_WITHOUT_END
+        D_SUB_WITHOUT_END, D_DEF_WITHOUT_END, D_CLASS_WITHOUT_END,
+        D_PROP_WITHOUT_END
     };
     diag_.report(tok().line, tok().col, codes[b.kind]);
 }
@@ -263,9 +267,9 @@ void Parser::closeProc(BlockKind kind, DiagCode without)
     --depth_;
 }
 
-void Parser::addSub(const char *name)
+void Parser::addSub(const char *name, NameKind kind)
 {
-    if (isSub(name, (int)strlen(name)))
+    if (isName(name, (int)strlen(name), 1 << kind))
         return;
     SubName *n = (SubName *)malloc(sizeof(SubName));
     if (!n) {
@@ -274,13 +278,22 @@ void Parser::addSub(const char *name)
     }
     strncpy(n->name, name, NAME_SIZE - 1);
     n->name[NAME_SIZE - 1] = '\0';
+    n->kind = (unsigned char)kind;
     n->next = subs_;
     subs_ = n;
 }
 
 bool Parser::isSub(const char *name, int len) const
 {
+    return isName(name, len, (1 << N_SUB) | (1 << N_METHOD));
+}
+
+/* A name of one of the kinds (bits 1 << NameKind) */
+bool Parser::isName(const char *name, int len, int kinds) const
+{
     for (const SubName *n = subs_; n; n = n->next) {
+        if (!(kinds & (1 << n->kind)))
+            continue;
         int i = 0;
         while (i < len && n->name[i] && upper(n->name[i]) == upper(name[i]))
             ++i;
@@ -312,7 +325,27 @@ bool Parser::parseLine(Stmt **out)
     *out = 0;
     arena_.reset();
     err_ = false;
+    pending_ = 0;
+    if (scan_ == SCAN_START) {
+        /* the lines of the class are read twice */
+        lx_.mark();
+        diag_.mute(true);
+        scan_ = SCAN_ON;
+    } else if (scan_ == SCAN_BACK) {
+        lx_.rewind();
+        diag_.mute(false);
+        scan_ = SCAN_NONE;
+    }
     advance();
+    if (scan_ == SCAN_ON && is(T_EOF)) {
+        /* no END CLASS: reported by the second reading */
+        scan_ = SCAN_BACK;
+        scanBody_ = false;
+        Stmt *end = newStmt(S_END_CLASS);
+        end->flags = SF_SCAN;
+        *out = err_ ? 0 : end;
+        return true;
+    }
 
     if (is(T_EOF)) {
         if (inType_)
@@ -326,6 +359,12 @@ bool Parser::parseLine(Stmt **out)
 
     if (inType_) {
         typeLine(head, tail);
+        *out = head;
+        return true;
+    }
+
+    if (inClassBody()) {
+        classLine(head, tail);
         *out = head;
         return true;
     }
@@ -535,6 +574,14 @@ Stmt *Parser::statement()
         if (isSub(tok().text, tok().len) && !tok().suffix &&
             lx_.peek().kind != T_EQ)
             return implicitCall();
+        /* new words, only where BC gives an error */
+        if (word("CLASS") && lineIf_ == 0 &&
+            (lx_.peek().kind == T_IDENT || lx_.peek().kind == T_KEYWORD))
+            return classStmt(false);
+        if (word("SET") && lx_.peek().kind == T_IDENT) {
+            advance();
+            return assignment(SF_SET);
+        }
         return assignment(0);
     }
     if (is(T_KEYWORD))
@@ -860,6 +907,9 @@ Stmt *Parser::assignment(unsigned flags)
     if (err_)
         return 0;
     if (!accept(T_EQ)) {
+        if (!flags && s->a && (s->a->kind == E_FIELD ||
+                               strchr(s->a->name, '.')))
+            return methodCall(s);
         error(D_EQUAL_MISSING);
         return 0;
     }
@@ -908,6 +958,15 @@ Stmt *Parser::callStmt()
                                  (a->suffix ? 1 : 0) + 1, D_SYNTAX);
         if (!err_ && !accept(T_RPAREN))
             error(D_RPAREN_MISSING);
+        if (!err_ && !calls && is(T_DOT)) {
+            /* CALL a(1).m(args) */
+            Expr *e = newExpr(E_INDEX);
+            e->name = s->name;
+            e->args = s->list;
+            s->kind = S_METHOD;
+            s->list = 0;
+            s->a = postfix(e);
+        }
     }
     return err_ ? 0 : s;
 }
@@ -1962,6 +2021,11 @@ Stmt *Parser::exitStmt()
 {
     Stmt *s = newStmt(S_EXIT);
     advance();
+    if (word("PROPERTY") && accessor()) {
+        s->kw = accessor() == B_SUB ? KW_SUB : KW_FUNCTION;
+        advance();
+        return s;
+    }
     if (!is(T_KEYWORD)) {
         error(D_SYNTAX);
         return 0;
@@ -2001,6 +2065,15 @@ Stmt *Parser::endStmt()
 {
     Stmt *s = newStmt(S_END);
     advance();
+
+    int acc = accessor();
+    if ((acc == B_FUNCTION && isKw(KW_GET)) || (acc == B_SUB && word("SET"))) {
+        /* END GET, END SET */
+        s->kind = acc == B_SUB ? S_END_SUB : S_END_FUNCTION;
+        closeProc((BlockKind)acc, D_ENDSUB_WITHOUT_SUB);
+        advance();
+        return s;
+    }
 
     if (is(T_KEYWORD)) {
         switch (tok().keyword) {
@@ -2076,6 +2149,13 @@ bool Parser::typeClause(Expr *d, bool allowAny)
         return false;
     }
     if (is(T_IDENT) && !tok().suffix) {
+        if (word("NEW") && lx_.peek().kind == T_IDENT) {
+            advance();
+            d->flags |= DF_NEW;
+            d->a = newObject();
+            d->typeName = d->a ? d->a->typeName : 0;
+            return !err_;
+        }
         d->typeName = copyText(tok());
         advance();
         return !err_;
@@ -2109,10 +2189,17 @@ Expr *Parser::declItem(bool param, bool dims)
              * gives the count of dimensions (QBX.BI uses it).
              */
             d->flags |= DF_ARRAY;
+            if (inClass_ && dims)
+                d->ival = 1;
             if (!dims && is(T_NUMBER) && tok().ntype == NT_INTEGER) {
                 d->ival = tok().ival;
                 advance();
             }
+        } else if (dims && inClassBody() && is(T_COMMA)) {
+            /* a field A(,): a dynamic array of two dimensions */
+            d->flags |= DF_ARRAY;
+            for (d->ival = 1; accept(T_COMMA);)
+                ++d->ival;
         } else {
             Expr *head = 0, *tail = 0;
             for (;;) {
@@ -2307,9 +2394,10 @@ void Parser::resultType(Stmt *s)
 
 /* SUB name [(params)] [STATIC]
    FUNCTION name[suffix] [(params)] [AS type] [STATIC] */
-Stmt *Parser::procStmt(StmtKind kind)
+Stmt *Parser::procStmt(StmtKind kind, unsigned flags)
 {
     Stmt *s = newStmt(kind);
+    s->flags = flags;
     if (inProc()) {
         error(D_NESTED_FUNCTION);
         return 0;
@@ -2333,7 +2421,13 @@ Stmt *Parser::procStmt(StmtKind kind)
     if (err_)
         return 0;
     if (kind == S_SUB)
-        addSub(s->name);
+        addSub(s->name, inClass_ ? N_METHOD : N_SUB);
+    if (scan_ != SCAN_NONE) {
+        /* only the declaration */
+        s->flags |= SF_SCAN;
+        scanBody_ = scan_ == SCAN_ON;
+        return s;
+    }
     push(kind == S_SUB ? B_SUB : B_FUNCTION);
     return s;
 }
@@ -2343,6 +2437,8 @@ Stmt *Parser::declareStmt()
 {
     Stmt *s = newStmt(S_DECLARE);
     advance();
+    if (word("CLASS") && lx_.peek().kind == T_IDENT)
+        return classStmt(true);
     if (!isKw(KW_SUB) && !isKw(KW_FUNCTION)) {
         error(D_SYNTAX);
         return 0;
@@ -2611,7 +2707,7 @@ Expr *Parser::binaryKw(int level)
 
 Expr *Parser::notLevel()
 {
-    if (isKw(KW_NOT)) {
+    if (isKw(KW_NOT) && !pending_) {
         Expr *e = newExpr(E_UNARY);
         e->kw = KW_NOT;
         advance();
@@ -2627,6 +2723,12 @@ Expr *Parser::relational()
     Expr *a = additive();
     for (;;) {
         TokKind k = tok().kind;
+        if (!err_ && isKw(KW_IS)) {
+            /* a IS b: the same object */
+            advance();
+            a = binary(0, KW_IS, a, additive());
+            continue;
+        }
         if (err_ || !(k == T_EQ || k == T_NE || k == T_LT || k == T_LE ||
                       k == T_GT || k == T_GE))
             return a;
@@ -2679,7 +2781,7 @@ Expr *Parser::multiplicative()
 
 Expr *Parser::negation()
 {
-    if (is(T_MINUS) || is(T_PLUS)) {
+    if (!pending_ && (is(T_MINUS) || is(T_PLUS))) {
         Expr *e = newExpr(E_UNARY);
         e->op = tok().kind;
         advance();
@@ -2724,6 +2826,11 @@ Expr *Parser::primaryItem()
         return 0;
     const Token &t = tok();
     Expr *e;
+    if (pending_) {
+        e = pending_;
+        pending_ = 0;
+        return e;
+    }
 
     switch (t.kind) {
     case T_NUMBER:
@@ -2751,6 +2858,10 @@ Expr *Parser::primaryItem()
             error(D_RPAREN_MISSING);
         return e;
     case T_IDENT:
+        if (word("NEW") && isClass(lx_.peek())) {
+            advance();
+            return newObject();
+        }
         e = newExpr(E_VAR);
         e->name = copyText(t);
         e->suffix = t.suffix;

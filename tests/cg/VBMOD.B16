@@ -1,0 +1,20 @@
+CLASS Pile
+  PRIVATE v() AS STRING, n AS INTEGER
+  SUB NEW: REDIM v(10) AS STRING: END SUB
+  SUB Push (s AS STRING)
+    n = n + 1: v(n) = s
+  END SUB
+  FUNCTION Pop () AS STRING
+    Pop = v(n): n = n - 1
+  END FUNCTION
+  READONLY PROPERTY Size AS INTEGER
+    GET
+      Size = n
+    END GET
+  END PROPERTY
+  SUB FINALIZE: PRINT "gone": END SUB
+END CLASS
+FUNCTION Mk () AS Pile
+  Mk = NEW Pile
+  Mk.Push "from M2"
+END FUNCTION

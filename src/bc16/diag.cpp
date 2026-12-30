@@ -100,17 +100,26 @@ static const DiagInfo infos[D_COUNT] = {
     { DL_SEVERE, "Too many dimensions" },
     { DL_SEVERE, "Array too big" },
     { DL_SEVERE, "Fixed-length string illegal" },
+    { DL_SEVERE, "CLASS without END CLASS" },
+    { DL_SEVERE, "PROPERTY without END PROPERTY" },
+    { DL_SEVERE, "CLASS statement improperly nested" },
+    { DL_SEVERE, "Member is PRIVATE" },
+    { DL_SEVERE, "Object required" },
+    { DL_SEVERE, "PROPERTY cannot be assigned" },
+    { DL_SEVERE, "PROPERTY cannot be read" },
     { DL_SEVERE, "Not supported yet by the BASIC-16 code generator" },
     { DL_SEVERE, "Program too large" },
     { DL_SEVERE, "Cannot write object file" },
 };
 
-Diag::Diag() : file_(0), echo_(true), severe_(0), warnings_(0), kept_(0)
+Diag::Diag() : file_(0), echo_(true), mute_(false), severe_(0), warnings_(0), kept_(0)
 {
 }
 
 void Diag::report(int line, int col, DiagCode code, const char *detail)
 {
+    if (mute_)
+        return;
     if (level(code) == DL_SEVERE)
         ++severe_;
     else

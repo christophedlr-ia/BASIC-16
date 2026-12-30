@@ -1,0 +1,23 @@
+ 5 item 5-1  1 
+ 11  1.5 item 2
+ 11  2.5 pt  |
+ 99  3.5  0 
+abcdef 6 
+ .333333343267441  70001  35000 
+ 4  3 item 8!
+ 4 
+ 5  3.5 item 4!+ 1.33333334326744 
+ 100  3.5 item 1+ 1.5 
+ 1  2  3  4 
+ 3  5 
+zz    |Item 4!+
+ 42 forty two
+cond
+sel
+ 5  42 
+-1 
+error 91 
+error 91 
+error 91 
+error 91 
+done

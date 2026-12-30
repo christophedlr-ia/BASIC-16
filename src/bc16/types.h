@@ -16,7 +16,8 @@ enum TypeBase {
     TB_STRING,      /* variable-length string */
     TB_FIXSTR,      /* STRING * n: arg = n */
     TB_RECORD,      /* user-defined TYPE: arg = record number */
-    TB_ANY          /* AS ANY parameter */
+    TB_ANY,         /* AS ANY parameter */
+    TB_OBJECT       /* CLASS: arg = class number, 0 for NOTHING */
 };
 
 struct TypeRef {

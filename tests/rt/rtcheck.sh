@@ -5,7 +5,8 @@
 # in DOSBox; its output must equal tests/cg/NAME.out, recorded from the
 # real BC 7.1 and its runtime. NAME.in, NAME.opt, NAME.QBM and NAME.QBP are
 # used as by tests/cg/cgcheck.sh (a BC module is compiled by the real BC
-# and linked with the BASIC-16 runtime too).
+# and linked with the BASIC-16 runtime too). NAME.B16: a second module,
+# compiled by BC16 with the same switches.
 #
 # With B16_LINK16=1 the programs are linked by LINK16.EXE (DOSDIR) instead
 # of the QBX LINK, and the host LINK16 must write identical executables.
@@ -67,6 +68,15 @@ for name in $(sed 's/#.*//' "$root/tests/rt/LIST"); do
         sed 's/\r*$/\r/' "${src%.*}.QBP" > "$work/$name.QBP"
         qbc="BC /O $name.QBP,QBMAIN.OBJ; > $name.BCQ"
         objs="QBMAIN+$name"
+    elif [ -f "${src%.*}.B16" ]; then
+        cp "${src%.*}.B16" "$work/$name.B16"
+        if ! (cd "$work" && "$host/bc16" $opts "$name.B16,B16MOD.OBJ;" > "$name.BC" 2>&1); then
+            echo "FAIL $name: BC16 errors in $name.B16"
+            tr -d '\r' < "$work/$name.BC"
+            fail=1
+            continue
+        fi
+        objs="$name+B16MOD"
     fi
     eval "objs_$name=\$objs"
     if ! (cd "$work" && "$host/bc16" $opts "$name.BAS" > "$name.BC" 2>&1); then

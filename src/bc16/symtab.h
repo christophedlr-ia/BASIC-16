@@ -26,7 +26,10 @@ enum SymKind {
     SK_FUNCTION,
     SK_DEFFN,
     SK_RECORD,      /* TYPE ... END TYPE */
-    SK_ELEMENT      /* element of a record (not in the hash tables) */
+    SK_ELEMENT,     /* element of a record (not in the hash tables), field
+                       of a class (an SK_ARRAY if it is an array) */
+    SK_CLASS        /* CLASS; its methods are the procedures CLASS@NAME,
+                       CLASS@GET@NAME, CLASS@SET@NAME */
 };
 
 enum {
@@ -42,7 +45,11 @@ enum {
     SYF_CDECL = 512,
     SYF_COMMON = 1024,
     SYF_ALLOC = 2048,   /* code generation: addr is set */
-    SYF_LOCAL = 4096    /* local variable of a SUB or FUNCTION */
+    SYF_LOCAL = 4096,   /* local variable of a SUB or FUNCTION */
+    SYF_PRIVATE = 8192,
+    SYF_FIELD = 16384,  /* field of a class: number = its offset; params =
+                           the constant bounds of an array (Bounds) or 0 */
+    SYF_METHOD = 32768U
 };
 
 /* Parameter of a procedure: DF_ARRAY, DF_BYVAL, DF_SEG flags (ast.h). */
@@ -50,6 +57,12 @@ struct Param {
     TypeRef type;
     unsigned char flags;
     unsigned char dims;
+};
+
+/* Bounds of an array field, one per dimension */
+struct Bounds {
+    int lo;
+    int hi;
 };
 
 struct Symbol {

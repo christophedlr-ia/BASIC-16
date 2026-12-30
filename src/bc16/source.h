@@ -20,15 +20,21 @@ public:
      * end of file. *len receives the full length of the line.
      */
     virtual bool readLine(char *buf, int size, int *len, bool *truncated) = 0;
+    /* The position of the next line, to read it again (CLASS) */
+    virtual long tell() = 0;
+    virtual void seek(long pos) = 0;
 };
 
 /* Reads lines from a NUL-terminated string (unit tests). */
 class StringSource : public Source {
 public:
-    explicit StringSource(const char *text) : p_(text) {}
+    explicit StringSource(const char *text) : text_(text), p_(text) {}
     bool readLine(char *buf, int size, int *len, bool *truncated);
+    long tell() { return (long)(p_ - text_); }
+    void seek(long pos) { p_ = text_ + (int)pos; }
 
 private:
+    const char *text_;
     const char *p_;
 };
 
@@ -38,6 +44,8 @@ public:
     explicit FileSource(FILE *f, bool own = false) : f_(f), own_(own), eof_(false) {}
     ~FileSource();
     bool readLine(char *buf, int size, int *len, bool *truncated);
+    long tell() { return ftell(f_); }
+    void seek(long pos) { fseek(f_, pos, SEEK_SET); eof_ = false; }
 
 private:
     FileSource(const FileSource &);

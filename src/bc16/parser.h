@@ -46,19 +46,23 @@ public:
 
 private:
     enum BlockKind {
-        B_FOR, B_DO, B_WHILE, B_IF, B_SELECT, B_SUB, B_FUNCTION, B_DEF
+        B_FOR, B_DO, B_WHILE, B_IF, B_SELECT, B_SUB, B_FUNCTION, B_DEF,
+        B_CLASS, B_PROP
     };
     enum { MAX_BLOCKS = 64, NAME_SIZE = 42 };
 
     struct Block {
         BlockKind kind;
-        bool sawElse;
+        bool sawElse;          /* B_SUB, B_FUNCTION: SET, GET of a PROPERTY */
         char var[NAME_SIZE];   /* FOR variable, without suffix */
         char suffix;
     };
 
+    /* METHOD: a SUB of the class being compiled */
+    enum NameKind { N_SUB, N_CLASS, N_METHOD };
     struct SubName {
         SubName *next;
+        unsigned char kind;
         char name[NAME_SIZE];
     };
 
@@ -127,13 +131,32 @@ private:
     Stmt *declListStmt(StmtKind kind);
     Stmt *commonStmt();
     Stmt *typeStmt();
-    Stmt *procStmt(StmtKind kind);
+    Stmt *procStmt(StmtKind kind, unsigned flags = 0);
     Stmt *declareStmt();
     void resultType(Stmt *s);
     Stmt *defFnStmt();
     Stmt *callStmt();
     Stmt *genericStmt();
     Stmt *optionStmt();
+
+    /* Classes (parsecls.cpp) */
+    bool word(const char *w) const;
+    static bool isWord(const Token &t, const char *w);
+    bool isClass(const Token &t) const;
+    bool inClassBody() const;
+    int accessor() const;
+    Stmt *classStmt(bool declare);
+    void classLine(Stmt *&head, Stmt *&tail);
+    Stmt *member();
+    Stmt *memberList(unsigned flags);
+    Stmt *endMember();
+    Stmt *propertyStmt(unsigned flags);
+    Stmt *accessorStmt(bool set);
+    Expr *cloneDecls(Arena &to, const Expr *list);
+    void skipBody();
+    void forgetMethods();
+    Expr *newObject();
+    Stmt *methodCall(Stmt *s);
 
     /* Pieces */
     const char *label();
@@ -168,7 +191,8 @@ private:
     bool inProc() const;
     void closeProc(BlockKind kind, DiagCode without);
     void reportOpen(const Block &b);
-    void addSub(const char *name);
+    void addSub(const char *name, NameKind kind = N_SUB);
+    bool isName(const char *name, int len, int kinds) const;
 
     Lexer &lx_;
     Diag &diag_;
@@ -182,6 +206,18 @@ private:
     int depth_;
     SubName *subs_;
     IncludeHandler *include_;
+    Expr *pending_;           /* operand already parsed, see methodCall() */
+    enum { SCAN_NONE, SCAN_START, SCAN_ON, SCAN_BACK, SCAN_DECLARE };
+    int scan_;                /* first reading of a CLASS, DECLARE CLASS */
+    bool scanBody_;           /* ... in the body of a method */
+    bool inClass_;
+    /* PROPERTY being parsed, in its own arena (its line is gone when GET
+       and SET come) */
+    Arena *propArena_;
+    const char *propName_;
+    Expr *propList_;
+    Expr *propType_;
+    unsigned propFlags_;
 };
 
 } // namespace b16

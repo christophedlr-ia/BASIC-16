@@ -123,7 +123,8 @@ static const char CODESEG messages[] =
     "\126Duplicate value for unique index\0"
     "\127Invalid operation on NULL index\0"
     "\130Database needs repair\0"
-    "\131Insufficient ISAM buffers\0";
+    "\131Insufficient ISAM buffers\0"
+    "\133Object variable not set\0";
 
 static void out_text(const char *s)
 {

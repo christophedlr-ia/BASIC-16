@@ -16,6 +16,9 @@
 # BC alone. A program that opens a file FOR ISAM runs with the PROISAMD
 # TSR loaded, removed after it.
 #
+# NAME.rt: the program needs our runtime (classes): it is not linked here,
+# only its objects are compared; tests/rt/rtcheck.sh runs it.
+#
 # With B16_LINK16=1 the programs are linked by LINK16.EXE (DOSDIR, with
 # the QBX runtime) instead of the QBX LINK, and the host LINK16 must write
 # identical executables.
@@ -92,6 +95,7 @@ for src in "$root"/tests/cg/*.BAS; do
     fi
     {
         printf 'E:\\BC16 %s %s.BAS,DOS\\%s.OBJ; > %s.BCD\r\n' "$opts" "$name" "$name" "$name"
+        [ -f "${src%.*}.rt" ] && continue
         [ -n "$qbc" ] && printf '%s\r\n' "$qbc"
         printf '%s /NOLOGO %s,%s,NUL,; > %s.LNK\r\n' "$linker" "$objs" "$name" "$name"
         printf 'IF ERRORLEVEL 1 GOTO N%s\r\n' "$name"
@@ -119,7 +123,11 @@ pass=0
 for name in $names; do
     [ -f "$work/$name.OBJ" ] || continue
     ok=1
-    if [ ! -f "$work/$name.OUT" ]; then
+    run=1
+    [ -f "$root/tests/cg/$name.rt" ] && run=0
+    if [ $run = 0 ]; then
+        :
+    elif [ ! -f "$work/$name.OUT" ]; then
         echo "FAIL $name: not linked or not run"
         [ -f "$work/$name.BCQ" ] && tr -d '\r' < "$work/$name.BCQ"
         [ -f "$work/$name.LNK" ] && tr -d '\r' < "$work/$name.LNK"
@@ -134,7 +142,7 @@ for name in $names; do
         [ -f "$work/$name.BCD" ] && tr -d '\r' < "$work/$name.BCD"
         ok=0
     fi
-    if [ $ok = 1 ] && [ "$link16" = 1 ] &&
+    if [ $ok = 1 ] && [ $run = 1 ] && [ "$link16" = 1 ] &&
        ! (cd "$work" && LIB="$qbx/LIB" "$host/link16" -NOLOGO "$(objsof $name),HOST/$name.EXE,NUL,;" > HOST/$name.LNK 2>&1 &&
           cmp -s "$name.EXE" "HOST/$name.EXE"); then
         echo "FAIL $name: the host LINK16 wrote a different executable"

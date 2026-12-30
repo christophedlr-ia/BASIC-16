@@ -657,3 +657,46 @@ TEST(sema_vb_functions)
     CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F AS R\nX = F"),
               "Typed variable not allowed in expression");
 }
+
+#define CLASS_C "CLASS C\nPUBLIC A AS INTEGER, O AS C\nPRIVATE P AS STRING\n" \
+                "SUB M (X AS INTEGER)\nA = X: P = \"m\": Q = 5\nEND SUB\n" \
+                "PROPERTY Q AS LONG\nGET\nQ = A\nEND GET\n" \
+                "SET\nA = value\nEND SET\nEND PROPERTY\n" \
+                "READONLY PROPERTY R AS C\nGET\nR = ME\nEND GET\n" \
+                "END PROPERTY\nEND CLASS\nDIM V AS C, W AS NEW C\n"
+
+TEST(sema_classes)
+{
+    CHECK_STR(analyze(CLASS_C "V = W: SET V = NEW C\nV.A = V.O.R.A + V.Q\n"
+                      "V.M 5\nV.M (5) * 2\nCALL V.M(5): V.Q = 3.5\n"
+                      "PRINT V IS W; V.R IS NOTHING\nV = NOTHING"), "");
+    /* not a label */
+    CHECK_STR(analyze(CLASS_C "V.M: X = 1"), "Argument-count mismatch");
+    CHECK_STR(analyze(CLASS_C "V.P = \"\""), "Member is PRIVATE");
+    CHECK_STR(analyze(CLASS_C "V.Z = 1"), "Element not defined");
+    CHECK_STR(analyze(CLASS_C "V.R = W"), "PROPERTY cannot be assigned");
+    CHECK_STR(analyze(CLASS_C "V.M"), "Argument-count mismatch");
+    CHECK_STR(analyze(CLASS_C "V.A"), "Equal sign missing");
+    CHECK_STR(analyze(CLASS_C "SET X = 1"), "Object required");
+    CHECK_STR(analyze(CLASS_C "X = V"),
+              "Typed variable not allowed in expression");
+    CHECK_STR(analyze(CLASS_C "V = 1"), "Type mismatch");
+    CHECK_STR(analyze("CLASS C\nPUBLIC A AS LONG\nPUBLIC A AS LONG\n"
+                      "END CLASS"), "Duplicate definition");
+    /* the errors of a method are reported once */
+    CHECK_STR(analyze("CLASS C\nSUB M\nX = \"a\"\nEND SUB\nEND CLASS"),
+              "Type mismatch");
+}
+
+TEST(sema_class_words)
+{
+    /* none of the words of classes is reserved */
+    CHECK_STR(analyze("class = 1: new = 2: me = 3: set = 4: nothing = 5\n"
+                      "public = 6: private = 7: property = 8\n"
+                      "PRINT new; me; nothing\nset.x = 1: PRINT me.q"), "");
+    CHECK_STR(analyze("DECLARE SUB CLASS (X)\nDECLARE SUB SET (X)\n"
+                      "A = 1\nCLASS A\nSET A"), "");
+    CHECK_STR(analyze(CLASS_C "me = 1: new = 2: PRINT me + new"), "");
+    CHECK_STR(analyze("A.B 5"), "Equal sign missing");
+    CHECK_STR(analyze("CLASS C\nEND CLASS\nA.B: GOTO A.B"), "");
+}

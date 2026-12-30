@@ -1,0 +1,38 @@
+CLASS C
+  PUBLIC V AS INTEGER, L() AS INTEGER
+  SUB NEW (n AS INTEGER): V = n: REDIM L(n) AS INTEGER: L(n) = n: END SUB
+  SUB Grow: REDIM PRESERVE L(V + 5) AS INTEGER: L(V + 5) = 9: END SUB
+  SUB Total: DIM x AS INTEGER
+    FOR x = 0 TO UBOUND(L): V = V + L(x): NEXT x
+  END SUB
+END CLASS
+DECLARE SUB Fill (a() AS C)
+DECLARE SUB Sh ()
+DIM SHARED g AS C, sa(3) AS C
+DIM a AS C, b AS C, q(1 TO 3) AS C, i AS INTEGER
+a = NEW C(1): b = NEW C(2)
+SWAP a, b
+PRINT a.V; b.V
+Fill q()
+PRINT q(1).V; q(3).V
+CALL Sh: PRINT g.V; sa(2).V
+a.Grow: a.Total: PRINT a.V
+IF NOT a IS b THEN PRINT "differ"
+DO WHILE i < 3 AND NOT q(1) IS NOTHING
+  i = i + 1
+LOOP
+PRINT i; LEN(a.V)
+WITHX = 1
+GOSUB s
+CLEAR
+PRINT i; a IS NOTHING
+a = NEW C(4): PRINT a.V
+END
+s: PRINT q(2).L(2): RETURN
+SUB Fill (a() AS C)
+  DIM i AS INTEGER
+  FOR i = LBOUND(a) TO UBOUND(a): a(i) = NEW C((i)): NEXT i
+END SUB
+SUB Sh
+  g = NEW C(30): sa(2) = g
+END SUB

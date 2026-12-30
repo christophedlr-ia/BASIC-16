@@ -44,17 +44,18 @@ enum SReg { S_ES, S_CS, S_SS, S_DS };
  * instruction on a PARAM operand is preceded by mov si,[bp+disp].
  */
 struct Mem {
-    enum { DATA, BP, SI, PARAM, BX, ESBX };
+    /* PARAM: at the address in [bp+disp]; IND: at the address in seg:disp */
+    enum { DATA, BP, SI, PARAM, BX, ESBX, IND };
     unsigned char base;
     unsigned seg;       /* DATA, BX: OMF segment index (BX: 0 = none) */
     int disp;           /* offset in the segment, or displacement */
-    int off;            /* PARAM: offset from the address */
+    int off;            /* PARAM, IND: offset from the address */
 };
 
 /* The operand n bytes further */
 inline Mem memPlus(Mem m, int n)
 {
-    if (m.base == Mem::PARAM)
+    if (m.base == Mem::PARAM || m.base == Mem::IND)
         m.off += n;
     else
         m.disp += n;
@@ -75,7 +76,7 @@ public:
 
     /* Room for n bytes and a few fixups without a flush in between
        (sequences with short jumps over a few bytes). */
-    void ensure(unsigned n);
+    void ensure(unsigned n, int fixups = 4);
     void flush();
 
     void byte(unsigned b);

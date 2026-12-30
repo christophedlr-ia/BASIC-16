@@ -20,7 +20,8 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
       dataSize_(DATA_RESERVED), cnSize_(0), empty_(-1), externs_(0),
       nexterns_(0), nblocks_(0), fns_(0), aliases_(0), proc_(0),
       procStatic_(false), frame_(0), frameSite_(0), procExit_(0),
-      procAfter_(0), paramBytes_(0), nfree_(0), nerase_(0), fn_(0),
+      procAfter_(0), paramBytes_(0), nfree_(0), nerase_(0), nobj_(0),
+      nslots_(0), procSlot_(0), condValue_(false), keepBase_(false), fn_(0),
       fnExit_(0), fnAfter_(0), arrays_(0), optionBase_(0), dsSize_(0),
       commonSize_(0), blocks2_(0), lnVars_(0), lnDgroup_(0), fdepth_(0),
       fpDirty_(false), fidrqq_(false), nhoist_(0), errMode_(ERR_NONE),
@@ -450,6 +451,8 @@ unsigned CodeGen::paramOffset(const Symbol *p, unsigned i) const
 {
     /* a SINGLE... or record FUNCTION: the address of its result is at [bp+6] */
     unsigned off = memResult(p) ? 8 : 6;
+    if (p->flags & SYF_METHOD)
+        off += 2;                           /* ME */
     for (unsigned k = p->count; k-- > i + 1;)
         off += paramSize(p->params[k]);
     return off;
@@ -489,7 +492,8 @@ bool CodeGen::varMem(const Expr *e, Mem &m)
             m = dataMem(off);
         } else if (proc_ && s->number < proc_->count) {
             const Param &p = proc_->params[s->number];
-            m.base = (p.flags & DF_BYVAL) && isNumeric(p.type.base)
+            m.base = (p.flags & DF_BYVAL) && (isNumeric(p.type.base) ||
+                                              p.type.base == TB_OBJECT)
                          ? Mem::BP : Mem::PARAM;
             m.seg = 0;
             m.disp = (int)paramOffset(proc_, s->number);
@@ -505,7 +509,10 @@ bool CodeGen::varMem(const Expr *e, Mem &m)
                 unsupported(e, typeName(s->type.base));
                 return false;
             }
-            if ((s->flags & SYF_LOCAL) && proc_ && !procStatic_)
+            if (s->type.base == TB_OBJECT && (s->flags & SYF_LOCAL) &&
+                proc_ && !procStatic_)
+                s->addr = (unsigned)objVar().disp;
+            else if ((s->flags & SYF_LOCAL) && proc_ && !procStatic_)
                 s->addr = (unsigned)frameMem(size,
                                              s->type.base == TB_STRING).disp;
             else
@@ -607,6 +614,15 @@ void CodeGen::statement(Stmt *s)
 {
     if (!active())
         return;
+    if (s->flags & SF_SCAN)
+        return;                             /* a class: only declarations */
+    if (s->kind == S_MEMBERS)
+        return;
+    if (s->kind == S_END_CLASS) {
+        classEnd(s);
+        return;
+    }
+    freeFieldArrays();
     if (fdepth_ != 0) {
         /* a value left on the FPU stack by the previous statement */
         internal(s->line, s->col);
@@ -808,6 +824,9 @@ void CodeGen::statement(Stmt *s)
     case S_CALL:
         callStmt(s);
         break;
+    case S_METHOD:
+        methodStmt(s);
+        break;
     case S_SUB:
     case S_FUNCTION:
         procStmt(s);
@@ -847,6 +866,7 @@ void CodeGen::statement(Stmt *s)
         unsupported(s->line, s->col, "this statement");
         break;
     }
+    dropSlots();
     /* a DIM that allocates (dynamic arrays) is a statement too */
     if (s->kind == S_DIM && evMode_ == EV_V && code_->pc() != pc0)
         evAfter = true;
@@ -900,9 +920,17 @@ void CodeGen::let(Stmt *s)
         callRt("B$ASSN");
         return;
     }
+    if (s->a->kind == E_METHOD) {
+        methodCall(s->a);                   /* SET of a property */
+        return;
+    }
     int k = kindOf(s->a->type);
     if (k == K_BAD) {
         unsupported(s->a, typeName(s->a->type.base));
+        return;
+    }
+    if (k == K_OBJ) {
+        objLet(s->a, s->b);
         return;
     }
     Symbol *t = s->a->sym;
@@ -942,6 +970,10 @@ void CodeGen::store(const Expr *target, int k, const Mem &m, Expr *v)
 {
     (void)target;
     long n;
+    if (k == K_OBJ) {
+        objStore(m, v);
+        return;
+    }
     Mem hi = memPlus(m, 2);
     Value c;
     if (onFpu(k)) {
@@ -1269,7 +1301,7 @@ void CodeGen::forStmt(Stmt *s)
         return;
     }
     Mem var;
-    if (!varMem(s->a, var))
+    if (s->a->kind == E_OBJFLD ? !lval(s->a, var) : !varMem(s->a, var))
         return;
     Block *b = push(B_FOR, s->line, s->col);
     if (!b)
@@ -1992,6 +2024,8 @@ int CodeGen::kindOf(TypeRef t) const
         return K_DBL;
     case TB_CURRENCY:
         return K_CY;
+    case TB_OBJECT:
+        return K_OBJ;
     default:
         return K_BAD;
     }
@@ -2518,10 +2552,7 @@ void CodeGen::hoistCalls(Expr *e)
 {
     if (!e || e->hoist || !active())
         return;
-    bool isCall = (e->kind == E_VAR || e->kind == E_INDEX) && e->sym &&
-                  (e->sym->kind == SK_FUNCTION || e->sym->kind == SK_DEFFN) &&
-                  !(e->flags & EF_RESULT);
-    if (!isCall) {
+    if (!isCall(e)) {
         switch (e->kind) {
         case E_BINARY:
             hoistCalls(e->a);
@@ -2530,10 +2561,12 @@ void CodeGen::hoistCalls(Expr *e)
         case E_UNARY:
         case E_PAREN:
         case E_FIELD:
+        case E_OBJFLD:
             hoistCalls(e->a);
             break;
         case E_BUILTIN:
         case E_INDEX:
+            hoistCalls(e->a);
             for (Expr *x = e->args; x; x = x->next)
                 hoistCalls(x);
             break;
@@ -2554,10 +2587,14 @@ void CodeGen::hoistCalls(Expr *e)
     }
     Mem t;
     if (rec) {
-        call(e->sym, e->args, e->line, e->col);
+        callFn(e);
         t = callResult_;
+    } else if (k == K_OBJ) {
+        callFn(e);
+        t = objSlot();
+        objSet(t, true);
     } else if (e->sym->kind == SK_FUNCTION) {
-        call(e->sym, e->args, e->line, e->col);
+        callFn(e);
         if (onFpu(k)) {
             t = callResult_;
         } else {
@@ -2605,10 +2642,9 @@ void CodeGen::gen(Expr *e, int k)
         }
         return;
     }
-    if (!rec && (e->kind == E_VAR || e->kind == E_INDEX) && e->sym &&
-        (e->sym->kind == SK_FUNCTION || e->sym->kind == SK_DEFFN)) {
+    if (!rec && isCall(e)) {
         if (e->sym->kind == SK_FUNCTION) {
-            call(e->sym, e->args, e->line, e->col);
+            callFn(e);
             if (onFpu(k))
                 fpLoad(callResult_, k);
         } else {
@@ -2627,6 +2663,8 @@ void CodeGen::gen(Expr *e, int k)
     case E_VAR:
     case E_INDEX:
     case E_FIELD:
+    case E_OBJFLD:
+    case E_METHOD:                          /* an element of a record */
         if (!lval(e, m))
             return;
         if (onFpu(k)) {
@@ -2679,6 +2717,11 @@ void CodeGen::gen(Expr *e, int k)
         }
         return;
     case E_BINARY:
+        if (e->kw == KW_IS) {
+            objCompare(e);
+            setBool(CC_E);
+            return;
+        }
         binary(e, k);
         return;
     case E_BUILTIN:
@@ -2987,11 +3030,32 @@ void CodeGen::cond(Expr *e, bool jumpIf, unsigned label)
         e = e->a;
     if (!active())
         return;
+    int kv = kindOf(e->type);
+    if (!condValue_ && (kv == K_INT || kv == K_LONG) &&
+        makesObject(e)) {
+        /* the objects are released before the jump */
+        condValue_ = true;
+        value(e, kv);
+        condValue_ = false;
+        if (kv == K_LONG)
+            code_->aluRegReg(A_OR, R_AX, R_DX);
+        code_->push(R_AX);
+        dropSlots();
+        code_->pop(R_AX);
+        code_->aluRegReg(A_OR, R_AX, R_AX);
+        code_->jcc(jumpIf ? CC_NE : CC_E, label);
+        return;
+    }
     if (e->kind == E_BINARY && e->kw == KW_NONE && e->op >= T_EQ &&
         e->op <= T_GE) {
         int ck = compare(e);
         int cc = relCond(e->op, unsignedCmp(ck));
         code_->jcc(jumpIf ? cc : cc ^ 1, label);
+        return;
+    }
+    if (e->kind == E_BINARY && e->kw == KW_IS) {
+        objCompare(e);
+        code_->jcc(jumpIf ? CC_E : CC_NE, label);
         return;
     }
     long n;
@@ -3674,7 +3738,7 @@ void CodeGen::declare(Stmt *s)
  */
 void CodeGen::procStmt(Stmt *s)
 {
-    char up[48];
+    char up[96];
     upperName(up, sizeof up, s->name, (int)strlen(s->name));
     Symbol *p = sema_.global(up, s->kind == S_SUB ? SK_SUB : SK_FUNCTION);
     if (!p || proc_ || fn_) {
@@ -3700,15 +3764,19 @@ void CodeGen::procStmt(Stmt *s)
     }
     if (memResult(p))
         paramBytes_ += 2;               /* the address of the result */
+    if (p->flags & SYF_METHOD)
+        paramBytes_ += 2;               /* ME */
     proc_ = p;
     procStatic_ = (p->flags & SYF_STATIC) != 0;
     frame_ = 0;
     nfree_ = 0;
     nerase_ = 0;
+    nobj_ = 0;
+    procSlot_ = nslots_;
     procAfter_ = code_->newLabel();
     procExit_ = code_->newLabel();
     code_->jmp(procAfter_);
-    char name[64];
+    char name[96];
     publicName(p, name, sizeof name);
     code_->flush();
     w_->publicSym(name, 0, SEG_CODE, code_->pc());
@@ -3720,7 +3788,7 @@ void CodeGen::procStmt(Stmt *s)
         /* the result: where the hidden last argument points */
         result_.base = Mem::PARAM;
         result_.seg = 0;
-        result_.disp = 6;
+        result_.disp = p->flags & SYF_METHOD ? 8 : 6;
         result_.off = 0;
         if (p->flags & SYF_AS)
             clearResult(sema_.typeSize(p->type));
@@ -3732,6 +3800,15 @@ void CodeGen::procStmt(Stmt *s)
         else
             result_ = frameMem(size, false);
     }
+    /* a BYVAL object: the caller gives a reference */
+    for (unsigned j = 0; j < p->count; ++j)
+        if ((p->params[j].flags & DF_BYVAL) &&
+            p->params[j].type.base == TB_OBJECT) {
+            if (nobj_ >= MAX_FREE)
+                unsupported(s->line, s->col, "this many local objects");
+            else
+                obj_[nobj_++] = (int)paramOffset(p, j);
+        }
 }
 
 /* AS type: the result is 0 until it is set, as in VB (without AS, BC's
@@ -3765,6 +3842,11 @@ void CodeGen::endProc(Stmt *s)
         m.seg = 0;
         m.disp = erase_[i];
         m.off = 0;
+        if (eraseObj_[i]) {
+            code_->leaRegMem(R_AX, m);
+            code_->push(R_AX);
+            callRt("B$OBJE");
+        }
         code_->leaRegMem(R_AX, m);
         code_->push(R_AX);
         callRt("B$ERAS");
@@ -3779,6 +3861,16 @@ void CodeGen::endProc(Stmt *s)
         code_->push(R_AX);
         callRt("B$STDL");
     }
+    for (int i = 0; i < nobj_; ++i) {
+        Mem m;
+        m.base = Mem::BP;
+        m.seg = 0;
+        m.disp = obj_[i];
+        m.off = 0;
+        code_->leaRegMem(R_AX, m);
+        code_->push(R_AX);
+        callRt("B$OBJD");
+    }
     if (s->kind == S_END_FUNCTION)
         loadResult(memResult(proc_) ? K_DBL : kindOf(proc_->type), result_);
     callRt("B$EXSA");
@@ -3786,6 +3878,8 @@ void CodeGen::endProc(Stmt *s)
     code_->patchWord(frameSite_, frame_);
     code_->bind(procAfter_);
     endArrays();
+    nslots_ = procSlot_;
+    procSlot_ = 0;
     proc_ = 0;
     procStatic_ = false;
 }
@@ -3812,6 +3906,8 @@ void CodeGen::loadResult(int k, const Mem &m)
     code_->movRegMem(R_AX, m);
     if (k == K_LONG)
         code_->movRegMem(R_DX, memPlus(m, 2));
+    if (k == K_OBJ && procStatic_)
+        code_->movMemImm(m, 0);             /* the caller has it now */
 }
 
 /*
@@ -3945,8 +4041,10 @@ void CodeGen::callStmt(Stmt *s)
  * address is far (DS first); an element of a dynamic numeric array or
  * of records is then passed as its own far address, without a copy
  * (BC 7.1).
+ * self (a method): where the address of its object is, pushed last.
  */
-void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
+void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr,
+                   const Mem *self)
 {
     Expr *argv[MAX_ARGS];
     int n = 0;
@@ -3966,7 +4064,9 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
     CopyBack copies[MAX_COPIES];
     int ncopies = 0;
     unsigned bytes = 0;
+    bool keep = keepBase_;
     for (int j = 0; j < n && active(); ++j) {
+        keepBase_ = true;
         int i = isCdecl ? n - 1 - j : j;
         Expr *a = argv[i];
         const Param *q = known && (unsigned)i < p->count ? &p->params[i] : 0;
@@ -3980,6 +4080,18 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
         int k = kindOf(t);
         const Expr *fn = recordFn(a);
         bool isCall = fn && !(fn->flags & EF_RESULT);
+        if (q && (q->flags & DF_BYVAL) && t.base == TB_OBJECT) {
+            /* a reference for the procedure, which drops it */
+            bool owned;
+            objValue(a, owned);
+            code_->push(R_AX);
+            if (!owned) {
+                callRt("B$OBJA");
+                code_->push(R_AX);
+            }
+            bytes += 2;
+            continue;
+        }
         if (q && (q->flags & DF_BYVAL) && !isNumeric(t.base)) {
             Mem c;
             if (t.base == TB_RECORD) {
@@ -4028,7 +4140,9 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
         int off = 0;
         bool exact = sameType(a->type, t) || t.base == TB_RECORD;
         ArrInfo *arr = exact ? elemArray(a, &index, &off) : 0;
-        if (exact && fn && (!isCall || a->type.base == TB_RECORD)) {
+        if (exact && ((fn && (!isCall || a->type.base == TB_RECORD)) ||
+                      fieldRoot(a) || ((a->flags & EF_RESULT) &&
+                                       a->type.base == TB_OBJECT))) {
             if (!lval(a, m))
                 return;
         } else if (exact && a->kind == E_VAR && a->sym &&
@@ -4068,7 +4182,8 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
             c.size = rec ? sema_.typeSize(a->type) : 0;
             if (!elemSave(c, m))
                 return;
-            c.tmp = tempMem(rec ? c.size : kindSize(ka), false);
+            c.tmp = ka == K_OBJ ? objSlot()
+                                : tempMem(rec ? c.size : kindSize(ka), false);
             if (rec) {
                 pushFarMem(m);
                 code_->movRegImm(R_AX, c.size);
@@ -4077,6 +4192,9 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
                 code_->movRegImm(R_AX, c.size);
                 code_->push(R_AX);
                 callRt("B$ASSN");
+            } else if (ka == K_OBJ) {
+                code_->movRegMem(R_AX, m);
+                objSet(c.tmp, false);
             } else if (ka == K_STR) {
                 code_->loadAddr(R_AX, m);
                 code_->push(R_AX);
@@ -4096,7 +4214,7 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
                 unsupported(a, "this many string arguments");
                 return;
             }
-            m = tempMem(kindSize(k), false);
+            m = k == K_OBJ ? objSlot() : tempMem(kindSize(k), false);
             store(0, k, m, a);
             if (k == K_STR)
                 strTemps[nstr++] = m;
@@ -4109,6 +4227,7 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
         code_->push(R_AX);
         bytes += 2;
     }
+    keepBase_ = keep;
     int rk = p->kind == SK_FUNCTION ? kindOf(p->type) : -1;
     if (rk == K_BAD) {
         rk = -1;                            /* a record: nothing in AX */
@@ -4125,7 +4244,11 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
         code_->push(R_AX);
         bytes += 2;
     }
-    char name[64];
+    if (self) {
+        code_->pushMem(*self);
+        bytes += 2;
+    }
+    char name[96];
     publicName(p, name, sizeof name);
     callRt(name);
     if (isCdecl && bytes)
@@ -4165,7 +4288,11 @@ void CodeGen::call(Symbol *p, Expr *args, int line, int col, bool farAddr)
                 continue;
             }
             Mem m = elemAgain(c);
-            if (c.k == K_STR) {
+            if (c.k == K_OBJ) {
+                code_->pushMem(c.tmp);
+                pushFarMem(m);
+                callRt("B$OBJS");
+            } else if (c.k == K_STR) {
                 code_->leaRegMem(R_CX, m);
                 code_->loadAddr(R_AX, c.tmp);
                 code_->push(R_AX);

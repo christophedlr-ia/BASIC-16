@@ -103,6 +103,14 @@ enum DiagCode {
     D_TOO_MANY_DIMS,
     D_ARRAY_TOO_BIG,
     D_FIXED_ILLEGAL,
+    /* Classes (not in BC) */
+    D_CLASS_WITHOUT_END,
+    D_PROP_WITHOUT_END,
+    D_CLASS_NESTED,
+    D_PRIVATE,
+    D_OBJECT_REQUIRED,
+    D_READ_ONLY,
+    D_WRITE_ONLY,
     /* Code generation */
     D_CG_UNSUPPORTED,
     D_CG_TOO_LARGE,
@@ -130,6 +138,10 @@ public:
     /* When false, messages are only counted and recorded (unit tests). */
     void setEcho(bool echo) { echo_ = echo; }
 
+    /* When true, nothing is reported nor counted (first reading of a
+       CLASS). */
+    void mute(bool on) { mute_ = on; }
+
     /* detail, if given, is printed after the text: "Label not defined: 10". */
     void report(int line, int col, DiagCode code, const char *detail = 0);
 
@@ -146,6 +158,7 @@ public:
 private:
     const char *file_;
     bool echo_;
+    bool mute_;
     int severe_;
     int warnings_;
     int kept_;

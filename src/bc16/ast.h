@@ -31,7 +31,7 @@ class Arena {
 public:
     enum { SIZE = 16384 };
 
-    Arena();
+    explicit Arena(unsigned size = SIZE);
     ~Arena();
     void reset() { used_ = 0; failed_ = false; }
     /* Zero-filled memory, or 0 when the arena is full. */
@@ -45,6 +45,7 @@ private:
     Arena &operator=(const Arena &);
 
     char *bytes_;
+    unsigned size_;
     unsigned used_;
     bool failed_;
 };
@@ -70,7 +71,13 @@ enum ExprKind {
     E_CONST,      /* name = a */
     E_LABEL,      /* name: line number or label */
     E_LETTERS,    /* DEFxxx range: ival = first letter, op = last */
-    E_COORD       /* graphics point (a, b); flags & 1: STEP */
+    E_COORD,      /* graphics point (a, b); flags & 1: STEP */
+    E_NEW,        /* NEW typeName(args); sym: its SUB NEW or 0 */
+    /* Made by semantic analysis (classes); a = the object, 0 for ME */
+    E_ME,
+    E_NOTHING,
+    E_OBJFLD,     /* a field of an object: ival = offset (sym) */
+    E_METHOD      /* a call of method sym with args */
 };
 
 /*
@@ -87,14 +94,16 @@ enum {
     DF_ARRAY = 1,     /* name() in parameter lists */
     DF_BYVAL = 2,
     DF_SEG = 4,
-    DF_HAS_AS = 8     /* AS type given */
+    DF_HAS_AS = 8,    /* AS type given */
+    DF_NEW = 16       /* AS NEW class: a = the E_NEW */
 };
 
 /*
  * E_DECL: name, suffix, args = dimensions (E_RANGE list, DIM only),
  * typeKw = INTEGER, LONG, SINGLE, DOUBLE, STRING, ANY or KW_NONE,
  * typeName = user type name (also "CURRENCY", which is not reserved),
- * b = string length for STRING * n.
+ * b = string length for STRING * n. An array field of a class is an E_INDEX
+ * with a = the object, 0 for ME.
  */
 struct Expr {
     ExprKind kind;
@@ -219,6 +228,11 @@ enum StmtKind {
                        index / table name or 0, c = CREATEINDEX unique,
                        list = keys (SEEKxx) or columns (CREATEINDEX);
                        ROLLBACK ALL: op = 1 */
+    S_METHOD,       /* a = call of a method; line, col: where BC would want
+                       the = of an assignment */
+    S_CLASS,        /* name; op = 1: DECLARE CLASS */
+    S_MEMBERS,      /* fields of a class: list = E_DECL, SF_PRIVATE */
+    S_END_CLASS,    /* op as S_CLASS */
     S_META,         /* name = "$DYNAMIC", "$STATIC", "$INCLUDE"; alias = file */
     S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones);
                        WIDTH LPRINT n: op = KW_LPRINT */
@@ -236,7 +250,11 @@ enum {
     SF_CDECL = 256,
     SF_PARAMS = 512,
     SF_LOCAL = 1024,
-    SF_CALLS = 2048     /* CALLS: every argument passed as a far address */
+    SF_CALLS = 2048,    /* CALLS: every argument passed as a far address */
+    SF_SCAN = 4096,     /* classes: a declaration only (first reading of the
+                           class, or DECLARE CLASS) */
+    SF_PRIVATE = 8192,
+    SF_SET = 16384      /* SET a = b */
 };
 
 struct Stmt {

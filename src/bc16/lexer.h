@@ -95,6 +95,14 @@ public:
     bool pushSource(Source *src, const char *name);
     int includeDepth() const { return nInc_; }
 
+    /*
+     * mark(), at the end of a line, notes the place of the next one, and
+     * rewind(), at the end of a later line, goes back there. In between,
+     * the source of the mark ends the input (T_EOF).
+     */
+    void mark();
+    void rewind();
+
     static const char *kindName(TokKind k);
 
 private:
@@ -132,6 +140,10 @@ private:
     Diag &diag_;
     Included inc_[LEX_MAX_INCLUDE];
     int nInc_;
+    bool marked_;
+    int markInc_;
+    long markPos_;
+    int markLine_;
     State state_;
     bool bol_;
     int physLine_;

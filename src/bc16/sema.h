@@ -67,7 +67,10 @@ public:
 
 private:
     enum {
-        NAME_SIZE = 84,         /* dotted names: A.B.C */
+        NAME_SIZE = 96,         /* dotted names: A.B.C; CLASS@GET@NAME */
+        MAX_CLASSES = 127,
+        OBJ_HEADER = 4,         /* object: its class, reference count */
+        MAX_FIELD_DIMS = 8,
         MAX_RECORDS = 255,
         MAX_SELECT = 32,
         LABEL_BUCKETS = 64,
@@ -148,12 +151,38 @@ private:
     TypeRef fnCall(Expr *e, const char *name);
     bool isFunction(const Expr *e) const;
     TypeRef lvalue(Expr *e, bool simpleOnly);
+    TypeRef lvalueDone(Expr *e, TypeRef t, bool simpleOnly, int how);
     void callArgs(Symbol *proc, Expr *args, int line, int col,
                   bool calls = false);
     void subscripts(Expr *args);
     bool literal(Expr *e, Value &v);
     bool fold(Expr *e, Value &v);
     void checkAssign(TypeRef to, Expr *from, TypeRef ft);
+
+    /* Classes (semacls.cpp) */
+    void classStmt(Stmt *s);
+    void endClass(Stmt *s);
+    void membersStmt(Stmt *s);
+    void addField(Expr *d, unsigned flags);
+    void methodDecl(Stmt *s);
+    void methodStmt(Stmt *s);
+    bool methodCall(Stmt *s);
+    /* the name of a procedure: CLASS@NAME in a class */
+    void procName(char *out, const char *name) const;
+    bool inMethod() const { return class_ != 0 && proc_ != 0; }
+    bool isResult(const char *name) const;
+    Symbol *classOf(TypeRef t) const;
+    Symbol *method(const Symbol *cls, const char *prefix,
+                   const char *name) const;
+    Symbol *field(const Symbol *cls, const char *name) const;
+    bool isMember(const char *name) const;
+    bool isLocal(const char *name) const;
+    bool objectRoot(const char *name);
+    bool objectRef(Expr *e, char *name, bool index, TypeRef &t);
+    TypeRef memberRef(Expr *e, Expr *obj, Symbol *cls, const char *name,
+                      int how);
+    TypeRef newObject(Expr *e);
+    Expr *node(ExprKind kind, const Expr *at);
 
     /* Symbols */
     Symbol *findIn(const SymTable &t, const char *name, SymKind kind,
@@ -193,11 +222,19 @@ private:
     unsigned char defTypes_[26];
     bool dynamic_;              /* $DYNAMIC */
     bool err_;                  /* severe error in this statement */
+    bool allowNew_;             /* DIM: AS NEW class */
     bool lhsField_;             /* analyzing the left side of = */
     Symbol *record_;            /* TYPE being declared */
     bool recordSkip_;
     unsigned nrecords_;
     Symbol *records_[MAX_RECORDS + 1];
+    Symbol *class_;             /* CLASS being analyzed */
+    bool classScan_;            /* its first reading, or DECLARE CLASS */
+    unsigned nclasses_;
+    Symbol *classes_[MAX_CLASSES + 1];
+    Arena *nodes_;              /* expressions made here, for one line */
+    enum { REF_VALUE, REF_SET, REF_CALL };
+    int how_;                   /* what the next member is wanted for */
     TypeRef selects_[MAX_SELECT];
     int nselect_;
     Label *labels_[LABEL_BUCKETS];

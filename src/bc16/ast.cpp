@@ -6,7 +6,8 @@
 
 namespace b16 {
 
-Arena::Arena() : bytes_((char *)malloc(SIZE)), used_(0), failed_(false)
+Arena::Arena(unsigned size)
+    : bytes_((char *)malloc(size)), size_(size), used_(0), failed_(false)
 {
 }
 
@@ -18,7 +19,7 @@ Arena::~Arena()
 void *Arena::alloc(unsigned size)
 {
     size = (size + 3u) & ~3u;
-    if (bytes_ == 0 || size > SIZE - used_) {
+    if (bytes_ == 0 || size > size_ - used_) {
         failed_ = true;
         return 0;
     }
@@ -249,6 +250,12 @@ void expr(Out &o, const Expr *e)
             o.putc(')');
         }
         typeOf(o, e);
+        o.putc(')');
+        break;
+    case E_NEW:
+        o.put("(new ");
+        o.put(e->typeName);
+        list(o, e->args);
         o.putc(')');
         break;
     case E_CONST:
@@ -559,6 +566,21 @@ void stmt(Out &o, const Stmt *s)
         break;
     case S_END_DEF:
         open(o, "end-def");
+        break;
+    case S_METHOD:
+        open(o, "method ");
+        expr(o, s->a);
+        break;
+    case S_CLASS:
+        open(o, s->op ? "declare class " : "class ");
+        o.put(s->name);
+        break;
+    case S_MEMBERS:
+        open(o, s->flags & SF_PRIVATE ? "private" : "public");
+        list(o, s->list);
+        break;
+    case S_END_CLASS:
+        open(o, "end-class");
         break;
     case S_OPEN:
         open(o, "open");

@@ -37,10 +37,11 @@ COMMON_SRC := src/common/cmdline.cpp src/common/omf.cpp src/common/path.cpp \
               src/common/platform.cpp
 # Compiler sources except main.cpp (also linked into the unit tests).
 BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
-                src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/sema.cpp \
+                src/bc16/lexer.cpp src/bc16/parser.cpp src/bc16/parsecls.cpp \
+                src/bc16/sema.cpp src/bc16/semacls.cpp \
                 src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp \
                 src/bc16/codegen.cpp src/bc16/cgarr.cpp \
-                src/bc16/cgio.cpp src/bc16/x86.cpp
+                src/bc16/cgio.cpp src/bc16/cgobj.cpp src/bc16/x86.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp
@@ -60,10 +61,11 @@ all: dos host rt
 dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/UNITTEST.EXE
 host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
 
-# One compile rule per source, for each target.
+# One compile rule per source, for each target. The literals of the unit
+# tests are kept out of DGROUP (-zc), which they would fill.
 define compile_rule
 $(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOSDIR)
-	$(DOS_CXX) $(DOS_CXXFLAGS) -fo=$$@ $$<
+	$(DOS_CXX) $(DOS_CXXFLAGS) $(if $(filter tests/unit/%,$(1)),-zc) -fo=$$@ $$<
 $(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(HOSTDIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -fo=$$@ $$<
 endef

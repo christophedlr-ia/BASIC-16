@@ -65,9 +65,22 @@ void CodeGen::endArrays()
  */
 CodeGen::ArrInfo *CodeGen::arrInfo(Symbol *s, const Expr *at)
 {
+    bool isField = (s->flags & SYF_FIELD) != 0;
     for (ArrInfo *a = arrays_; a; a = a->next)
-        if (a->sym == s)
+        if (a->sym == s && (!isField || a->at == at))
             return a;
+    if (isField) {
+        /* the descriptor is in the object; forgotten after the statement */
+        Mem m;
+        if (!objBase(at->kind == E_INDEX ? at->a : 0, m))
+            return 0;
+        ArrInfo *a = newArr(s, s->dims);
+        if (!a)
+            return 0;
+        a->at = at;
+        a->desc = memPlus(m, (int)s->number);
+        return a;
+    }
     if (s->flags & SYF_PARAM) {
         if (!proc_ || s->number >= proc_->count) {
             internal(at->line, at->col);
@@ -481,6 +494,8 @@ bool CodeGen::stable(const Expr *e)
 {
     while (e->kind == E_FIELD && (e->flags & EF_ELEMENT))
         e = e->a;
+    if (e->kind == E_OBJFLD)
+        return isMe(e->a);
     if (e->kind != E_INDEX)
         return true;
     if (!e->args || !e->sym || e->sym->kind != SK_ARRAY)
@@ -510,7 +525,8 @@ const Expr *CodeGen::recordFn(const Expr *e)
 {
     while (e->kind == E_FIELD && (e->flags & EF_ELEMENT))
         e = e->a;
-    return (e->kind == E_VAR || e->kind == E_INDEX) && e->sym &&
+    return (e->kind == E_VAR || e->kind == E_INDEX ||
+            e->kind == E_METHOD) && e->sym &&
            e->sym->kind == SK_FUNCTION && e->sym->type.base == TB_RECORD
                ? e : 0;
 }
@@ -519,6 +535,19 @@ bool CodeGen::lval(Expr *e, Mem &m)
 {
     Expr *index;
     int off;
+    if (fieldRoot(e)) {
+        off = 0;
+        for (; e->kind == E_FIELD; e = e->a)
+            off += (int)e->ival;
+        if (!objBase(e->a, m))
+            return false;
+        m = memPlus(m, off + (int)e->ival);
+        return true;
+    }
+    if ((e->flags & EF_RESULT) && e->type.base == TB_OBJECT) {
+        m = result_;
+        return true;
+    }
     if (recordFn(e)) {
         off = 0;
         for (; e->kind == E_FIELD; e = e->a)
@@ -530,7 +559,7 @@ bool CodeGen::lval(Expr *e, Mem &m)
         } else if (e->hoist) {
             m = hoist_[e->hoist - 1];
         } else {
-            call(e->sym, e->args, e->line, e->col);
+            callFn(e);
             m = callResult_;
         }
         m = memPlus(m, off);
@@ -638,6 +667,17 @@ void CodeGen::dimStmt(Stmt *s)
             internal(d->line, d->col);
             return;
         }
+        if (d->flags & DF_NEW) {
+            Expr v;
+            memset(&v, 0, sizeof v);
+            v.kind = E_VAR;
+            v.line = d->line;
+            v.col = d->col;
+            v.sym = sym;
+            v.type = sym->type;
+            objLet(&v, d->a);
+            continue;
+        }
         if (!d->args)
             continue;                       /* allocated when first used */
         int n = 0;
@@ -645,9 +685,9 @@ void CodeGen::dimStmt(Stmt *s)
             ++n;
         ArrInfo *a = 0;
         for (ArrInfo *x = arrays_; x; x = x->next)
-            if (x->sym == sym)
+            if (x->sym == sym && !x->at)
                 a = x;
-        if (!a && (sym->flags & SYF_PARAM)) {
+        if (!a && (sym->flags & (SYF_PARAM | SYF_FIELD))) {
             a = arrInfo(sym, d);            /* the caller's descriptor */
             if (!a)
                 return;
@@ -690,6 +730,7 @@ void CodeGen::dimStmt(Stmt *s)
                     return;
                 }
                 a->desc = frameMem(size, false);
+                eraseObj_[nerase_] = sym->type.base == TB_OBJECT;
                 erase_[nerase_++] = a->desc.disp;
             } else {
                 a->desc = dataMem(temp(size));
@@ -703,6 +744,12 @@ void CodeGen::dimStmt(Stmt *s)
                 return;
             }
             a->dims = (unsigned char)n;     /* COMMON A() */
+        }
+        if (redim && sym->type.base == TB_OBJECT &&
+            !(s->flags & SF_PRESERVE)) {
+            code_->loadAddr(R_AX, a->desc);
+            code_->push(R_AX);
+            callRt("B$OBJE");
         }
         for (int i = 0; i < n && active(); ++i) {
             Expr *b = subscript(d->args, n, i);
@@ -742,7 +789,14 @@ void CodeGen::eraseStmt(Stmt *s)
             return;
         descAddr(a, R_BX);
         code_->push(R_BX);
-        callRt("B$ERAS");
+        if (e->sym->type.base == TB_OBJECT) {
+            callRt("B$OBJE");
+            descAddr(a, R_BX);
+            code_->push(R_BX);
+        }
+        /* an array field with bounds keeps them, as a static array */
+        bool fixed = (e->sym->flags & SYF_FIELD) && e->sym->params;
+        callRt(fixed ? "B$OBJC" : "B$ERAS");
     }
 }
 

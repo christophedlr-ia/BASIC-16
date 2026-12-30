@@ -47,7 +47,7 @@ static long wrap32(unsigned long v)
 }
 
 Lexer::Lexer(Source &src, Diag &diag)
-    : src_(&src), diag_(diag), nInc_(0), state_(NEED_LINE), bol_(true), physLine_(0),
+    : src_(&src), diag_(diag), nInc_(0), marked_(false), markInc_(0), markPos_(0), markLine_(0), state_(NEED_LINE), bol_(true), physLine_(0),
       len_(0), pos_(0), segCount_(0), hasAhead_(false)
 {
     buf_[0] = '\0';
@@ -130,6 +130,29 @@ bool Lexer::pushSource(Source *src, const char *name)
     return true;
 }
 
+void Lexer::mark()
+{
+    marked_ = true;
+    markInc_ = nInc_;
+    markPos_ = src_->tell();
+    markLine_ = physLine_;
+}
+
+void Lexer::rewind()
+{
+    while (nInc_ > markInc_) {
+        delete src_;
+        --nInc_;
+        src_ = inc_[nInc_].src;
+        diag_.setFile(inc_[nInc_].diagFile);
+    }
+    src_->seek(markPos_);
+    physLine_ = markLine_;
+    state_ = NEED_LINE;
+    hasAhead_ = false;
+    marked_ = false;
+}
+
 /* Reads a physical line, returning to the including file at the end of an
    $INCLUDE file. */
 bool Lexer::readPhysical(char *buf, int size, int *len, bool *truncated)
@@ -137,7 +160,7 @@ bool Lexer::readPhysical(char *buf, int size, int *len, bool *truncated)
     for (;;) {
         if (src_->readLine(buf, size, len, truncated))
             return true;
-        if (nInc_ == 0)
+        if (nInc_ == 0 || (marked_ && nInc_ == markInc_))
             return false;
         delete src_;
         --nInc_;

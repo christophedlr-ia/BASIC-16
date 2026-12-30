@@ -22,9 +22,9 @@ const char *typeName(int base)
 {
     static const char *const names[] = {
         "NONE", "INTEGER", "LONG", "SINGLE", "DOUBLE", "CURRENCY",
-        "STRING", "FIXSTR", "RECORD", "ANY"
+        "STRING", "FIXSTR", "RECORD", "ANY", "OBJECT"
     };
-    return (base >= 0 && base <= TB_ANY) ? names[base] : "?";
+    return (base >= 0 && base <= TB_OBJECT) ? names[base] : "?";
 }
 
 TypeBase arithType(int a, int b)

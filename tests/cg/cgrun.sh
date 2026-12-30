@@ -12,6 +12,7 @@
 # and prints its path. -r links with the BASIC-16 runtime
 # (build/rt/B16RT.LIB, or $B16RT) instead of QBX's. -l links with LINK16
 # (build/dos/LINK16.EXE) instead of the QBX LINK.
+# B16_TIME: seconds before DOSBox is stopped (60).
 set -eu
 
 keep=0
@@ -82,7 +83,7 @@ for src in "$@"; do
 done
 printf 'EXIT\r\n' >> "$work/RUN.BAT"
 
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 300 \
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout "${B16_TIME:-60}" \
     dosbox -conf "$root/tests/dos/dosbox.conf" \
     -c "mount c \"$work\"" -c "mount d \"$qbx\"" -c "c:" -c "RUN.BAT" \
     > "$work/dosbox.log" 2>&1 || true

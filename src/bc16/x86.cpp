@@ -23,9 +23,9 @@ CodeBuf::~CodeBuf()
     free(pend_);
 }
 
-void CodeBuf::ensure(unsigned n)
+void CodeBuf::ensure(unsigned n, int fixups)
 {
-    if (len_ + n > SIZE || nfix_ + 4 > MAX_FIX)
+    if (len_ + n > SIZE || nfix_ + fixups > MAX_FIX)
         flush();
 }
 
@@ -109,11 +109,11 @@ Mem CodeBuf::resolve(const Mem &m)
         r.seg = 0;
         return r;
     }
-    if (m.base != Mem::PARAM)
+    if (m.base != Mem::PARAM && m.base != Mem::IND)
         return m;
     Mem p;
-    p.base = Mem::BP;
-    p.seg = 0;
+    p.base = m.base == Mem::IND ? Mem::DATA : Mem::BP;
+    p.seg = m.base == Mem::IND ? m.seg : 0;
     p.disp = m.disp;
     p.off = 0;
     movRegMem(R_SI, p);
@@ -131,10 +131,11 @@ void CodeBuf::loadAddr(int r, const Mem &m)
     case Mem::DATA:
         movRegOffset(r, m.seg, (unsigned)m.disp);
         break;
+    case Mem::IND:
     case Mem::PARAM: {
         Mem p;
-        p.base = Mem::BP;
-        p.seg = 0;
+        p.base = m.base == Mem::IND ? Mem::DATA : Mem::BP;
+        p.seg = m.base == Mem::IND ? m.seg : 0;
         p.disp = m.disp;
         p.off = 0;
         movRegMem(r, p);

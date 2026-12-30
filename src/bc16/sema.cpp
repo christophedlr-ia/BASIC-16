@@ -184,6 +184,8 @@ static bool compatible(TypeRef to, TypeRef from)
         return isStringType(from.base);
     if (to.base == TB_RECORD)
         return sameType(to, from);
+    if (to.base == TB_OBJECT)
+        return sameType(to, from) || (from.base == TB_OBJECT && !from.arg);
     return to.base == TB_ANY;
 }
 
@@ -193,7 +195,7 @@ static bool isVariable(const Expr *e)
         return false;
     if (e->flags & EF_RESULT)
         return e->kind == E_VAR;
-    if (e->kind != E_VAR && e->kind != E_INDEX && e->kind != E_FIELD)
+    if (e->kind != E_VAR && e->kind != E_OBJFLD && e->kind != E_INDEX && e->kind != E_FIELD)
         return false;
     int k = e->sym->kind;
     return k == SK_VAR || k == SK_ARRAY || k == SK_ELEMENT;
@@ -253,7 +255,8 @@ static long long wrap(long long i, TypeBase t)
 Sema::Sema(Diag &diag)
     : diag_(diag), sink_(0), depth_(0), endPending_(false), globals_(new SymTable), locals_(new SymTable), proc_(0),
       fn_(0), procId_(0), optE_(false), optX_(false), optV_(false), nextProcId_(0), dynamic_(false), err_(false),
-      lhsField_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
+      lhsField_(false), allowNew_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
+      class_(0), classScan_(false), nclasses_(0), nodes_(0), how_(REF_VALUE),
       nselect_(0)
 {
     for (int i = 0; i < 26; ++i)
@@ -272,6 +275,7 @@ Sema::~Sema()
         SymTable::destroy(dummy_);
     delete locals_;
     delete globals_;
+    delete nodes_;
     for (int b = 0; b < LABEL_BUCKETS; ++b) {
         while (labels_[b]) {
             Label *n = labels_[b]->next;
@@ -406,6 +410,17 @@ Symbol *Sema::variable(const char *name, char suffix, SymKind kind,
                        const Expr *at, bool create)
 {
     TypeBase st = suffixType(suffix);
+    if (kind == SK_ARRAY && inMethod() && !isLocal(name)) {
+        /* an array field of the class */
+        Symbol *f = field(class_, name);
+        if (f && f->kind == SK_ARRAY) {
+            if (st != TB_NONE && !suffixMatches(f->type.base, st)) {
+                error(at, D_DUP_DEF);
+                return 0;
+            }
+            return f;
+        }
+    }
     Symbol *as = lookup(name, kind, true, 0);
     if (as) {
         if (st != TB_NONE && !suffixMatches(as->type.base, st)) {
@@ -470,6 +485,10 @@ bool Sema::declType(Expr *d, TypeRef &t, bool &as, bool param)
         error(d, D_SYNTAX);
         return false;
     }
+    if ((d->flags & DF_NEW) && (d->args || !allowNew_)) {
+        error(d, D_SYNTAX);         /* AS NEW: only DIM of a variable */
+        return false;
+    }
     switch (d->typeKw) {
     case KW_INTEGER: t = makeType(TB_INTEGER); return true;
     case KW_LONG:    t = makeType(TB_LONG); return true;
@@ -508,6 +527,11 @@ bool Sema::declType(Expr *d, TypeRef &t, bool &as, bool param)
             t = makeType(TB_RECORD, r->number);
             return true;
         }
+        r = nclasses_ ? globals_->find(d->typeName, SK_CLASS) : 0;
+        if (r) {
+            t = makeType(TB_OBJECT, r->number);
+            return true;
+        }
     }
     error(d, D_TYPE_NOT_DEF);
     return false;
@@ -523,6 +547,7 @@ unsigned Sema::typeSize(TypeRef t) const
     case TB_CURRENCY: return 8;
     case TB_STRING:   return 4;     /* descriptor */
     case TB_FIXSTR:   return t.arg;
+    case TB_OBJECT:   return 2;     /* near address, 0: NOTHING */
     case TB_RECORD:   return record(t.arg) ? record(t.arg)->size : 0;
     default:          return 0;
     }
@@ -933,7 +958,9 @@ TypeRef Sema::operand(Expr *e)
         t = builtin(e);
         break;
     case E_PAREN:
-        t = value(e->a);
+        t = operand(e->a);
+        if (t.base != TB_OBJECT)
+            t = value(e->a);
         e->sym = 0;
         break;
     case E_UNARY:
@@ -942,6 +969,14 @@ TypeRef Sema::operand(Expr *e)
     case E_BINARY:
         t = binaryOp(e);
         break;
+    case E_NEW:
+        t = newObject(e);
+        break;
+    case E_ME:
+    case E_NOTHING:
+    case E_OBJFLD:
+    case E_METHOD:
+        return e->type;             /* done */
     default:
         break;
     }
@@ -953,7 +988,7 @@ TypeRef Sema::operand(Expr *e)
 TypeRef Sema::value(Expr *e)
 {
     TypeRef t = operand(e);
-    if (t.base == TB_RECORD) {
+    if (t.base == TB_RECORD || t.base == TB_OBJECT) {
         error(e, D_TYPED_VAR);
         return noType();
     }
@@ -997,8 +1032,19 @@ TypeRef Sema::variableRef(Expr *e, bool index)
     char name[NAME_SIZE];
     upperName(name, sizeof name, e->name, (int)strlen(e->name));
 
+    if (e->flags & EF_RESULT) {
+        e->sym = proc_;                     /* F in F.X, see objectRef() */
+        return proc_->type;
+    }
     if (isFnName(name))
         return fnCall(e, name);
+    if (nclasses_) {
+        TypeRef t = noType();
+        if (objectRef(e, name, index, t))
+            return t;
+        if (err_)
+            return noType();
+    }
 
     /* The lexer keeps dots in names: V.A.X may be a record element. */
     char *dot = strchr(name, '.');
@@ -1007,7 +1053,8 @@ TypeRef Sema::variableRef(Expr *e, bool index)
         Symbol *r = variable(name, 0, SK_VAR, e, false);
         if (r && r->type.base == TB_RECORD)
             return elementPath(e, r, dot + 1, index);
-        Symbol *f = r ? 0 : globals_->find(name, SK_FUNCTION);
+        Symbol *f = r ? 0 : isResult(name) ? proc_
+                          : globals_->find(name, SK_FUNCTION);
         if (f && f->type.base == TB_RECORD) {
             /* F.X: the result inside F, else a call of F */
             if (f == proc_)
@@ -1133,10 +1180,14 @@ static const Expr *rootOf(const Expr *e)
  */
 TypeRef Sema::fieldRef(Expr *e)
 {
+    int how = how_;
+    how_ = REF_VALUE;
     const Expr *root = rootOf(e);
-    if (root->kind == E_VAR && !root->suffix) {
-        char name[NAME_SIZE];
+    char name[NAME_SIZE];
+    if (root->kind == E_VAR)
         upperName(name, sizeof name, root->name, (int)strlen(root->name));
+    if (root->kind == E_VAR && !root->suffix && !(root->flags & EF_RESULT) &&
+        !(nclasses_ && objectRoot(name))) {
         Symbol *r = isFnName(name) ? 0
                                    : variable(name, 0, SK_VAR, root, false);
         if (err_)
@@ -1158,6 +1209,28 @@ TypeRef Sema::fieldRef(Expr *e)
     TypeRef base = operand(e->a);
     if (err_)
         return noType();
+    if (base.base == TB_OBJECT) {
+        const char *dot = strchr(e->name, '.');
+        if (dot) {
+            /* a(1).b.c: (a(1).b).c */
+            Expr *in = node(E_FIELD, e);
+            if (!in)
+                return noType();
+            in->a = e->a;
+            in->name = nodes_->copy(e->name, (int)(dot - e->name));
+            e->a = in;
+            e->name = dot + 1;
+            how_ = how;
+            return fieldRef(e);
+        }
+        upperName(name, sizeof name, e->name, (int)strlen(e->name));
+        Symbol *cls = classOf(base);
+        if (!cls) {
+            error(e, D_OBJECT_REQUIRED);
+            return noType();
+        }
+        return memberRef(e, e->a, cls, name, how);
+    }
     if (base.base != TB_RECORD) {
         error(e, lhsField_ ? D_EQUAL_MISSING : D_SYNTAX);
         return noType();
@@ -1269,6 +1342,14 @@ TypeRef Sema::unary(Expr *e)
 
 TypeRef Sema::binaryOp(Expr *e)
 {
+    if (e->kw == KW_IS) {
+        TypeRef x = operand(e->a);
+        TypeRef y = err_ ? noType() : operand(e->b);
+        if (!err_ && (x.base != TB_OBJECT || y.base != TB_OBJECT ||
+                      (x.arg && y.arg && x.arg != y.arg)))
+            error(e, D_OBJECT_REQUIRED);
+        return makeType(err_ ? TB_NONE : TB_INTEGER);
+    }
     TypeRef a = value(e->a);
     TypeRef b = value(e->b);
     if (err_)
@@ -1348,6 +1429,8 @@ TypeRef Sema::builtin(Expr *e)
         }
         default:
             t = operand(a);
+            if (!err_ && t.base == TB_OBJECT)
+                error(a, D_TYPED_VAR);
             break;
         }
         if (i == 0)
@@ -1456,12 +1539,21 @@ TypeRef Sema::lvalue(Expr *e, bool simpleOnly)
     if (e->kind == E_VAR) {
         char name[NAME_SIZE];
         upperName(name, sizeof name, e->name, (int)strlen(e->name));
+        if (nclasses_ && !isResult(name)) {
+            int how = how_;
+            if (objectRef(e, name, false, t))
+                return err_ ? noType() : lvalueDone(e, t, simpleOnly, how);
+            if (err_)
+                return noType();
+        }
+        how_ = REF_VALUE;
         if (findConst(name)) {
             error(e, D_STMT_UNRECOGNIZABLE);
             return noType();
         }
-        Symbol *p = isFnName(name) ? globals_->find(name, SK_DEFFN)
-                                   : findProc(name);
+        Symbol *p = isResult(name) ? proc_
+                    : isFnName(name) ? globals_->find(name, SK_DEFFN)
+                                     : findProc(name);
         if (p) {
             /* FUNCTION F: F = value inside F sets the result */
             if (p != proc_ && p != fn_) {
@@ -1475,7 +1567,7 @@ TypeRef Sema::lvalue(Expr *e, bool simpleOnly)
             }
             e->sym = p;
             t = p->type;
-            if (t.base == TB_RECORD)
+            if (t.base == TB_RECORD || t.base == TB_OBJECT)
                 e->flags |= EF_RESULT;
         } else if (isFnName(name)) {
             error(e, D_VAR_REQUIRED);
@@ -1486,16 +1578,43 @@ TypeRef Sema::lvalue(Expr *e, bool simpleOnly)
     } else if (e->kind == E_INDEX) {
         char name[NAME_SIZE];
         upperName(name, sizeof name, e->name, (int)strlen(e->name));
+        if (nclasses_) {
+            int how = how_;
+            if (objectRef(e, name, true, t))
+                return err_ ? noType() : lvalueDone(e, t, simpleOnly, how);
+            if (err_)
+                return noType();
+        }
+        how_ = REF_VALUE;
         if (findProc(name) || isFnName(name) || findConst(name)) {
             error(e, D_VAR_REQUIRED);
             return noType();
         }
         t = operand(e);
     } else if (e->kind == E_FIELD) {
+        int how = how_;
         lhsField_ = true;
         t = operand(e);
         lhsField_ = false;
+        how_ = how;
     } else {
+        how_ = REF_VALUE;
+        error(e, D_VAR_REQUIRED);
+        return noType();
+    }
+    int how = how_;
+    how_ = REF_VALUE;
+    return err_ ? noType() : lvalueDone(e, t, simpleOnly, how);
+}
+
+/* The last checks of lvalue(): e, of type t, can receive a value */
+TypeRef Sema::lvalueDone(Expr *e, TypeRef t, bool simpleOnly, int how)
+{
+    const Expr *root = e;
+    while (root->kind == E_FIELD && (root->flags & EF_ELEMENT))
+        root = root->a;
+    if ((root->kind == E_METHOD && (how != REF_SET || root != e)) ||
+        root->kind == E_ME || root->kind == E_NOTHING) {
         error(e, D_VAR_REQUIRED);
         return noType();
     }
@@ -1510,7 +1629,8 @@ TypeRef Sema::lvalue(Expr *e, bool simpleOnly)
         error(e, D_VAR_REQUIRED);           /* the same, inside F */
         return noType();
     }
-    if (!err_ && simpleOnly && t.base == TB_RECORD) {
+    if (!err_ && simpleOnly && (t.base == TB_RECORD ||
+                                t.base == TB_OBJECT)) {
         error(e, D_ONLY_SIMPLE);
         return noType();
     }
@@ -1546,9 +1666,12 @@ void Sema::analyze(Stmt *line)
 
 void Sema::statements(Stmt *s)
 {
+    if (depth_ == 0 && nodes_)
+        nodes_->reset();
     ++depth_;
     for (; s; s = s->next) {
         err_ = false;
+        how_ = REF_VALUE;
         statement(s);
         if (depth_ == 1) {
             if (sink_)
@@ -1569,13 +1692,28 @@ void Sema::statement(Stmt *s)
         return;
     switch (s->kind) {
     case S_LABEL:
+        if (nclasses_ && strchr(s->name, '.') && methodCall(s))
+            break;                          /* obj.method: statement */
         defineLabel(s->name, s->line, s->col);
         break;
     case S_LET:
         assignment(s);
         break;
     case S_CALL:
-        callStmt(s);
+        if (!nclasses_ || !methodCall(s))
+            callStmt(s);
+        break;
+    case S_METHOD:
+        methodStmt(s);
+        break;
+    case S_CLASS:
+        classStmt(s);
+        break;
+    case S_MEMBERS:
+        membersStmt(s);
+        break;
+    case S_END_CLASS:
+        endClass(s);
         break;
     case S_PRINT:
         printStmt(s);
@@ -1629,8 +1767,8 @@ void Sema::statement(Stmt *s)
         numeric(s->a);
         if (s->b)
             numeric(s->b);
-        if (s->c)
-            lvalue(s->c, false);
+        if (s->c && lvalue(s->c, false).base == TB_OBJECT)
+            error(s->c, D_TYPED_VAR);
         break;
     case S_LOCK:
         numeric(s->a);
@@ -1787,6 +1925,10 @@ void Sema::statement(Stmt *s)
         break;
     case S_SUB:
     case S_FUNCTION:
+        if (s->flags & SF_SCAN) {
+            methodDecl(s);
+            break;
+        }
         procStmt(s);
         break;
     case S_END_SUB:
@@ -1827,10 +1969,32 @@ void Sema::assignment(Stmt *s)
         }
         return;
     }
+    how_ = REF_SET;
     TypeRef to = lvalue(s->a, false);
     if (err_)
         return;
-    TypeRef from = to.base == TB_RECORD ? operand(s->b) : value(s->b);
+    if ((s->flags & SF_SET) && to.base != TB_OBJECT) {
+        error(s->a, D_OBJECT_REQUIRED);
+        return;
+    }
+    if (s->a->kind == E_METHOD) {
+        /* a property: a call of its SET with one more argument */
+        Expr **last = &s->a->args;
+        while (*last)
+            last = &(*last)->next;
+        *last = s->b;
+        if (to.base != TB_RECORD && to.base != TB_OBJECT) {
+            /* converted as in an assignment, never by reference */
+            *last = node(E_PAREN, s->b);
+            if (!*last)
+                return;
+            (*last)->a = s->b;
+        }
+        callArgs(s->a->sym, s->a->args, s->a->line, s->a->col);
+        return;
+    }
+    TypeRef from = to.base == TB_RECORD || to.base == TB_OBJECT
+                       ? operand(s->b) : value(s->b);
     checkAssign(to, s->b, from);
 }
 
@@ -2022,7 +2186,9 @@ void Sema::forStmt(Stmt *s)
     TypeRef t = operand(s->a);
     if (err_)
         return;
-    if (!isNumeric(t.base)) {
+    if (!isNumeric(t.base) ||
+        (s->a->kind != E_VAR && (s->a->kind != E_OBJFLD || s->a->a))) {
+        /* (a field of ME is a variable too) */
         error(s->a, D_FOR_VAR_ILLEGAL);
         return;
     }
@@ -2082,7 +2248,10 @@ void Sema::dimStmt(Stmt *s)
     for (Expr *d = s->list; d && !err_; d = d->next) {
         TypeRef t;
         bool as;
-        if (!declType(d, t, as, false))
+        allowNew_ = !redim;
+        bool typed = declType(d, t, as, false);
+        allowNew_ = false;
+        if (!typed)
             return;
         char name[NAME_SIZE];
         upperName(name, sizeof name, d->name, (int)strlen(d->name));
@@ -2124,6 +2293,15 @@ void Sema::dimStmt(Stmt *s)
                 /* A&(5) then REDIM A(7) AS LONG */
                 error(d, D_AS_FIRST);
                 return;
+            }
+            if (!old && redim && inMethod() && !isLocal(name)) {
+                old = field(class_, name);
+                if (old && old->kind != SK_ARRAY)
+                    old = 0;
+                if (old && (as || d->suffix) && !sameType(old->type, t)) {
+                    error(d, D_DUP_DEF);
+                    return;
+                }
             }
             if (old && (old->flags & SYF_ALIAS))
                 old = old->target;
@@ -2195,6 +2373,8 @@ void Sema::dimStmt(Stmt *s)
                 v->flags |= SYF_LOCAL;
             d->sym = v;
         }
+        if (d->flags & DF_NEW)
+            operand(d->a);
     }
 }
 
@@ -2450,7 +2630,8 @@ void Sema::typeElement(Stmt *s)
         recordSkip_ = true;
         return;
     }
-    if (t.base == TB_ANY || (t.base == TB_RECORD && t.arg == record_->number)) {
+    if (t.base == TB_ANY || t.base == TB_OBJECT ||
+        (t.base == TB_RECORD && t.arg == record_->number)) {
         error(d, D_TYPE_NOT_DEF);
         recordSkip_ = true;
         return;
@@ -2570,6 +2751,8 @@ void Sema::procStmt(Stmt *s)
     TypeRef t = noType();
     if (kind == SK_FUNCTION)
         resultType(s, name, t);
+    if (class_)
+        procName(name, s->name);
 
     /*
      * Enter the procedure whatever happens (the parser opened the block):
@@ -2618,6 +2801,10 @@ void Sema::procStmt(Stmt *s)
     if (s->b)
         sym->flags |= SYF_AS;
     proc_ = sym;
+    if (class_) {
+        sym->flags |= SYF_METHOD;
+        s->name = sym->name;                /* for the code generator */
+    }
     addParamLocals(s->list, p);
 }
 
@@ -2666,6 +2853,11 @@ void Sema::defFnStmt(Stmt *s)
     unsigned count;
     bool ok;
     Param *p = params(s->list, count, ok);
+    for (unsigned i = 0; ok && i < count; ++i)
+        if (p[i].type.base == TB_OBJECT) {
+            error(s->list, D_TYPE_MISMATCH);
+            ok = false;
+        }
     if (!ok) {
         free(p);
         return;
