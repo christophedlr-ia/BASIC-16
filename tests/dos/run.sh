@@ -3,7 +3,7 @@
 #
 #   tests/dos/run.sh BUILD_DIR [CASE...]
 #
-# 1. UNITTEST.EXE and UNITTES2.EXE: must print "... 0 failed" and exit with 0.
+# 1. UNITTEST.EXE (and UNITTES2.EXE, 16-bit build): must print "... 0 failed" and exit with 0.
 # 2. Each tests/dos/cases/NAME.cmd (NAME: 8.3 compatible) holds one DOS
 #    command line; *.bas, *.bi
 #    and *.lnk files there are copied as input files. Its stdout must match NAME.out, and NAME.rc (if present)
@@ -26,10 +26,13 @@ for f in "$here"/cases/*.bas "$here"/cases/*.bi "$here"/cases/*.lnk; do
     cp "$f" "$work/$(basename "$f" | tr a-z A-Z)"
 done
 
+units=$(cd "$build" && ls UNITTES?.EXE | sed 's/\.EXE$//')
 if [ $# -gt 0 ]; then
     cases=$*
 else
     cases=$(cd "$here/cases" && ls *.cmd 2>/dev/null | sed 's/\.cmd$//')
+    # (not those of a tool that this build does not have: DBG16)
+    [ -f "$build/DBG16.EXE" ] || cases=$(echo "$cases" | grep -v '^dbg')
 fi
 
 n=0
@@ -52,7 +55,7 @@ emit_rc() { # emit_rc NAME: batch lines saving ERRORLEVEL to NAME.RC
 
 {
     printf '@ECHO OFF\r\n'
-    for u in UNITTEST UNITTES2; do
+    for u in $units; do
         printf '%s.EXE > %s.OUT\r\n' "$u" "$u"
         emit_rc "$u"
     done
@@ -85,7 +88,7 @@ check_rc() { # check_rc NAME EXPECTED
     fi
 }
 
-for u in UNITTEST UNITTES2; do
+for u in $units; do
     if check_rc $u 0 && tail -n 1 "$work/$u.OUT" | grep -q ' 0 failed'; then
         pass=$((pass + 1))
     else
