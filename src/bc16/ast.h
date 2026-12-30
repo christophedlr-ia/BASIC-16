@@ -233,6 +233,12 @@ enum StmtKind {
     S_CLASS,        /* name; op = 1: DECLARE CLASS */
     S_MEMBERS,      /* fields of a class: list = E_DECL, SF_PRIVATE */
     S_END_CLASS,    /* op as S_CLASS */
+    S_TRY,
+    S_CATCH,        /* list = E_DECL of the variable (a: made by the
+                       analysis) or 0; b = WHEN condition or 0 */
+    S_FINALLY,
+    S_END_TRY,
+    S_THROW,        /* a = error number, object, or 0 */
     S_META,         /* name = "$DYNAMIC", "$STATIC", "$INCLUDE"; alias = file */
     S_GENERIC       /* kw, list = arguments (E_NONE for omitted ones);
                        WIDTH LPRINT n: op = KW_LPRINT */

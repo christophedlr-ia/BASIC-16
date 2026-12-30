@@ -1,0 +1,8 @@
+DECLARE SUB Back (n AS INTEGER)
+SUB Bcsub (n AS INTEGER, s AS STRING)
+  a$ = s + STRING$(100, "-")
+  b$ = a$ + s
+  IF n = 1 THEN PRINT "bcsub "; s
+  IF n = 2 THEN ERROR 73
+  IF n = 3 THEN CALL Back(n)
+END SUB

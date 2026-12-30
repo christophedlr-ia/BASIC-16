@@ -582,6 +582,30 @@ void stmt(Out &o, const Stmt *s)
     case S_END_CLASS:
         open(o, "end-class");
         break;
+    case S_TRY:
+        open(o, "try");
+        break;
+    case S_CATCH:
+        open(o, "catch");
+        list(o, s->list);
+        if (s->b) {
+            o.put(" when ");
+            expr(o, s->b);
+        }
+        break;
+    case S_FINALLY:
+        open(o, "finally");
+        break;
+    case S_END_TRY:
+        open(o, "end-try");
+        break;
+    case S_THROW:
+        open(o, "throw");
+        if (s->a) {
+            o.space();
+            expr(o, s->a);
+        }
+        break;
     case S_OPEN:
         open(o, "open");
         o.space();

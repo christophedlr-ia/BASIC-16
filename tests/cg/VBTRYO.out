@@ -1,0 +1,24 @@
+~local failure thrown 1  95 
+kept thrown
+~thrown 
+~local number 33 
+nothing 91 
+~result obj 34 
+ 120 -1  0 
+~wf wworse 52 
+ 4 fn 11 
+try first 61 
+handler 71 in handler 3  71 
+lcl 59 lh 60 
+after
+finhandler 57 in handler 3  57 
+resumed
+gosub 68 
+g2 68 
+back
+next 58 
+~local last~thrown handler 95 in handler 3  95 
+uncaught
+~local end
+
+Object thrown and not caught in line 0 of module VBTRYO   at address 01A4:0910

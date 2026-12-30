@@ -111,6 +111,15 @@ enum DiagCode {
     D_OBJECT_REQUIRED,
     D_READ_ONLY,
     D_WRITE_ONLY,
+    /* TRY (not in BC) */
+    D_TRY_WITHOUT_END,
+    D_TRY_WITHOUT_CATCH,
+    D_CATCH_AFTER_FINALLY,
+    D_EXIT_TRY_OUTSIDE,
+    D_TRY_ILLEGAL,
+    D_TRY_JUMP,
+    D_TRY_GOSUB,
+    D_THROW_OUTSIDE,
     /* Code generation */
     D_CG_UNSUPPORTED,
     D_CG_TOO_LARGE,

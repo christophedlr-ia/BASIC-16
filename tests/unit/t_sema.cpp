@@ -700,3 +700,33 @@ TEST(sema_class_words)
     CHECK_STR(analyze("A.B 5"), "Equal sign missing");
     CHECK_STR(analyze("CLASS C\nEND CLASS\nA.B: GOTO A.B"), "");
 }
+
+TEST(sema_try)
+{
+    CHECK_STR(analyze("TRY\nERROR 5\nCATCH WHEN ERR = 5\nTHROW\nCATCH\n"
+                      "GOTO L\nEND TRY\nL: X = 1"), "");
+    CHECK_STR(analyze("TRY\nX = 1\nEND TRY"), "TRY without CATCH or FINALLY");
+    CHECK_STR(analyze("TRY\nX = 1\nCATCH"), "TRY without END TRY");
+    CHECK_STR(analyze("TRY\nFINALLY\nCATCH\nEND TRY"),
+              "CATCH or FINALLY after FINALLY");
+    CHECK_STR(analyze("TRY\nGOTO L\nFINALLY\nEND TRY\nL: X = 1"),
+              "Illegal jump into or out of TRY");
+    CHECK_STR(analyze("GOTO L\nTRY\nL: X = 1\nCATCH\nEND TRY"),
+              "Illegal jump into or out of TRY");
+    CHECK_STR(analyze("TRY\nGOTO L\nCATCH\nL: X = 1\nEND TRY"),
+              "Illegal jump into or out of TRY");
+    CHECK_STR(analyze("TRY\nL: X = X + 1\nGOTO L\nFINALLY\nEND TRY"), "");
+    CHECK_STR(analyze("DO\nTRY\nFINALLY\nEXIT DO\nEND TRY\nLOOP"),
+              "Statement illegal in TRY or FINALLY");
+    CHECK_STR(analyze("EXIT TRY"), "EXIT TRY not within TRY");
+    CHECK_STR(analyze("THROW"), "THROW without argument outside CATCH");
+    CHECK_STR(analyze("THROW \"a\""), "Type mismatch");
+    CHECK_STR(analyze("CLASS C\nEND CLASS\nTRY\nTHROW NEW C\n"
+                      "CATCH E AS C\nPRINT E IS NOTHING\n"
+                      "CATCH E AS C WHEN ERR = 1\nEND TRY"), "");
+    CHECK_STR(analyze("TRY\nCATCH E AS LONG\nEND TRY"), "Object required");
+    /* the words are not reserved */
+    CHECK_STR(analyze("try = 1: catch = 2: finally = 3: throw = 4\n"
+                      "DIM throw(3): throw(2) = 6: PRINT try; catch; finally; throw(2)\n"
+                      "TRY\ncatch = 5\nCATCH\nfinally = 5\nEND TRY"), "");
+}

@@ -256,7 +256,8 @@ Sema::Sema(Diag &diag)
     : diag_(diag), sink_(0), depth_(0), endPending_(false), globals_(new SymTable), locals_(new SymTable), proc_(0),
       fn_(0), procId_(0), optE_(false), optX_(false), optV_(false), nextProcId_(0), dynamic_(false), err_(false),
       lhsField_(false), allowNew_(false), dummy_(0), record_(0), recordSkip_(false), nrecords_(0),
-      class_(0), classScan_(false), nclasses_(0), nodes_(0), how_(REF_VALUE),
+      class_(0), classScan_(false), nclasses_(0), nodes_(0),
+      regions_(0), nregions_(0), maxRegions_(0), region_(0), leaves_(0), how_(REF_VALUE),
       nselect_(0)
 {
     for (int i = 0; i < 26; ++i)
@@ -276,6 +277,12 @@ Sema::~Sema()
     delete locals_;
     delete globals_;
     delete nodes_;
+    free(regions_);
+    while (leaves_) {
+        Leave *n = leaves_->next;
+        free(leaves_);
+        leaves_ = n;
+    }
     for (int b = 0; b < LABEL_BUCKETS; ++b) {
         while (labels_[b]) {
             Label *n = labels_[b]->next;
@@ -1715,6 +1722,16 @@ void Sema::statement(Stmt *s)
     case S_END_CLASS:
         endClass(s);
         break;
+    case S_TRY:
+    case S_CATCH:
+    case S_FINALLY:
+    case S_END_TRY:
+        tryStmt(s);
+        break;
+    case S_THROW:
+        if (s->a && operand(s->a).base != TB_OBJECT && !err_)
+            numeric(s->a);
+        break;
     case S_PRINT:
         printStmt(s);
         break;
@@ -1754,7 +1771,7 @@ void Sema::statement(Stmt *s)
             else if (!optV_)
                 error(s->line, s->col, D_NEED_V);
             else if (strcmp(s->name, "0") != 0)
-                referLabel(s->name, s->line, s->col, 0);
+                referLabel(s->name, s->line, s->col, 0, J_ENTER);
         } else if (s->a && !optV_ && (s->kw == KW_KEY || s->kw == KW_COM ||
                                       s->kw == KW_STRIG)) {
             error(s->line, s->col, D_NEED_V);
@@ -1825,13 +1842,20 @@ void Sema::statement(Stmt *s)
     case S_RESTORE:
         /* DATA is module-level: RESTORE works from a procedure too. */
         if (s->name)
-            referLabel(s->name, s->line, s->col, ANY_PROC);
+            referLabel(s->name, s->line, s->col, ANY_PROC, J_DATA);
         break;
+    case S_RETURN:
+        if (region_) {
+            error(s->line, s->col, D_TRY_ILLEGAL);
+            break;
+        }
     case S_GOTO:
     case S_GOSUB:
-    case S_RETURN:
-        if (s->name)
-            referLabel(s->name, s->line, s->col, procId_);
+        if (s->kind == S_GOSUB && region_ && !optE_)
+            error(s->line, s->col, D_TRY_GOSUB);
+        else if (s->name)
+            referLabel(s->name, s->line, s->col, procId_,
+                       s->kind == S_GOSUB ? J_ENTER : J_GOTO);
         break;
     case S_ON_ERROR:
         /* ON ERROR GOTO goes to a label of the module level, ON LOCAL
@@ -1844,11 +1868,13 @@ void Sema::statement(Stmt *s)
             error(s->line, s->col, D_NEED_E);
         else if (s->kw == KW_GOTO && strcmp(s->name, "0") != 0)
             referLabel(s->name, s->line, s->col,
-                       (s->flags & SF_LOCAL) ? procId_ : 0);
+                       (s->flags & SF_LOCAL) ? procId_ : 0, J_ENTER);
         break;
     case S_RESUME:
         /* RESUME label needs no switch (BC 7.1) */
-        if (s->name)
+        if (region_)
+            error(s->line, s->col, D_TRY_ILLEGAL);
+        else if (s->name)
             referLabel(s->name, s->line, s->col, procId_);
         else if (!optX_)
             error(s->line, s->col, D_NEED_X);
@@ -1887,7 +1913,10 @@ void Sema::statement(Stmt *s)
     case S_ON_GOTO:
         numeric(s->a);
         for (Expr *l = s->list; l; l = l->next)
-            referLabel(l->name, l->line, l->col, procId_);
+            referLabel(l->name, l->line, l->col, procId_,
+                       s->kw == KW_GOSUB ? J_ENTER : J_GOTO);
+        if (s->kw == KW_GOSUB && region_ && !optE_)
+            error(s->line, s->col, D_TRY_GOSUB);
         break;
     case S_END:
         if (s->a)
@@ -1929,6 +1958,7 @@ void Sema::statement(Stmt *s)
             methodDecl(s);
             break;
         }
+        region_ = 0;
         procStmt(s);
         break;
     case S_END_SUB:
@@ -1940,7 +1970,10 @@ void Sema::statement(Stmt *s)
             endProc();
         break;
     case S_DEF_FN:
-        defFnStmt(s);
+        if (region_)
+            error(s->line, s->col, D_TRY_ILLEGAL);
+        else
+            defFnStmt(s);
         break;
     case S_META:
         if (s->name && equalNames(s->name, "$DYNAMIC"))
@@ -3213,6 +3246,7 @@ void Sema::defineLabel(const char *label, int line, int col)
     }
     memcpy(l->name, key, len + 1);
     l->proc = procId_;
+    l->region = (unsigned short)region_;
     l->next = labels_[h];
     labels_[h] = l;
 
@@ -3224,6 +3258,8 @@ void Sema::defineLabel(const char *label, int line, int col)
         if (equalNames(r->name, key)) {
             if (r->proc == procId_ || r->proc == ANY_PROC) {
                 *pp = r->next;
+                checkJump(r->region, region_, (JumpKind)r->jump, r->line,
+                          r->col);
                 free(r);
                 continue;
             }
@@ -3235,7 +3271,8 @@ void Sema::defineLabel(const char *label, int line, int col)
         error(line, col, D_SUBPROGRAM_ERROR);
 }
 
-void Sema::referLabel(const char *label, int line, int col, unsigned proc)
+void Sema::referLabel(const char *label, int line, int col, unsigned proc,
+                      JumpKind jump)
 {
     char key[NAME_SIZE];
     labelKey(label, key, sizeof key);
@@ -3244,6 +3281,8 @@ void Sema::referLabel(const char *label, int line, int col, unsigned proc)
         if (equalNames(l->name, key)) {
             if (l->proc != proc && proc != ANY_PROC)
                 error(line, col, D_SUBPROGRAM_ERROR);
+            else
+                checkJump(region_, l->region, jump, line, col);
             return;
         }
     }
@@ -3255,15 +3294,134 @@ void Sema::referLabel(const char *label, int line, int col, unsigned proc)
     }
     memcpy(r->name, key, len + 1);
     r->proc = (unsigned short)proc;
+    r->region = (unsigned short)region_;
+    r->jump = (unsigned char)jump;
     r->line = line;
     r->col = col;
     r->next = refs_[h];
     refs_[h] = r;
 }
 
+/*
+ * A jump cannot enter a part of a TRY, and GOTO cannot leave a TRY that has
+ * a FINALLY (EXIT can); this is only known at its end.
+ */
+void Sema::checkJump(unsigned from, unsigned to, JumpKind jump, int line,
+                     int col)
+{
+    if (from == to || jump == J_DATA)
+        return;
+    unsigned r = from;
+    while (r && r != to)
+        r = regions_[r].parent;
+    if (r != to) {
+        diag_.report(line, col, D_TRY_JUMP);
+        return;
+    }
+    if (jump != J_GOTO)
+        return;
+    Leave *l = (Leave *)malloc(sizeof(Leave));
+    if (!l) {
+        error(line, col, D_OUT_OF_MEMORY);
+        return;
+    }
+    l->from = (unsigned short)from;
+    l->to = (unsigned short)to;
+    l->line = line;
+    l->col = col;
+    l->next = leaves_;
+    leaves_ = l;
+}
+
+unsigned Sema::newRegion(unsigned parent, unsigned group)
+{
+    if (nregions_ + 1 >= maxRegions_) {
+        unsigned n = maxRegions_ ? maxRegions_ * 2 : 32;
+        Region *p = n > 8192 ? 0 :
+            (Region *)realloc(regions_, n * sizeof(Region));
+        if (!p) {
+            error(0, 0, D_OUT_OF_MEMORY);
+            return parent;
+        }
+        regions_ = p;
+        maxRegions_ = n;
+    }
+    unsigned r = ++nregions_;
+    regions_[r].parent = (unsigned short)parent;
+    regions_[r].group = (unsigned short)(group ? group : r);
+    regions_[r].finally = false;
+    return r;
+}
+
+/* TRY, CATCH, FINALLY, END TRY */
+void Sema::tryStmt(Stmt *s)
+{
+    if (s->kind == S_TRY) {
+        region_ = newRegion(region_, 0);
+        return;
+    }
+    if (!region_)
+        return;                             /* after an error */
+    unsigned parent = regions_[region_].parent;
+    unsigned group = regions_[region_].group;
+    if (s->kind == S_END_TRY) {
+        region_ = parent;
+        return;
+    }
+    if (s->kind == S_FINALLY)
+        regions_[group].finally = true;
+    region_ = newRegion(parent, group);
+    if (s->kind == S_CATCH)
+        catchStmt(s);
+}
+
+/* CATCH v AS class: v is declared if it is not yet such a variable. */
+void Sema::catchStmt(Stmt *s)
+{
+    if (s->list) {
+        Expr *d = s->list;
+        TypeRef t;
+        bool as;
+        if (!declType(d, t, as, false))
+            return;
+        if (t.base != TB_OBJECT) {
+            error(d, D_OBJECT_REQUIRED);
+            return;
+        }
+        char name[NAME_SIZE];
+        upperName(name, sizeof name, d->name, (int)strlen(d->name));
+        Symbol *v = scope().find(name, SK_VAR);
+        if (!v || !(v->flags & SYF_AS) || !sameType(v->type, t)) {
+            Stmt dim;
+            memset(&dim, 0, sizeof dim);
+            dim.kind = S_DIM;
+            dim.kw = KW_DIM;
+            dim.line = s->line;
+            dim.col = s->col;
+            dim.list = d;
+            dimStmt(&dim);
+            if (err_)
+                return;
+        }
+        s->a = node(E_VAR, d);
+        if (!s->a)
+            return;
+        s->a->name = d->name;
+        s->a->type = operand(s->a);
+    }
+    if (!err_ && s->b)
+        condition(s->b);
+}
+
 /* Labels never defined, in source order. */
 void Sema::finish()
 {
+    for (Leave *l = leaves_; l; l = l->next)
+        for (unsigned r = l->from; r != l->to; r = regions_[r].parent)
+            if (regions_[regions_[r].group].finally) {
+                diag_.report(l->line, l->col, D_TRY_JUMP);
+                break;
+            }
     for (;;) {
         LabelRef **best = 0;
         for (int b = 0; b < LABEL_BUCKETS; ++b) {

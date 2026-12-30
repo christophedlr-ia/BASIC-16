@@ -41,7 +41,7 @@ BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
                 src/bc16/sema.cpp src/bc16/semacls.cpp \
                 src/bc16/source.cpp src/bc16/symtab.cpp src/bc16/types.cpp \
                 src/bc16/codegen.cpp src/bc16/cgarr.cpp \
-                src/bc16/cgio.cpp src/bc16/cgobj.cpp src/bc16/x86.cpp
+                src/bc16/cgio.cpp src/bc16/cgobj.cpp src/bc16/cgtry.cpp src/bc16/x86.cpp
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp

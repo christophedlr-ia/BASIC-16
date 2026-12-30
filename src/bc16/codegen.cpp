@@ -21,7 +21,8 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
       nexterns_(0), nblocks_(0), fns_(0), aliases_(0), proc_(0),
       procStatic_(false), frame_(0), frameSite_(0), procExit_(0),
       procAfter_(0), paramBytes_(0), nfree_(0), nerase_(0), nobj_(0),
-      nslots_(0), procSlot_(0), condValue_(false), keepBase_(false), fn_(0),
+      nslots_(0), procSlot_(0), tries_(0), procs_(0), usesTry_(false),
+      procStart_(0), headerFlags_(0), condValue_(false), keepBase_(false), fn_(0),
       fnExit_(0), fnAfter_(0), arrays_(0), optionBase_(0), dsSize_(0),
       commonSize_(0), blocks2_(0), lnVars_(0), lnDgroup_(0), fdepth_(0),
       fpDirty_(false), fidrqq_(false), nhoist_(0), errMode_(ERR_NONE),
@@ -40,6 +41,11 @@ CodeGen::CodeGen(Diag &diag, Sema &sema, OmfOut &out)
 
 CodeGen::~CodeGen()
 {
+    for (int k = 0; k < 2; ++k)
+        for (Range *r = k ? tries_ : procs_, *n; r; r = n) {
+            n = r->next;
+            free(r);
+        }
     while (entries_) {
         EntryBlock *n = entries_->next;
         free(entries_);
@@ -261,7 +267,8 @@ void CodeGen::moduleHeader(const char *name)
     code_->word(opt_.comBuffer);            /* 2Ch: /C */
     /* 2Eh: flags: 1h /D, 10h /S, 20h /X, 40h /E, 100h /R, 200h /Fs,
        400h /V, 800h /V or /W, 1000h /O (always: the program needs no
-       run-time module), 2000h /Es, 4000h /Ah */
+       run-time module), 2000h /Es, 4000h /Ah; 8000h: the ranges of TRY
+       follow the statement table (see writeRanges(), not in BC) */
     unsigned flags = 0x1084;
     if (opt_.debug)
         flags |= 0x01;
@@ -284,6 +291,7 @@ void CodeGen::moduleHeader(const char *name)
     if (evMode_ == EV_V)
         flags |= 0x400;
     code_->word(flags);
+    headerFlags_ = flags;
 }
 
 /* EXTDEF index of a runtime routine or external name */
@@ -576,6 +584,8 @@ bool CodeGen::finish()
                 }
             code_->word(0);
         }
+        if (usesTry_ && (tries_ || procs_))
+            writeRanges();
         code_->patchWord(0x1A, commonSize_);  /* size of blank COMMON */
         code_->flush();
         if (code_->pending() != 0)
@@ -614,6 +624,8 @@ void CodeGen::statement(Stmt *s)
 {
     if (!active())
         return;
+    if (s->kind == S_CLASS || s->kind == S_TRY)
+        usesTry_ = true;
     if (s->flags & SF_SCAN)
         return;                             /* a class: only declarations */
     if (s->kind == S_MEMBERS)
@@ -823,6 +835,21 @@ void CodeGen::statement(Stmt *s)
         break;
     case S_CALL:
         callStmt(s);
+        break;
+    case S_TRY:
+        tryStmt(s);
+        break;
+    case S_CATCH:
+        catchStmt(s);
+        break;
+    case S_FINALLY:
+        finallyStmt(s);
+        break;
+    case S_END_TRY:
+        endTry(s);
+        break;
+    case S_THROW:
+        throwStmt(s);
         break;
     case S_METHOD:
         methodStmt(s);
@@ -1747,6 +1774,23 @@ void CodeGen::onGoto(Stmt *s)
 
 void CodeGen::exitStmt(Stmt *s)
 {
+    /* the FINALLY of each TRY that is left */
+    for (int i = nblocks_ - 1; i >= 0; --i) {
+        Block *b = &blocks_[i];
+        if ((s->kw == KW_FOR && b->kind == B_FOR) ||
+            (s->kw == KW_DO && b->kind == B_DO))
+            break;
+        if (b->kind != B_TRY)
+            continue;
+        if (s->kw == KW_NONE) {
+            /* EXIT TRY */
+            if (b->part == 1)
+                tryCall(b, "B$TRYE");
+            code_->jmp(b->exit);
+            return;
+        }
+        leaveTry(b);
+    }
     if (rtGosub() &&
         (s->kw == KW_SUB || s->kw == KW_FUNCTION || s->kw == KW_DEF))
         callRt("B$EXTS");
@@ -3780,6 +3824,7 @@ void CodeGen::procStmt(Stmt *s)
     publicName(p, name, sizeof name);
     code_->flush();
     w_->publicSym(name, 0, SEG_CODE, code_->pc());
+    procStart_ = code_->pc();
     code_->movRegImm(R_CX, 0);
     frameSite_ = code_->pc() - 2;
     callRt(procStatic_ ? (opt_.debug ? "B$ENSD" : "B$ENSA")
@@ -3836,6 +3881,7 @@ void CodeGen::endProc(Stmt *s)
         return;
     }
     code_->bind(procExit_);
+    unsigned release = code_->pc();
     for (int i = 0; i < nerase_; ++i) {
         Mem m;
         m.base = Mem::BP;
@@ -3875,6 +3921,18 @@ void CodeGen::endProc(Stmt *s)
         loadResult(memResult(proc_) ? K_DBL : kindOf(proc_->type), result_);
     callRt("B$EXSA");
     code_->retFar(paramBytes_);
+    if (s->kind == S_END_FUNCTION && proc_->type.base == TB_OBJECT &&
+        !procStatic_) {
+        /* after an error, the result is released too */
+        release = code_->pc();
+        code_->loadAddr(R_AX, result_);
+        code_->push(R_AX);
+        callRt("B$OBJD");
+        code_->jmp(procExit_);
+        addRange(&procs_, procStart_, code_->pc(), release);
+    } else if (nerase_ || nobj_) {
+        addRange(&procs_, procStart_, code_->pc(), release);
+    }
     code_->patchWord(frameSite_, frame_);
     code_->bind(procAfter_);
     endArrays();

@@ -47,13 +47,14 @@ public:
 private:
     enum BlockKind {
         B_FOR, B_DO, B_WHILE, B_IF, B_SELECT, B_SUB, B_FUNCTION, B_DEF,
-        B_CLASS, B_PROP
+        B_CLASS, B_PROP, B_TRY
     };
     enum { MAX_BLOCKS = 64, NAME_SIZE = 42 };
 
     struct Block {
         BlockKind kind;
         bool sawElse;          /* B_SUB, B_FUNCTION: SET, GET of a PROPERTY */
+        unsigned char part;    /* TRY: 0 TRY, 1 CATCH, 2 FINALLY */
         char var[NAME_SIZE];   /* FOR variable, without suffix */
         char suffix;
     };
@@ -138,6 +139,12 @@ private:
     Stmt *callStmt();
     Stmt *genericStmt();
     Stmt *optionStmt();
+
+    /* TRY (parsecls.cpp) */
+    bool tryStmt(Stmt **out);
+    Stmt *catchStmt();
+    Stmt *throwStmt();
+    bool leavesFinally(int block) const;
 
     /* Classes (parsecls.cpp) */
     bool word(const char *w) const;

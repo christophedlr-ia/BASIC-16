@@ -65,6 +65,9 @@ public:
      */
     bool constant(Expr *e, Value &v);
 
+    /* The class of an object type, 0 for that of NOTHING */
+    Symbol *classType(TypeRef t) const { return classOf(t); }
+
 private:
     enum {
         NAME_SIZE = 96,         /* dotted names: A.B.C; CLASS@GET@NAME */
@@ -80,15 +83,38 @@ private:
     struct Label {
         Label *next;
         unsigned short proc;
+        unsigned short region;
         char name[1];
     };
+
+    /* What a reference to a label does: RESTORE; GOSUB or a handler, which
+       enter the code; GOTO, which also leaves its place */
+    enum JumpKind { J_DATA, J_ENTER, J_GOTO };
 
     struct LabelRef {
         LabelRef *next;
         unsigned short proc;
+        unsigned short region;
+        unsigned char jump;
         int line;
         int col;
         char name[1];
+    };
+
+    /* The parts of the TRY blocks (TRY, CATCH, FINALLY), from 1; 0 is the
+       code outside of them. */
+    struct Region {
+        unsigned short parent;
+        unsigned short group;       /* the part TRY of the same block */
+        bool finally;               /* of the group: it has a FINALLY */
+    };
+    /* A GOTO that leaves a TRY: allowed if the TRY has no FINALLY */
+    struct Leave {
+        Leave *next;
+        unsigned short from;
+        unsigned short to;
+        int line;
+        int col;
     };
 
     Sema(const Sema &);
@@ -202,7 +228,13 @@ private:
     /* Labels */
     void defineLabel(const char *name, int line, int col);
     /* proc: the procedure the label must be in (ANY_PROC: any) */
-    void referLabel(const char *name, int line, int col, unsigned proc);
+    void referLabel(const char *name, int line, int col, unsigned proc,
+                    JumpKind jump = J_GOTO);
+    void checkJump(unsigned from, unsigned to, JumpKind jump, int line,
+                   int col);
+    unsigned newRegion(unsigned parent, unsigned group);
+    void tryStmt(Stmt *s);
+    void catchStmt(Stmt *s);
 
     Diag &diag_;
     StmtSink *sink_;
@@ -239,6 +271,11 @@ private:
     int nselect_;
     Label *labels_[LABEL_BUCKETS];
     LabelRef *refs_[LABEL_BUCKETS];
+    Region *regions_;
+    unsigned nregions_;
+    unsigned maxRegions_;
+    unsigned region_;           /* the current one */
+    Leave *leaves_;
 };
 
 } // namespace b16

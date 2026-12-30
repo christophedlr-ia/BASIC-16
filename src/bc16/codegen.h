@@ -164,7 +164,7 @@ private:
         Mem mem;
     };
 
-    enum BlockKind { B_IF, B_FOR, B_DO, B_WHILE, B_SELECT };
+    enum BlockKind { B_IF, B_FOR, B_DO, B_WHILE, B_SELECT, B_TRY };
 
     struct Block {
         unsigned char kind;
@@ -181,6 +181,26 @@ private:
         long step;
         Mem limMem;
         Mem stepMem;
+        /* TRY: var = the state of the error (struct Try of the runtime),
+           limMem = SP, stepMem = where FINALLY goes on, top = start of the
+           code of TRY, test = FINALLY, next = next CATCH, exit = end
+           without an error */
+        unsigned char part;     /* 0 TRY, 1 CATCH, 2 FINALLY */
+        bool open;              /* some errors are not caught */
+        bool left;              /* an EXIT goes through FINALLY */
+        unsigned catches;       /* start of the code of the CATCHes */
+        unsigned after;         /* after END TRY */
+        unsigned rethrow;
+    };
+
+    /* Ranges of code, for the runtime: those of TRY and CATCH with the
+       address that takes their errors, and those of the procedures with
+       the address that releases their variables */
+    struct Range {
+        Range *next;
+        unsigned short from;
+        unsigned short to;
+        unsigned short pad;
     };
 
     struct BasicLabel {
@@ -416,6 +436,20 @@ private:
     void call(Symbol *p, Expr *args, int line, int col, bool farAddr = false,
               const Mem *self = 0);
 
+    /* TRY (cgtry.cpp) */
+    void addRange(Range **list, unsigned from, unsigned to, unsigned pad);
+    void tryStmt(Stmt *s);
+    void endPart(Block *b);
+    void catchStmt(Stmt *s);
+    void finallyStmt(Stmt *s);
+    void endTry(Stmt *s);
+    void throwStmt(Stmt *s);
+    void leaveTry(Block *b);
+    void tryCall(const Block *b, const char *routine);
+    void setNext(const Block *b, unsigned label);
+    void runNext(const Block *b);
+    void writeRanges();
+
     /* Classes (cgobj.cpp) */
     static bool isMe(const Expr *e) { return !e || e->kind == E_ME; }
     static const Expr *fieldRoot(const Expr *e);
@@ -537,6 +571,11 @@ private:
     int nslots_;
     int procSlot_;
     Slot slots_[MAX_SLOTS];
+    Range *tries_;
+    Range *procs_;
+    bool usesTry_;              /* the module has a TRY or a CLASS */
+    unsigned procStart_;
+    unsigned headerFlags_;
     bool condValue_;            /* cond(): the value is being computed */
     bool keepBase_;             /* objBase(): the object must outlive the
                                    use of its field (arguments) */

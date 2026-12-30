@@ -85,6 +85,7 @@ void str_init(char *lo, char *hi);
 SD *str_temp(ushort len);           /* a temporary of len characters */
 void str_free(SD *s);               /* frees s's characters, s = "" */
 void str_done(SD *s);               /* frees s if it is a temporary */
+void str_leave(ushort f, ushort lim);
 int str_is_temp(const SD *s);
 void str_set(SD *d, const char *p, ushort len);
 SD *str_make(const char *p, ushort len);
@@ -143,6 +144,7 @@ ushort con_line(char *buf, ushort max);
 
 /* file.c */
 extern void (*scr_wait)(void);      /* a key after a fatal error, or 0 */
+extern void (*obj_release)(ushort o);   /* drops a reference (obj.c) */
 extern void (*files_close)(void);   /* closes the files, 0 without files */
 
 /* dosint.asm */

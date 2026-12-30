@@ -1,5 +1,5 @@
 /*
- * BASIC-16 - parser: classes (see parser.h).
+ * BASIC-16 - parser: classes and TRY (see parser.h).
  *
  *   CLASS name
  *     [PUBLIC | PRIVATE | DIM] field [(bounds)] AS type {, field...}
@@ -422,6 +422,118 @@ Stmt *Parser::methodCall(Stmt *s)
             c->kind = E_INDEX;
     }
     return err_ ? 0 : s;
+}
+
+/* ---------------------------------------------------------------- */
+/* TRY                                                                */
+/* ---------------------------------------------------------------- */
+
+/*
+ *   TRY
+ *   CATCH [variable AS class] [WHEN condition]     (any number)
+ *   FINALLY
+ *   END TRY
+ *   THROW [error number | object]
+ *
+ * These words are not reserved either. True if the statement is one of
+ * them; *out = the statement, or 0 after an error.
+ */
+bool Parser::tryStmt(Stmt **out)
+{
+    TokKind next = lx_.peek().kind;
+    bool alone = next == T_EOL || next == T_EOF || next == T_COLON ||
+                 next == T_COMMENT;
+    int block = findBlock(B_TRY, true);
+    *out = 0;
+    if (word("TRY") && alone && lineIf_ == 0) {
+        *out = newStmt(S_TRY);
+        advance();
+        push(B_TRY);
+        return true;
+    }
+    if (block >= 0 && lineIf_ == 0 &&
+        ((word("CATCH") && next != T_EQ && next != T_LPAREN) ||
+         (word("FINALLY") && alone))) {
+        while (depth_ - 1 > block)
+            reportOpen(blocks_[--depth_]);
+    } else {
+        block = -1;
+    }
+    if (block >= 0 && word("CATCH")) {
+        *out = catchStmt();
+        return true;
+    }
+    if (block >= 0) {
+        if (blocks_[depth_ - 1].part == 2)
+            error(D_CATCH_AFTER_FINALLY);
+        blocks_[depth_ - 1].part = 2;
+        *out = err_ ? 0 : newStmt(S_FINALLY);
+        advance();
+        return true;
+    }
+    if (word("THROW") && next != T_EQ && next != T_LPAREN) {
+        *out = throwStmt();
+        return true;
+    }
+    return false;
+}
+
+Stmt *Parser::catchStmt()
+{
+    Block &b = blocks_[depth_ - 1];
+    Stmt *s = newStmt(S_CATCH);
+    if (b.part == 2) {
+        error(D_CATCH_AFTER_FINALLY);
+        return 0;
+    }
+    b.part = 1;
+    advance();
+    if (is(T_IDENT) && !(word("WHEN") && !(lx_.peek().kind == T_KEYWORD &&
+                                           lx_.peek().keyword == KW_AS))) {
+        s->list = declItem(false, false);
+        if (!err_ && (!s->list->typeName || s->list->flags & DF_NEW))
+            error(D_OBJECT_REQUIRED);
+    }
+    if (!err_ && word("WHEN")) {
+        advance();
+        s->b = expr();
+    }
+    if (!err_ && !atEndOfStatement())
+        error(D_SYNTAX);
+    return err_ ? 0 : s;
+}
+
+/* THROW alone, in a CATCH, throws its error again. */
+Stmt *Parser::throwStmt()
+{
+    Stmt *s = newStmt(S_THROW);
+    advance();
+    if (!atEndOfStatement()) {
+        s->a = expr();
+        return err_ ? 0 : s;
+    }
+    for (int i = depth_ - 1; i >= 0; --i) {
+        if (blocks_[i].kind == B_TRY && blocks_[i].part == 1)
+            return s;
+        if (blocks_[i].kind == B_SUB || blocks_[i].kind == B_FUNCTION ||
+            blocks_[i].kind == B_DEF)
+            break;
+    }
+    error(D_THROW_OUTSIDE);
+    return 0;
+}
+
+/* An EXIT that leaves the block would leave a FINALLY of this procedure. */
+bool Parser::leavesFinally(int block) const
+{
+    for (int i = depth_ - 1; i >= block && i >= 0; --i) {
+        if (blocks_[i].kind == B_SUB || blocks_[i].kind == B_FUNCTION ||
+            blocks_[i].kind == B_DEF)
+            return false;
+        if (blocks_[i].kind == B_TRY && blocks_[i].part == 2)
+            return true;
+    }
+    return false;
 }
 
 } // namespace b16

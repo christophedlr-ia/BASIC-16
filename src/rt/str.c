@@ -31,6 +31,9 @@ typedef struct NBlk {
 #define NTEMP 40
 static SD temps[NTEMP];
 static uchar t_used[NTEMP];
+static ushort t_frame[NTEMP];       /* the frame whose code uses it */
+extern ushort rt_frame;
+#pragma aux rt_frame "*"
 
 void str_init(char *lo, char *hi)
 {
@@ -175,11 +178,30 @@ SD *str_temp(ushort len)
     for (i = 0; i < NTEMP; ++i)
         if (!t_used[i]) {
             t_used[i] = 1;
+            t_frame[i] = rt_frame;
             str_alloc(&temps[i], len);
             return &temps[i];
         }
     rt_error(E_COMPLEX);
     return 0;
+}
+
+/* After an error, the frames inside f and the statement that f was running
+   are left: their temporaries are freed, and the strings of the variables
+   on the stack below lim (these frames) */
+void str_leave(ushort f, ushort lim)
+{
+    char *p;
+    int i;
+    for (i = 0; i < NTEMP; ++i)
+        if (t_used[i] && t_frame[i] <= f)
+            str_done(&temps[i]);
+    for (p = s_lo; p < s_top; p += ((Blk *)p)->size) {
+        Blk *b = (Blk *)p;
+        if ((ushort)b->owner >= (ushort)&stack_begin &&
+            (ushort)b->owner < lim)
+            b->owner = 0;
+    }
 }
 
 void str_done(SD *s)
@@ -335,9 +357,15 @@ void __far B_STDL(SD *s)
 SD *__far B_SCPF(SD *s)
 {
     SD *t;
-    if (str_is_temp(s))
+    ushort caller = ((ushort *)rt_frame)[-1];
+    if (str_is_temp(s)) {
+        if (caller)
+            t_frame[s - temps] = caller;
         return s;
+    }
     t = str_temp(0);
+    if (caller)
+        t_frame[t - temps] = caller;
     *t = *s;
     str_owner(t);
     s->len = 0;

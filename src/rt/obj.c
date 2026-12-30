@@ -98,6 +98,12 @@ static void bury(void)
 }
 
 /* A new object with one reference */
+static void release(ushort o)
+{
+    drop((Obj *)o);
+    bury();
+}
+
 #pragma aux (bcproc) B_OBJN "B$OBJN"
 ushort __far B_OBJN(const Class *c)
 {
@@ -111,6 +117,7 @@ ushort __far B_OBJN(const Class *c)
     for (n = c->size; n--;)
         *p++ = 0;
     o->cls = c;
+    obj_release = release;
     o->refs = 1;
     for (; *f; f += 2) {
         if (*f != 3)

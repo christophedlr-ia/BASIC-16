@@ -205,6 +205,7 @@ void Parser::push(BlockKind kind)
     Block &b = blocks_[depth_++];
     b.kind = kind;
     b.sawElse = false;
+    b.part = 0;
     b.var[0] = '\0';
     b.suffix = 0;
 }
@@ -241,7 +242,7 @@ void Parser::reportOpen(const Block &b)
         D_FOR_WITHOUT_NEXT, D_DO_WITHOUT_LOOP, D_WHILE_WITHOUT_WEND,
         D_IF_WITHOUT_ENDIF, D_SELECT_WITHOUT_END, D_SUB_WITHOUT_END,
         D_SUB_WITHOUT_END, D_DEF_WITHOUT_END, D_CLASS_WITHOUT_END,
-        D_PROP_WITHOUT_END
+        D_PROP_WITHOUT_END, D_TRY_WITHOUT_END
     };
     diag_.report(tok().line, tok().col, codes[b.kind]);
 }
@@ -582,6 +583,9 @@ Stmt *Parser::statement()
             advance();
             return assignment(SF_SET);
         }
+        Stmt *t;
+        if (tryStmt(&t))
+            return t;
         return assignment(0);
     }
     if (is(T_KEYWORD))
@@ -910,6 +914,23 @@ Stmt *Parser::assignment(unsigned flags)
         if (!flags && s->a && (s->a->kind == E_FIELD ||
                                strchr(s->a->name, '.')))
             return methodCall(s);
+        Token name;
+        name.kind = T_IDENT;
+        name.suffix = s->a ? s->a->suffix : 0;
+        name.text = s->a ? s->a->name : 0;
+        name.len = name.text ? (int)strlen(name.text) : 0;
+        if (!flags && s->a && s->a->kind == E_INDEX && s->a->args &&
+            !s->a->args->next && isWord(name, "THROW")) {
+            /* THROW (n) ... */
+            Expr *p = newExpr(E_PAREN);
+            p->a = s->a->args;
+            finish(p);
+            pending_ = p;
+            s->kind = S_THROW;
+            s->a = expr();
+            pending_ = 0;
+            return err_ ? 0 : s;
+        }
         error(D_EQUAL_MISSING);
         return 0;
     }
@@ -2026,6 +2047,16 @@ Stmt *Parser::exitStmt()
         advance();
         return s;
     }
+    if (word("TRY")) {
+        int i = findBlock(B_TRY, true);
+        if (i < 0 || leavesFinally(i)) {
+            error(i < 0 ? D_EXIT_TRY_OUTSIDE : D_TRY_ILLEGAL);
+            return 0;
+        }
+        s->op = 1;                          /* kw: KW_NONE */
+        advance();
+        return s;
+    }
     if (!is(T_KEYWORD)) {
         error(D_SYNTAX);
         return 0;
@@ -2056,6 +2087,11 @@ Stmt *Parser::exitStmt()
         error(D_SYNTAX);
         return 0;
     }
+    if (leavesFinally(s->kw == KW_FOR ? findBlock(B_FOR, true) :
+                      s->kw == KW_DO ? findBlock(B_DO, true) : 0)) {
+        error(D_TRY_ILLEGAL);
+        return 0;
+    }
     advance();
     return s;
 }
@@ -2073,6 +2109,15 @@ Stmt *Parser::endStmt()
         closeProc((BlockKind)acc, D_ENDSUB_WITHOUT_SUB);
         advance();
         return s;
+    }
+    if (word("TRY") && findBlock(B_TRY, true) >= 0) {
+        s->kind = S_END_TRY;
+        while (blocks_[depth_ - 1].kind != B_TRY)
+            reportOpen(blocks_[--depth_]);
+        if (blocks_[--depth_].part == 0)
+            error(D_TRY_WITHOUT_CATCH);
+        advance();
+        return err_ ? 0 : s;
     }
 
     if (is(T_KEYWORD)) {

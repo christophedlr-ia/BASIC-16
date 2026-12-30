@@ -1,0 +1,5 @@
+bcsub one
+bc 73  30 
+back 74  50 
+through bc 74  50 
+ 200 -1 

@@ -1,0 +1,19 @@
+acaught 53 
+ 0 
+div 11 
+fin 0 
+ok
+fin2
+innerouter 7 
+ref 5 in 70 out 5 
+deep 4  9 DDDDDDDDDDDDDDDDDDDD
+F 0 F 1 F 2 F 3 main 62 
+ 1  3 i 4 
+ 1 ff 3 ffi 4 
+< 1 >one< 2 >two|< 3 >three
+ 107 
+ 100 
+gosub 5 
+nocheck
+
+File not found in module VBTRY    at address 01A4:0613

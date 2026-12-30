@@ -124,7 +124,8 @@ static const char CODESEG messages[] =
     "\127Invalid operation on NULL index\0"
     "\130Database needs repair\0"
     "\131Insufficient ISAM buffers\0"
-    "\133Object variable not set\0";
+    "\133Object variable not set\0"
+    "\137Object thrown and not caught\0";
 
 static void out_text(const char *s)
 {
@@ -160,6 +161,7 @@ static void out_hex4(ushort v)
 #define MF_E      0x40
 #define MF_X      0x20
 #define MF_D      0x01
+#define MF_TRY    0x8000            /* ranges of TRY after the table */
 
 #define FW(f, o) (((ushort *)(f))[-(o) / 2])
 #define F_PREV  2
@@ -181,6 +183,10 @@ void __far rt_jump(ushort bp, ushort sp, ushort ip, ushort cs);
 static ushort err_num;              /* ERR */
 static long err_line;               /* ERL */
 static uchar in_handler;
+/* an error taken by a TRY: what B$TRYC keeps */
+static ushort t_prev, t_cs, t_ip, t_fault, t_obj;
+static long t_prevl;
+void (*obj_release)(ushort o);      /* obj.c, 0 without objects */
 /* the statement of the error, where RESUME goes on */
 static ushort x_bp, x_cs, x_stmt, x_next, x_gos;
 /* the frame of the handler */
@@ -223,6 +229,62 @@ static int stmt_at(ushort cs, ushort k, ushort *stmt, ushort *next,
     return 1;
 }
 
+typedef struct ModEntry {
+    ushort ip, cs;
+} ModEntry;
+extern ModEntry sa_first[], sa_last[];
+#pragma aux sa_first "sa_begin"
+#pragma aux sa_last "sa_end"
+
+static int is_module(ushort cs)
+{
+    const ModEntry *m;
+    for (m = sa_first; m < sa_last; ++m)
+        if (m->cs == cs)
+            return 1;
+    return 0;
+}
+
+/* The address that takes the errors of code offset k of cs (list 0, the
+   TRY blocks, the inner ones first) or that releases the variables of its
+   procedure (list 1), else 0. k is the return address of a call: the first
+   address after its range is in it. (BC16: CodeGen::writeRanges) */
+static ushort range_of(ushort cs, ushort k, int list)
+{
+    const ushort __far *t;
+    if (!is_module(cs) || !(mod_word(cs, MH_FLAGS) & MF_TRY))
+        return 0;
+    for (t = (const ushort __far *)MK_FP(cs, mod_word(cs, MH_TABLE)); *t;
+         t += 2)
+        ;
+    for (;;) {
+        for (++t; *t; t += 3)
+            if (!list && k > t[0] && k <= t[1])
+                return t[2];
+        if (!list--)
+            return 0;
+    }
+}
+
+/* The BASIC code that called the procedure of frame f: the return address,
+   or, when the runtime or a C module called it (FINALIZE), the return
+   address of the BASIC code further on the stack */
+static void caller_of(ushort f, ushort *cs, ushort *ip)
+{
+    const ushort *p = (const ushort *)f, *end = (const ushort *)FW(f, F_PREV);
+    *ip = p[1];
+    *cs = p[2];
+    if (is_module(*cs))
+        return;
+    for (p += 3; p < end; ++p)
+        if (is_module(p[1]) && p[0] > 5 &&
+            *(const uchar __far *)MK_FP(p[1], p[0] - 5) == 0x9A) {
+            *ip = p[0];
+            *cs = p[1];
+            return;
+        }
+}
+
 static ushort stmt_sp(ushort f, ushort gos)
 {
     if (FW(f, F_EVSP))              /* in an event handler (evrun.asm) */
@@ -259,32 +321,96 @@ void err_reset(void)
     err_line = 0;
 }
 
-/*
- * An error at cs:ip (k: the code offset to look up). The handler is the
- * local handler of the innermost procedure that has one (the error is
- * then the statement of that procedure that was running), else the
- * module-level handler of the module (the error stays where it was).
- */
-static void trap(int code, ushort cs, ushort k)
+static ushort here_sp(void);
+#pragma aux here_sp = "mov ax,sp" value [ax]
+
+/* Runs the code at cs:ip, which releases the variables of the procedure
+   of frame f, up to its B$EXSA (crt0.asm) */
+void __far rt_cleanup(ushort f, ushort ip, ushort cs);
+#pragma aux rt_cleanup "*" parm [ax] [bx] [dx] modify [ax bx cx dx es]
+extern ushort rt_unwbp, rt_unwsp;
+#pragma aux rt_unwbp "*"
+#pragma aux rt_unwsp "*"
+
+/* The frames inside f are left (the innermost one runs cs:k): their
+   procedures release their variables; then the strings that belong to them
+   or to unfinished expressions are freed. */
+static void leave_frames(ushort f, ushort cs, ushort k)
 {
-    ushort f = rt_frame, c = cs, ip = k;
-    ushort stmt, next, line, hcs, hip;
+    ushort g, pad;
+    while ((g = rt_frame) != f) {
+        pad = range_of(cs, k, 1);
+        if (pad)
+            rt_cleanup(g, pad, cs);
+        caller_of(g, &cs, &k);
+        rt_frame = FW(g, F_PREV);
+    }
+    /* cleanups that the error has stopped (in a FINALIZE) */
+    while (rt_unwbp && f >= rt_unwbp) {
+        const ushort *saved = (const ushort *)rt_unwsp;
+        rt_unwsp = saved[0];
+        rt_unwbp = saved[1];
+    }
+    str_leave(f, f - 0x12 - FW(f, F_LOCALS));
+}
+
+/* The address that takes the errors of code offset k of cs, run by frame
+   f, in a TRY of f; or the GOSUB that led there is in one. *gos: the GOSUBs
+   that are still running there. */
+static ushort try_at(ushort f, ushort cs, ushort k, ushort *gos)
+{
+    ushort pad = range_of(cs, k, 0), n = *gos, i;
+    const ushort *back = (const ushort *)stmt_sp(f, n);
+    if (pad)
+        return pad;
+    if (FW(f, F_EVSP))
+        n -= FW(f, F_EVGOS);            /* those of the event handler */
+    for (i = 0; i < n; ++i) {
+        pad = range_of(cs, back[i], 0);
+        if (pad) {
+            *gos -= i + 1;
+            return pad;
+        }
+    }
+    return 0;
+}
+
+/*
+ * An error of the code at cs:k (the code offset to look up). It goes to
+ * the innermost procedure that has a TRY around it or a local handler (the
+ * error is then the statement of that procedure that was running), else to
+ * the module-level handler of the module (the error stays where it was).
+ * at_cs, at_ip, fault: where it happened first (see fatal()); atline:
+ * its line, or -1; obj: the object thrown, or 0.
+ */
+static void trap(int code, ushort cs, ushort k, ushort at_cs, ushort at_ip,
+                 int fault, long atline, ushort obj)
+{
+    ushort f = rt_frame, c = cs, ip = k, gos, pad;
+    ushort stmt, next, line, hcs, hip, hbp;
     int h;
 
-    if (in_handler || !f)
+    if (!f)
         return;
-    /* a local handler */
-    while (FW(f, F_PREV)) {
-        if (FW(f, F_HANDLER)) {
+    for (;;) {
+        gos = FW(f, F_GOSUB);
+        pad = try_at(f, c, ip, &gos);
+        if (pad)
+            goto take;
+        if (!FW(f, F_PREV))
+            break;
+        if (FW(f, F_HANDLER) && !in_handler) {
+            /* a local handler */
             hcs = c;
             hip = FW(f, F_HANDLER);
-            h_bp = f;
+            hbp = f;
             goto found;
         }
-        ip = ((ushort *)f)[1];
-        c = ((ushort *)f)[2];
+        caller_of(f, &c, &ip);
         f = FW(f, F_PREV);
     }
+    if (in_handler)
+        return;
     /* the module-level handler of the innermost module with a table */
     f = rt_frame;
     c = cs;
@@ -294,8 +420,7 @@ static void trap(int code, ushort cs, ushort k)
             break;
         if (!FW(f, F_PREV))
             return;
-        ip = ((ushort *)f)[1];
-        c = ((ushort *)f)[2];
+        caller_of(f, &c, &ip);
         f = FW(f, F_PREV);
     }
     h = handler_of(c);
@@ -303,10 +428,13 @@ static void trap(int code, ushort cs, ushort k)
         return;
     hcs = handlers[h].cs;
     hip = handlers[h].ip;
-    h_bp = bottom_frame(f);
+    hbp = bottom_frame(f);
 found:
     if (!stmt_at(c, ip, &stmt, &next, &line))
         return;
+    leave_frames(f, cs, k);
+    if (obj)
+        obj_release(obj);
     err_num = (ushort)code;
     err_line = line;
     x_bp = f;
@@ -316,9 +444,112 @@ found:
     x_gos = FW(f, F_GOSUB);
     if (hip == 0xFFFE)
         rt_jump(f, stmt_sp(f, x_gos), next, c);
+    h_bp = hbp;
     h_gos = FW(h_bp, F_GOSUB);
     in_handler = 1;
     rt_jump(h_bp, stmt_sp(f, x_gos), hip, hcs);
+take:
+    if (atline < 0)
+        atline = stmt_at(c, ip, &stmt, &next, &line) ? line : 0;
+    leave_frames(f, cs, k);
+    if (in_handler && f > h_bp)
+        in_handler = 0;                 /* the handler is left */
+    t_prev = err_num;
+    t_prevl = err_line;
+    t_cs = at_cs;
+    t_ip = at_ip;
+    t_fault = fault;
+    t_obj = obj;
+    err_num = (ushort)code;
+    err_line = atline;
+    FW(f, F_GOSUB) = gos;
+    /* BC16 restores SP itself: it knows it even when GOSUB is a plain
+       call, not counted */
+    rt_jump(f, here_sp(), pad, c);
+}
+
+/* ------------------------------------------------------------------ */
+/* TRY (BC16: cgtry.cpp) */
+
+typedef struct Try {
+    ushort err;
+    long line;
+    ushort cs, ip, fault;       /* where the error happened */
+    ushort prev;                /* ERR and ERL before the error */
+    ushort obj;                 /* the object thrown, or 0 */
+    long prevl;
+} Try;
+
+static ushort thrown;
+
+static void try_obj(Try *t, ushort obj)
+{
+    ushort old = t->obj;
+    t->obj = obj;
+    if (old)
+        obj_release(old);
+}
+
+/* An error has come: its state is kept in t. first: from the code of TRY,
+   not of a CATCH */
+#pragma aux (bcproc) B_TRYC "B$TRYC"
+void __far B_TRYC(Try *t, int first)
+{
+    ushort obj = t_obj;
+    t->err = err_num;
+    t->line = err_line;
+    t->cs = t_cs;
+    t->ip = t_ip;
+    t->fault = t_fault;
+    if (first) {
+        t->prev = t_prev;
+        t->prevl = t_prevl;
+    }
+    try_obj(t, obj);
+}
+
+/* The end of a CATCH */
+#pragma aux (bcproc) B_TRYE "B$TRYE"
+void __far B_TRYE(Try *t)
+{
+    err_num = t->prev;
+    err_line = t->prevl;
+    try_obj(t, 0);
+}
+
+/* The error of t goes on */
+#pragma aux (bcproc) B_TRYR "B$TRYR"
+void __far B_TRYR(Try *t)
+{
+    unsigned long at = rt_caller_at();
+    int code = t->err;
+    ushort obj = t->obj;
+    t->obj = 0;
+    err_num = t->prev;
+    err_line = t->prevl;
+    trap(code, (ushort)at, (ushort)(at >> 16), t->cs, t->ip, t->fault,
+         t->line, obj);
+    fatal(code, t->cs, t->ip, t->fault);
+}
+
+/* Is the object thrown one of the class cls? */
+#pragma aux (bcproc) B_TRYK "B$TRYK"
+int __far B_TRYK(const Try *t, const ushort *cls)
+{
+    const ushort *c = t->obj ? *(const ushort **)t->obj : 0;
+    while (c && c != cls)
+        c = (const ushort *)c[1];       /* its base class */
+    return c != 0;
+}
+
+/* THROW object: its reference comes with it */
+#pragma aux (bcproc) B_THRO "B$THRO"
+void __far B_THRO(ushort obj)
+{
+    if (!obj)
+        rt_error(91);
+    thrown = obj;
+    rt_error(95);
 }
 
 /*
@@ -336,9 +567,12 @@ void __far rt_error(int code)
        (Overflow) the one after it, as a call does */
     int fault = rt_errcs != 0 && code != E_OVERFLOW;
 #pragma aux rt_errcs "*"
+    ushort obj = thrown;
+    thrown = 0;
     input_end();
     out_screen();
-    trap(code, cs, fault ? ip + 1 : ip);
+    rt_errcs = 0;                   /* FINALIZE may run now */
+    trap(code, cs, fault ? ip + 1 : ip, cs, ip, fault, -1, obj);
     fatal(code, cs, ip, fault);
 }
 

@@ -56,6 +56,8 @@ ev_level DW 0           ; procedures left by RETURN label from an event
                         ; handler: CLEAR fails, as with QBX
 ev_back  DW 0, 0        ; evrun.asm: RETURN from an event handler
 ev_left  DW 0, 0        ; the same with RETURN label
+rt_unwbp DW 0           ; rt_cleanup: the frame, and SP to come back
+rt_unwsp DW 0
 rt_back  DW 0, 0        ; return address of CLEAR, STACK
 old_int0 DW 0, 0
 old_int4 DW 0, 0
@@ -480,6 +482,35 @@ rt_jump PROC FAR
     ret
 rt_jump ENDP
 
+; rt_cleanup(frame [AX], ip [BX], cs [DX]): runs the end of a procedure that
+; an error leaves, up to its B$EXSA, which comes back here
+PUBLIC rt_cleanup, rt_unwbp, rt_unwsp
+rt_cleanup PROC FAR
+    push bp
+    push si
+    push di
+    push rt_frame
+    push rt_unwbp
+    push rt_unwsp                   ; (err.c reads these two)
+    mov  rt_unwsp, sp
+    mov  rt_unwbp, ax
+    mov  rt_frame, ax
+    mov  bp, ax
+    DB   0DBh, 0E3h                 ; fninit
+    push dx
+    push bx
+    ret
+unwound LABEL NEAR
+    mov  sp, rt_unwsp
+    pop  rt_unwsp
+    pop  rt_unwbp
+    pop  rt_frame
+    pop  di
+    pop  si
+    pop  bp
+    ret
+rt_cleanup ENDP
+
 ; ---------------------------------------------------------------------
 ; Procedure frames. Below BP: [bp-2] the previous frame, [bp-4] SI,
 ; [bp-6] DI, [bp-8] the size of the locals, [bp-0Ah..-12h] 0 (error and
@@ -542,6 +573,8 @@ B$ENSA ENDP
 
 ; keeps AX and DX (the result)
 B$EXSA PROC FAR
+    cmp  bp, rt_unwbp
+    je   unwound
     pop  rt_ret
     pop  rt_ret+2
     lea  sp, [bp-6]
