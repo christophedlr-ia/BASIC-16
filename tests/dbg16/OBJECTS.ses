@@ -1,0 +1,148 @@
+(dbg16) break 44
+Breakpoint 1 at OBJECTS.BAS:44
+(dbg16) run
+Breakpoint 1, at OBJECTS.BAS:44
+44	PRINT A.Noise$; D.Years
+(dbg16) print a
+A = DOG {LEGS = 4, TAGS(0 TO 1) = {"", "collar"}, NICK = "Rex", FRIEND = DOG {...}, AGE = 3}
+(dbg16) print a.nick
+A.NICK = "Rex"
+(dbg16) print a.friend
+A.FRIEND = DOG {LEGS = 4, TAGS(0 TO 1) = {"", "collar"}, NICK = "Fido", FRIEND = NOTHING, AGE = 5}
+(dbg16) print a.friend.nick
+A.FRIEND.NICK = "Fido"
+(dbg16) print a.friend.friend
+A.FRIEND.FRIEND = NOTHING
+(dbg16) print a.friend.friend.nick
+The object is NOTHING
+(dbg16) print a.age
+A.AGE = 3
+(dbg16) print a.tags$
+A.TAGS$(0 TO 1) = {"", "collar"}
+(dbg16) print a.tags$(1)
+A.TAGS$(1) = "collar"
+(dbg16) print a.legs
+A.LEGS = 4
+(dbg16) print c
+C = CAT {LIVES = 0}
+(dbg16) print kennel
+KENNEL(0 TO 2) = {NOTHING, DOG {...}, NOTHING}
+(dbg16) print kennel(1).age
+KENNEL(1).AGE = 5
+(dbg16) print m
+M(1 TO 2, 0 TO 3) = {{10, 0, 0, 0}, {0, 0, 0, 23}}
+(dbg16) print m(2, 3)
+M(2, 3) = 23
+(dbg16) set m(1, 0) = 11
+M(1, 0) = 11
+(dbg16) set a.nick = "Max"
+A.NICK = "Max"
+(dbg16) set a.age = 4
+A.AGE = 4
+(dbg16) set c = a
+Type mismatch
+(dbg16) set c = nothing
+C = NOTHING
+(dbg16) set d.friend = nothing
+D.FRIEND = NOTHING
+(dbg16) set a = kennel(1)
+A = DOG {LEGS = 4, TAGS(0 TO 1) = {"", "collar"}, NICK = "Fido", FRIEND = NOTHING, AGE = 5}
+(dbg16) set a = d
+A = DOG {LEGS = 4, TAGS(0 TO 1) = {"", "collar"}, NICK = "Max", FRIEND = NOTHING, AGE = 4}
+(dbg16) break animal.finalize
+Breakpoint 2 at OBJECTS.BAS:10
+(dbg16) break dog.noise
+Breakpoint 3 at OBJECTS.BAS:28
+(dbg16) continue
+Breakpoint 3, FUNCTION DOG.NOISE at OBJECTS.BAS:28
+28	        Noise$ = "woof"
+(dbg16) backtrace
+#0  FUNCTION DOG.NOISE at OBJECTS.BAS:28
+#1  at OBJECTS.BAS:44
+(dbg16) info locals
+ME = DOG {LEGS = 4, TAGS(0 TO 1) = {"", "collar"}, NICK = "Max", FRIEND = NOTHING, AGE = 4}
+NOISE$ = ""
+(dbg16) print me
+ME = DOG {LEGS = 4, TAGS(0 TO 1) = {"", "collar"}, NICK = "Max", FRIEND = NOTHING, AGE = 4}
+(dbg16) print nick
+NICK = "Max"
+(dbg16) print age
+AGE = 4
+(dbg16) print noise$
+NOISE$ = ""
+(dbg16) set me = nothing
+ME cannot be changed
+(dbg16) set noise$ = "arf"
+NOISE$ = "arf"
+(dbg16) set legs% = 3
+LEGS% = 3
+(dbg16) finish
+noise of Max
+woof 4 
+at OBJECTS.BAS:45
+45	PRINT FnTwo%(4)
+Result: "woof"
+(dbg16) break fntwo%
+Breakpoint 4 at OBJECTS.BAS:41
+(dbg16) continue
+Breakpoint 4, DEF FNTWO at OBJECTS.BAS:41
+41	    Y% = X% + 1
+(dbg16) print x%
+X% = 4
+(dbg16) print y%
+Y% = 0
+(dbg16) print m(2, 3)
+M(2, 3) = 23
+(dbg16) info locals
+FNTWO% = 0
+X% = 4
+(dbg16) return 77
+ 77 
+at OBJECTS.BAS:46
+46	SET E = Pick(D, E)
+Result: 77
+(dbg16) break pick
+Breakpoint 5 at OBJECTS.BAS:58
+(dbg16) continue
+Breakpoint 5, FUNCTION PICK at OBJECTS.BAS:58
+58	    SET Pick = A
+(dbg16) print pick
+PICK = NOTHING
+(dbg16) return b
+at OBJECTS.BAS:47
+47	PRINT E.Nick
+Result: DOG {LEGS = 4, TAGS(0 TO 1) = {"", "collar"}, NICK = "Fido", FRIEND = NOTHING, AGE = 5}
+(dbg16) print e.nick
+E.NICK = "Fido"
+(dbg16) set kennel(1) = nothing
+KENNEL(1) = NOTHING
+(dbg16) set e = d
+bye Fido
+E = DOG {LEGS = 3, TAGS(0 TO 1) = {"", "collar"}, NICK = "Max", FRIEND = NOTHING, AGE = 4}
+(dbg16) print a
+A = DOG {LEGS = 3, TAGS(0 TO 1) = {"", "collar"}, NICK = "Max", FRIEND = NOTHING, AGE = 4}
+(dbg16) catch
+(dbg16) continue
+Max
+ 11  23 -1  0 
+Error 5 (Illegal function call), at OBJECTS.BAS:50
+50	    ERROR 5
+(dbg16) print a.nick
+A.NICK = "Max"
+(dbg16) set a.nick = "x"
+Not possible inside a statement
+(dbg16) catch off
+(dbg16) continue
+caught 5 
+Error not trapped: 11 (Division by zero), at OBJECTS.BAS:55
+55	PRINT 1 \ Q%
+(dbg16) print q%
+Q% = 0
+(dbg16) set q% = 2
+Q% = 2
+(dbg16) backtrace
+#0  at OBJECTS.BAS:55
+(dbg16) continue
+
+Division by zero in module OBJECTS  at address XXXX:XXXX
+[Program ended with code 255]

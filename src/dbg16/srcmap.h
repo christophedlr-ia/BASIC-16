@@ -81,8 +81,9 @@ public:
     bool line(const SrcFile *f, unsigned line, unsigned col, Place &p) const;
     /* True if another statement of its line is to its left */
     bool notFirst(const Place &p) const;
-    /* The first one of a procedure */
+    /* The first one of a procedure; the last one, its END */
     bool first(const Proc *q, Place &p) const;
+    bool last(const Proc *q, Place &p) const;
 
     /* By name, without its directory and possibly its extension */
     const SrcFile *file(const char *name) const;
@@ -90,6 +91,8 @@ public:
     const Proc *proc(const char *name) const;
     const Proc *procAt(U16 seg, U16 off) const;
     const Module *moduleAt(U16 seg, U16 off) const;
+    /* Its number in the debugging information */
+    unsigned number(const Module *m) const;
 
 private:
     SrcMap(const SrcMap &);

@@ -20,8 +20,10 @@ namespace b16 {
 static const char PROMPT[] = "(dbg16) ";
 
 Commands::Commands(Engine &e, FILE *out)
-    : e_(e), out_(out), proc_(0), file_(0), listFile_(0), listLine_(0)
+    : e_(e), vars_(e), level_(0), out_(out), proc_(0), file_(0),
+      listFile_(0), listLine_(0)
 {
+    value_ = (Var *)malloc(sizeof(Var));
     args_[0] = last_[0] = dir_[0] = '\0';
     if (!getcwd(start_, sizeof start_))
         start_[0] = '\0';
@@ -39,6 +41,11 @@ void Commands::say(const char *format, ...)
     va_start(a, format);
     vfprintf(out_, format, a);
     va_end(a);
+}
+
+void Commands::put(const char *text)
+{
+    fputs(text, out_);
 }
 
 /* ------------------------------------------------------------------ */
@@ -183,10 +190,8 @@ void Commands::where()
 {
     const Stop &s = e_.stop();
     char buf[100];
-    if (!e_.loaded() || s.reason == SR_NONE) {
-        say("The program is not running\n");
+    if (!running())
         return;
-    }
     const Proc *q = e_.map().procAt(s.seg, s.off);
     place(buf, s.seg, s.off, s.at);
     if (q)
@@ -271,6 +276,229 @@ void Commands::showStop()
     proc_ = q;
     file_ = f;
     here_ = s.at;
+    level_ = 0;
+    e_.frame(frame_);
+}
+
+/* ------------------------------------------------------------------ */
+/* Variables and calls */
+
+bool Commands::running()
+{
+    if (e_.loaded() && e_.stop().reason != SR_NONE)
+        return true;
+    say("The program is not running\n");
+    return false;
+}
+
+/* "X = value", with the name as it was typed */
+static void typed(char *buf, int size, const char *from, const char *to)
+{
+    int n = 0;
+    while (from < to && n < size - 1)
+        buf[n++] = (char)toupper((unsigned char)*from++);
+    while (n && buf[n - 1] == ' ')
+        --n;
+    buf[n] = '\0';
+}
+
+void Commands::print(const char *arg)
+{
+    char name[120];
+    if (!running())
+        return;
+    if (!*arg) {
+        say("print VARIABLE\n");
+        return;
+    }
+    const char *p = arg;
+    const char *err = value_ ? vars_.find(p, frame_, *value_)
+                             : "Out of memory";
+    while (!err && *p == ' ')
+        ++p;
+    if (!err && *p)
+        err = "Only a variable, for now";
+    if (err) {
+        say("%s\n", err);
+        return;
+    }
+    /* the limits of an array take the place of () */
+    while (p > arg && p[-1] == ' ')
+        --p;
+    if (value_->array && p[-1] == ')')
+        while (*p != '(')
+            --p;
+    typed(name, sizeof name, arg, p);
+    vars_.line(*value_, name, *this);
+    say("\n");
+}
+
+/* set [var] X = value */
+void Commands::set(const char *arg)
+{
+    char name[120];
+    if (!running())
+        return;
+    if (strnicmp(arg, "var ", 4) == 0 && arg[4 + strspn(arg + 4, " ")] != '=')
+        arg += 4 + strspn(arg + 4, " ");
+    const char *p = arg;
+    const char *err = !*arg ? "set VARIABLE = VALUE"
+                    : value_ ? vars_.find(p, frame_, *value_)
+                             : "Out of memory";
+    const char *end = p;
+    if (!err) {
+        while (*p == ' ')
+            ++p;
+        if (*p++ != '=')
+            err = "set VARIABLE = VALUE";
+    }
+    /* (a FINALIZE of the program may write) */
+    fflush(stdout);
+    fflush(out_);
+    if (!err)
+        err = vars_.assign(*value_, p, frame_);
+    if (!e_.loaded()) {
+        showStop();
+        return;
+    }
+    if (err) {
+        say("%s\n", err);
+        return;
+    }
+    typed(name, sizeof name, arg, end);
+    vars_.line(*value_, name, *this);
+    say("\n");
+}
+
+/* "#1  SUB SHOW (N% = 3) at FILE:LINE" */
+void Commands::showFrame(bool source)
+{
+    char buf[100];
+    const Proc *q = frame_.proc;
+    say("#%-2d ", level_);
+    if (q) {
+        say("%s %s", kindName(q), q->name);
+        vars_.params(frame_, *this);
+        say(" ");
+    }
+    place(buf, frame_.seg, frame_.off, frame_.at);
+    say("at %s\n", buf);
+    if (source && frame_.at.run)
+        showPlace(frame_.at);
+}
+
+void Commands::calls()
+{
+    enum { MAX = 50 };
+    if (!running())
+        return;
+    Frame was = frame_;
+    int level = level_;
+    e_.frame(frame_);
+    level_ = 0;
+    do {
+        if (level_ == MAX) {
+            say("...\n");
+            break;
+        }
+        showFrame(false);
+        ++level_;
+    } while (e_.caller(frame_));
+    frame_ = was;
+    level_ = level;
+}
+
+void Commands::moveFrame(int n)
+{
+    if (!running())
+        return;
+    Frame f;
+    int i = 0;
+    e_.frame(f);
+    while (i < n && e_.caller(f))
+        ++i;
+    if (n < 0 || i < n) {
+        say(n < 0 ? "This is the innermost call\n"
+                  : "There is no call above\n");
+        return;
+    }
+    frame_ = f;
+    level_ = n;
+    here_ = f.at;
+    showFrame(true);
+}
+
+/* Text kept for later */
+struct Kept : public Sink {
+    char buf[300];
+    unsigned n;
+    Kept() : n(0) { buf[0] = '\0'; }
+    virtual void put(const char *text)
+    {
+        size_t k = strlen(text);
+        if (n + k + 4 > sizeof buf) {
+            strcpy(buf + n, "...");
+            n = sizeof buf;
+        } else if (n < sizeof buf) {
+            strcpy(buf + n, text);
+            n += k;
+        }
+    }
+};
+
+/* Leaves the procedure, and shows its result. value: "return value", which
+   goes to its END at once ("": with the result it has); 0: "finish" */
+void Commands::finish(const char *value)
+{
+    static Kept kept;
+    if (!running())
+        return;
+    if (!e_.canFinish()) {
+        say("Not in a procedure\n");
+        return;
+    }
+    kept.n = 0;
+    kept.buf[0] = '\0';
+    Frame f;
+    e_.frame(f);
+    bool has = value_ && vars_.result(f, *value_);
+    fflush(stdout);
+    fflush(out_);
+    if (value) {
+        if (*value) {
+            const char *err = has ? vars_.assign(*value_, value, f)
+                                  : "It has no result that can be set";
+            if (!e_.loaded()) {
+                showStop();
+                return;
+            }
+            if (err) {
+                say("%s\n", err);
+                return;
+            }
+        }
+        if (!e_.leaveProc()) {
+            say("This procedure has no END to go to\n");
+            return;
+        }
+    }
+    if (has && !e_.atEnd()) {
+        e_.go(GO_RESULT, 1);
+        if (e_.stop().reason != SR_STEP || !e_.atEnd() ||
+            !e_.frame(frame_) || frame_.bp != f.bp) {
+            showStop();
+            return;
+        }
+    }
+    if (has) {
+        e_.frame(f);
+        if (vars_.result(f, *value_))
+            vars_.show(*value_, kept);
+    }
+    e_.go(GO_FINISH, 1);
+    showStop();
+    if (has && e_.stop().reason == SR_STEP)
+        say("Result: %s\n", kept.buf);
 }
 
 /* ------------------------------------------------------------------ */
@@ -312,14 +540,11 @@ void Commands::go(GoMode mode, const char *arg)
         }
     }
     if (!e_.loaded()) {
-        if (mode == GO_STEP || mode == GO_NEXT)
+        /* (not again after its end: one step too many is common) */
+        if (e_.stop().reason == SR_NONE && mode != GO_RUN)
             run("", true);
         else
             say("The program is not running\n");
-        return;
-    }
-    if (mode == GO_FINISH && !e_.canFinish()) {
-        say("Not in a procedure\n");
         return;
     }
     fflush(stdout);
@@ -337,14 +562,11 @@ bool Commands::location(const char *text, U16 &seg, U16 &off, Place &p)
     const SrcMap &m = e_.map();
     p.run = 0;
     if (!*text) {
-        const Stop &s = e_.stop();
-        if (!e_.loaded() || s.reason == SR_NONE) {
-            say("The program is not running\n");
+        if (!running())
             return false;
-        }
-        seg = s.seg;
-        off = s.off;
-        p = s.at;
+        seg = frame_.seg;
+        off = frame_.off;
+        p = frame_.at;
         if (p.run)
             off = p.stmt().off;
         return true;
@@ -506,8 +728,11 @@ void Commands::info(const char *arg)
             place(buf, q->seg, q->off, p);
             say("%s %s at %s\n", kindName(q), q->name, buf);
         }
+    } else if (isWord(arg, "locals", 1) || isWord(arg, "variables", 1)) {
+        if (running())
+            vars_.list(frame_, isWord(arg, "variables", 1), *this);
     } else {
-        say("info breakpoints, info files or info procedures\n");
+        say("info locals, variables, breakpoints, files or procedures\n");
     }
 }
 
@@ -550,7 +775,15 @@ void Commands::help()
         "continue          go on up to a breakpoint, an error or the end\n"
         "step [N]          N statements, into procedures\n"
         "next [N]          N statements, over procedures and GOSUB\n"
-        "finish            up to the return of the procedure\n"
+        "finish            up to the return of the procedure, with its result\n"
+        "return [VALUE]    leave the procedure now, with this result\n"
+        "print VARIABLE    X, A(I, 2), A() for all of it, P.NAME, OBJ.FIELD;\n"
+        "                  ::X is a variable of the module level\n"
+        "set VARIABLE = VALUE   a number, a \"string\", NOTHING or a variable\n"
+        "info locals       the variables of the procedure\n"
+        "info variables    those of the module level\n"
+        "backtrace         the calls, the last one first\n"
+        "up, down, frame N look at another call of this list\n"
         "break [PLACE]     a breakpoint; PLACE is [FILE:]LINE[.COLUMN] or a\n"
         "                  procedure; without it, the current statement\n"
         "tbreak [PLACE]    the same for one stop\n"
@@ -571,9 +804,10 @@ void Commands::help()
 /* ------------------------------------------------------------------ */
 
 enum CmdId {
-    C_BREAK, C_CATCH, C_CONTINUE, C_DELETE, C_DIRECTORY, C_DISABLE, C_ENABLE,
-    C_FINISH, C_HELP, C_INFO, C_KILL, C_LIST, C_NEXT, C_QUIT, C_RUN, C_START,
-    C_STEP, C_TBREAK, C_WHERE
+    C_BACKTRACE, C_BREAK, C_CATCH, C_CONTINUE, C_DELETE, C_DIRECTORY, C_DISABLE,
+    C_DOWN, C_ENABLE, C_FINISH, C_FRAME, C_HELP, C_INFO, C_KILL, C_LIST,
+    C_NEXT, C_PRINT, C_QUIT, C_RETURN, C_RUN, C_SET, C_START, C_STEP,
+    C_TBREAK, C_UP, C_WHERE
 };
 
 /* min: the shortest form */
@@ -590,7 +824,10 @@ static const struct {
     { "list", 1, C_LIST }, { "next", 1, C_NEXT }, { "quit", 1, C_QUIT },
     { "exit", 2, C_QUIT }, { "run", 1, C_RUN }, { "start", 3, C_START },
     { "step", 1, C_STEP }, { "tbreak", 2, C_TBREAK },
-    { "where", 1, C_WHERE }
+    { "where", 1, C_WHERE },
+    { "backtrace", 2, C_BACKTRACE }, { "bt", 2, C_BACKTRACE },
+    { "down", 2, C_DOWN }, { "frame", 1, C_FRAME }, { "print", 1, C_PRINT },
+    { "return", 3, C_RETURN }, { "set", 3, C_SET }, { "up", 2, C_UP }
 };
 
 bool Commands::execute(char *line)
@@ -652,7 +889,28 @@ bool Commands::execute(char *line)
             strcpy(dir_, line);
         break;
     case C_FINISH:
-        go(GO_FINISH, "");
+        finish(0);
+        break;
+    case C_RETURN:
+        finish(line);
+        break;
+    case C_PRINT:
+        print(line);
+        break;
+    case C_SET:
+        set(line);
+        break;
+    case C_BACKTRACE:
+        calls();
+        break;
+    case C_UP:
+        moveFrame(level_ + 1);
+        break;
+    case C_DOWN:
+        moveFrame(level_ - 1);
+        break;
+    case C_FRAME:
+        moveFrame(isdigit((unsigned char)*line) ? atoi(line) : level_);
         break;
     case C_HELP:
         help();

@@ -256,6 +256,12 @@ bool SrcMap::first(const Proc *q, Place &p) const
     return p.run != 0;
 }
 
+bool SrcMap::last(const Proc *q, Place &p) const
+{
+    return at(q->seg, (U16)(q->off + q->size - 1), false, p) &&
+           p.stmt().off >= q->off;
+}
+
 const SrcFile *SrcMap::file(const char *name) const
 {
     const char *n = baseName(name);
@@ -325,6 +331,14 @@ const Module *SrcMap::moduleAt(U16 seg, U16 off) const
         if (m->seg == seg && off >= m->off && off - m->off < m->size)
             return m;
     return 0;
+}
+
+unsigned SrcMap::number(const Module *m) const
+{
+    unsigned n = 0;
+    for (const Module *k = mods_; k && k != m; k = k->next)
+        ++n;
+    return n;
 }
 
 } // namespace b16

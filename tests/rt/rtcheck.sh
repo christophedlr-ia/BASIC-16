@@ -51,7 +51,11 @@ if [ "$debug" = 1 ]; then
     mkdir "$work/STEP"          # another DOSBox, with its own C:
     printf '@ECHO OFF\r\n' > "$work/STEP/RUN.BAT"
     printf 'run\r\ncontinue\r\nquit\r\n' > "$work/RUN.DBG"
-    printf 'start\r\nstep 2000000000\r\ncontinue\r\nquit\r\n' > "$work/STEP/STEP.DBG"
+    # looking at the variables on the way changes nothing
+    look='backtrace\r\ninfo locals\r\nup\r\ninfo variables\r\n'
+    printf "start\r\n${look}step 9\r\n${look}step 40\r\n${look}step 200\r\n$look" \
+        > "$work/STEP/STEP.DBG"
+    printf 'step 2000000000\r\ncontinue\r\nquit\r\n' >> "$work/STEP/STEP.DBG"
 fi
 # run NAME SCRIPT OUT REDIRECTION [con]: the batch lines
 runit() {

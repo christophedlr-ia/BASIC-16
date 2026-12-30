@@ -5,10 +5,11 @@
 #define B16_COMMANDS_H
 
 #include "engine.h"
+#include "vars.h"
 
 namespace b16 {
 
-class Commands {
+class Commands : private Sink {
 public:
     Commands(Engine &e, FILE *out);
     void setArgs(const char *args);
@@ -20,6 +21,7 @@ public:
     bool execute(char *line);
 
 private:
+    virtual void put(const char *text);
     void say(const char *format, ...);
     void go(GoMode mode, const char *arg);
     void run(const char *args, bool first);
@@ -34,11 +36,22 @@ private:
     void setBreak(const char *arg, bool temporary);
     void change(const char *arg, int what);
     void info(const char *arg);
+    bool running();
+    void print(const char *arg);
+    void set(const char *arg);
+    void showFrame(bool source);
+    void calls();
+    void moveFrame(int n);
+    void finish(const char *value);
     void list(const char *arg);
     void help();
     int openSource(const char *name);
 
     Engine &e_;
+    Vars vars_;
+    Frame frame_;                       /* the one that is looked at */
+    int level_;                         /* its number: 0, the innermost */
+    Var *value_;
     FILE *out_;
     char args_[128];
     char last_[8];                      /* what an empty line repeats */

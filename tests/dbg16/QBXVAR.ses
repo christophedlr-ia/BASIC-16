@@ -1,0 +1,64 @@
+(dbg16) tbreak 6
+Temporary breakpoint 1 at QBXVAR.BAS:6
+(dbg16) run
+Temporary breakpoint 1, at QBXVAR.BAS:6
+6	PRINT Join$(A$, 2)
+(dbg16) info locals
+A$ = "one"
+D#(1 TO 2) = {0, 2.5}
+S = "four"
+W$(0 TO 2) = {"", "w", ""}
+(dbg16) set a$ = "1"
+A$ = "1"
+(dbg16) set w$(2) = a$
+W$(2) = "1"
+(dbg16) set w$(1) = s
+W$(1) = "four"
+(dbg16) set s = "x"
+S = "x   "
+(dbg16) set d#(1) = -.5
+D#(1) = -.5
+(dbg16) break 11
+Breakpoint 2 at QBXVAR.BAS:11
+(dbg16) continue
+Breakpoint 2, FUNCTION JOIN at QBXVAR.BAS:11
+11	    IF N% THEN T$ = Join$(T$, N% - 1)
+(dbg16) continue
+Breakpoint 2, FUNCTION JOIN at QBXVAR.BAS:11
+11	    IF N% THEN T$ = Join$(T$, N% - 1)
+(dbg16) continue
+Breakpoint 2, FUNCTION JOIN at QBXVAR.BAS:11
+11	    IF N% THEN T$ = Join$(T$, N% - 1)
+(dbg16) backtrace
+#0  FUNCTION JOIN (A$ = "1 2 1", N% = 0) at QBXVAR.BAS:11
+#1  FUNCTION JOIN (A$ = "1 2", N% = 1) at QBXVAR.BAS:11
+#2  FUNCTION JOIN (A$ = "1", N% = 2) at QBXVAR.BAS:11
+#3  at QBXVAR.BAS:6
+(dbg16) info locals
+A$ = "1 2 1"
+JOIN$ = ""
+N% = 0
+T$ = "1 2 1 0"
+(dbg16) set t$ = "zero"
+T$ = "zero"
+(dbg16) up
+#1  FUNCTION JOIN (A$ = "1 2", N% = 1) at QBXVAR.BAS:11
+11	    IF N% THEN T$ = Join$(T$, N% - 1)
+	               ^
+(dbg16) print t$
+T$ = "1 2 1"
+(dbg16) delete
+(dbg16) finish
+12	    Join$ = T$
+Result: "zero"
+(dbg16) finish
+12	    Join$ = T$
+Result: "zero"
+(dbg16) return "result"
+result
+at QBXVAR.BAS:7
+7	PRINT A$; "/"; W$(1); "/"; W$(2); "/"; S; D#(1)
+Result: "result"
+(dbg16) continue
+1/four/1/x   -.5 
+[Program ended with code 0]

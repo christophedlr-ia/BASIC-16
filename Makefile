@@ -49,14 +49,15 @@ BC16_LIB_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp \
 BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 # The debugger: DOS only, except its map of the statements (unit tests)
 DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
-             src/dbg16/target.cpp src/dbg16/srcmap.cpp
+             src/dbg16/target.cpp src/dbg16/srcmap.cpp src/dbg16/number.cpp \
+             src/dbg16/vars.cpp
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
 # The unit tests: one program on the host, two under DOS, where one would
 # not leave enough memory: UNITTEST (the compiler) and UNITTES2 (the rest)
-UNIT2_TESTS := $(addprefix tests/unit/t_,cmdl.cpp dbg.cpp link.cpp omf.cpp)
+UNIT2_TESTS := $(addprefix tests/unit/t_,cmdl.cpp dbg.cpp link.cpp num.cpp omf.cpp)
 UNIT2_LIB  := src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp \
-              src/dbg16/srcmap.cpp
+              src/dbg16/srcmap.cpp src/dbg16/number.cpp
 UNIT1_SRC  := tests/unit/runner.cpp \
               $(filter-out $(UNIT2_TESTS),$(wildcard tests/unit/t_*.cpp)) $(BC16_LIB_SRC)
 UNIT2_SRC  := tests/unit/runner.cpp $(UNIT2_TESTS) $(UNIT2_LIB)
@@ -76,10 +77,11 @@ dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/DBG16.EXE $(DOSDIR)/UNITT
 host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
 
 # One compile rule per source, for each target. The literals of the unit
-# tests are kept out of DGROUP (-zc), which they would fill.
+# tests are kept out of DGROUP (-zc), which they would fill. The debugger
+# has no C++ exceptions (-xd): it must be small.
 define compile_rule
 $(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOSDIR)
-	$(DOS_CXX) $(DOS_CXXFLAGS) $(if $(filter tests/unit/%,$(1)),-zc) -fo=$$@ $$<
+	$(DOS_CXX) $(DOS_CXXFLAGS) $(if $(filter tests/unit/%,$(1)),-zc) $(if $(filter src/dbg16/%,$(1)),-xd) -fo=$$@ $$<
 $(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(HOSTDIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -fo=$$@ $$<
 endef
@@ -105,7 +107,8 @@ $(DOSDIR)/src_dbg16_trap.obj: src/dbg16/trap.asm | $(DOSDIR)
 	wasm -q -0 -fo=$@ $<
 # (small: the program needs the memory)
 $(DOSDIR)/DBG16.EXE: STACK := 6144
-$(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) $(DOSDIR)/src_dbg16_trap.obj $(DOS_COMMON)
+$(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) $(DOSDIR)/src_dbg16_trap.obj \
+                      $(filter-out %_omf.obj %_cmdline.obj,$(DOS_COMMON))
 	$(DOS_LINK)
 $(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT1_SRC)) $(DOS_COMMON)
 	$(DOS_LINK)

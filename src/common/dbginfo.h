@@ -121,6 +121,9 @@ public:
     /* The records of module i (from 0), then next() until false */
     bool module(unsigned i);
     bool next(DbgRecord &r);
+    /* Where next() reads, to come back there; the module stays the same */
+    unsigned long mark() const { return at_; }
+    void back(unsigned long mark) { at_ = mark; }
     /* The publics: rewindPublics(), then nextPublic() */
     bool rewindPublics();
     bool nextPublic(unsigned &seg, unsigned &off, char *name, int size);

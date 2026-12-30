@@ -1,0 +1,46 @@
+(dbg16) break risky
+Breakpoint 1 at RESULTS.BAS:13
+(dbg16) run
+Breakpoint 1, FUNCTION RISKY at RESULTS.BAS:13
+13	    Risky% = N%
+(dbg16) finish
+ 1 
+at RESULTS.BAS:5
+5	PRINT Risky%(2)
+Result: 1
+(dbg16) continue
+Breakpoint 1, FUNCTION RISKY at RESULTS.BAS:13
+13	    Risky% = N%
+(dbg16) finish
+handler 5 
+ 40 
+at RESULTS.BAS:6
+6	PRINT Risky%(3)
+Result: 40
+(dbg16) continue
+Breakpoint 1, FUNCTION RISKY at RESULTS.BAS:13
+13	    Risky% = N%
+(dbg16) finish
+STOP, FUNCTION RISKY at RESULTS.BAS:16
+16	    IF N% = 3 THEN STOP
+	                   ^
+(dbg16) finish
+ 40 
+at RESULTS.BAS:7
+7	PRINT Risky%(4)
+Result: 40
+(dbg16) continue
+Breakpoint 1, FUNCTION RISKY at RESULTS.BAS:13
+13	    Risky% = N%
+(dbg16) tbreak 20
+Temporary breakpoint 2 at RESULTS.BAS:20
+(dbg16) continue
+Temporary breakpoint 2, FUNCTION RISKY at RESULTS.BAS:20
+20	    Risky% = 40
+(dbg16) return 9
+ 9 
+at RESULTS.BAS:8
+8	END
+Result: 9
+(dbg16) continue
+[Program ended with code 0]

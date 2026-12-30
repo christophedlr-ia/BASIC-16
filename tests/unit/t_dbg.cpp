@@ -70,6 +70,8 @@ TEST(dbg_srcmap)
     CHECK(d.open(f));
     CHECK(m->load(d));
     CHECK(m->exact(7, 0x34, p) && p.stmt().line == 2);
+    CHECK(m->last(m->proc("SHOW"), p) && p.stmt().line == 6);
+    CHECK(m->exact(7, 0x34, p));
     CHECK(m->notFirst(p));
     CHECK(!m->exact(7, 0x35, p));
     CHECK(!m->exact(8, 0x34, p));

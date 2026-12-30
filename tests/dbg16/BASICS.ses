@@ -65,6 +65,8 @@ at BASICS.BAS:38
 (dbg16) step
 [Program ended with code 0]
 (dbg16) next
+The program is not running
+(dbg16) start
 at BASICS.BAS:14
 14	DIM Names$(2)
 (dbg16) finish
@@ -117,3 +119,6 @@ No procedure nowhere in the program
 No file nofile in the program
 (dbg16) step x
 Not a number: x
+(dbg16) start
+at BASICS.BAS:14
+14	DIM Names$(2)

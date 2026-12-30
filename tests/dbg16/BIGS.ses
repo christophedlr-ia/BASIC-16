@@ -1,0 +1,64 @@
+(dbg16) break 7
+Breakpoint 1 at BIGS.BAS:7
+(dbg16) break 15
+Breakpoint 2 at BIGS.BAS:16
+(dbg16) run
+Breakpoint 1, at BIGS.BAS:7
+7	PRINT "ready"
+(dbg16) print huge&(20000)
+HUGE&(20000) = 123456
+(dbg16) print huge&(16384)
+HUGE&(16384) = 5
+(dbg16) print huge&(two%(2, 2))
+HUGE&(TWO%(2, 2)) = 0
+(dbg16) print two%
+TWO%(1 TO 3, 0 TO 2) = {{0, 0, 0}, {0, 0, 0}, {0, 31, 0}}
+(dbg16) print a$
+A$ = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"...
+(dbg16) set huge&(17000) = -17
+HUGE&(17000) = -17
+(dbg16) set two%(2, 2) = 22
+TWO%(2, 2) = 22
+(dbg16) next
+ready
+8	B$ = "b"
+(dbg16) next
+9	PRINT Huge&(17000); LEN(A$); LEN(B$); Two%(3, 1); Two%(2, 2)
+(dbg16) step
+-17  30000  1  31  22 
+10	PRINT Deep%(3)
+(dbg16) break 21
+Breakpoint 3 at BIGS.BAS:21
+(dbg16) continue
+Breakpoint 3, FUNCTION DEEP at BIGS.BAS:21
+21	    IF N% THEN Deep% = Deep%(N% - 1) + 1
+(dbg16) backtrace
+#0  FUNCTION DEEP (N% = 3) at BIGS.BAS:21
+#1  at BIGS.BAS:10
+(dbg16) set deep% = 100
+DEEP% = 100
+(dbg16) delete 3
+(dbg16) continue
+ 3 
+Breakpoint 2, at BIGS.BAS:16
+16	PRINT "full"; ERR
+(dbg16) backtrace
+#0  at BIGS.BAS:16
+(dbg16) set b$ = a$
+Error 14 (Out of string space)
+(dbg16) print b$
+B$ = ""
+(dbg16) set b$ = "a string that is not long"
+B$ = "a string that is not long"
+(dbg16) print fill$(0)
+FILL$(0) = "                                                                                                                                                                                                        "...
+(dbg16) set fill$(0) = ""
+FILL$(0) = ""
+(dbg16) print b$
+B$ = "a string that is not long"
+(dbg16) set b$ = "a string that is not long"
+B$ = "a string that is not long"
+(dbg16) continue
+full 14 
+ 30000 
+[Program ended with code 0]

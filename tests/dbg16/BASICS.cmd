@@ -20,6 +20,7 @@ step
 finish
 step
 next
+start
 finish
 continue
 finish
@@ -41,3 +42,4 @@ bogus
 break nowhere
 break nofile:3
 step x
+start

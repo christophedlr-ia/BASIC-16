@@ -40,7 +40,18 @@ struct Stop {
     Place at;
 };
 
-enum GoMode { GO_RUN, GO_STEP, GO_NEXT, GO_FINISH };
+/* GO_RESULT: up to the END of the procedure, where its result is set, or
+   as GO_FINISH if it is left in another way */
+enum GoMode { GO_RUN, GO_STEP, GO_NEXT, GO_FINISH, GO_RESULT };
+
+/* A procedure, or the module level, that is running */
+struct Frame {
+    U16 seg, off;                       /* where, relative to the program */
+    Place at;
+    const Proc *proc;                   /* 0: the module level */
+    const Module *module;
+    U16 bp;                             /* 0: unknown */
+};
 
 struct Breakpoint {
     int number;                         /* 0: free */
@@ -70,6 +81,25 @@ public:
     void go(GoMode mode, long count);
     bool canFinish() const;
     const Stop &stop() const { return stop_; }
+    /* Stopped at a statement, not inside one (an error) */
+    bool atStmt() const { return loaded() && atStmt_; }
+
+    /* The frame where the program is stopped; then the one that called it */
+    bool frame(Frame &f) const;
+    bool caller(Frame &f) const;
+    /* At the END of the procedure: its result is set */
+    bool atEnd() const;
+    /* The procedure goes on at its END. False: it has none (DEF FN x = y) */
+    bool leaveProc();
+    /* Calls a public routine of the program (BC's convention: far, words
+       pushed in this order, removed by the routine). Only atStmt().
+       below: from scratch(), if it was used. 0, or an error message */
+    const char *call(const char *name, const U16 *args, int n, U16 below = 0);
+    /* The offset of n bytes that call() leaves alone, below what the program
+       has on its stack; 0: no room */
+    U16 scratch(unsigned n) const;
+    DbgFile &info() { return dbg_; }
+    U16 dgroup() const { return abs((U16)dbg_.dgroup()); }
     /* Ends it, as the END statement does */
     void kill();
 
@@ -87,11 +117,16 @@ public:
 
     void armAll();                      /* (t_arm) */
 
+    U16 abs(U16 seg) const { return (U16)(seg + target_.base()); }
+    U16 rel(U16 seg) const { return (U16)(seg - target_.base()); }
+
 private:
     enum {
         PT_FATAL, PT_TRAP, PT_INT23, PT_CHAIN, PT_CHAIN2, PT_STOP,
         PT_END,                         /* no INT 3 there: see kill() */
         PT_MESSAGES,
+        PT_FRAME,                       /* data: BP of the current frame */
+        PT_STACK,                       /* data: the end of the stack */
         PT_COUNT
     };
     /* A place that is not a statement */
@@ -101,14 +136,14 @@ private:
         U16 seg, off;
     };
 
-    U16 abs(U16 seg) const { return (U16)(seg + target_.base()); }
-    U16 rel(U16 seg) const { return (U16)(seg - target_.base()); }
     bool arm(U16 seg, U16 off, U8 &orig);
     bool disarm(U16 seg, U16 off, U8 &orig);
     void armStmt(const Place &p);
     void armPoints();
     void disarmAll();
     U8 *origAt(U16 seg, U16 off);
+    void ended();
+    static bool afterCall(U16 seg, U16 off);
     bool findReturn(unsigned long minSp);
     void setStop(StopReason r, U16 seg, U16 off, bool after);
 
