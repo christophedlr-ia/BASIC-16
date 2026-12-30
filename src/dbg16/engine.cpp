@@ -11,21 +11,14 @@
 
 #include "../common/platform.h"
 
-static b16::Engine *current;
-
 /* The coprocessor's own state is the program's: these are the only
    instructions of the debugger for it (a 387 is there with our runtime) */
-static void fpuLoad(const unsigned char __far *x);
-#pragma aux fpuLoad = 0x26 0xDB 0x2F 0x9B parm [es bx]  /* fld tbyte es:[bx] */
-static void fpuStore(unsigned char __far *x);
-#pragma aux fpuStore = 0x26 0xDB 0x3F 0x9B parm [es bx] /* fstp the same */
+static void fpuLoad(const unsigned char *x);
+#pragma aux fpuLoad = 0xDB 0x2B 0x9B parm [ebx]         /* fld tbyte [ebx] */
+static void fpuStore(unsigned char *x);
+#pragma aux fpuStore = 0xDB 0x3B 0x9B parm [ebx]        /* fstp the same */
 static void fpuInit();
 #pragma aux fpuInit = 0xDB 0xE3                         /* fninit */
-
-extern "C" void __cdecl t_arm(void)
-{
-    current->armAll();
-}
 
 namespace b16 {
 
@@ -38,7 +31,6 @@ Engine::Engine()
     memset(breaks_, 0, sizeof breaks_);
     memset(breakOrig_, BP_OPCODE, sizeof breakOrig_);
     memset(&stop_, 0, sizeof stop_);
-    current = this;
 }
 
 void Engine::end()
@@ -486,7 +478,7 @@ const char *Engine::callAt(U16 seg, U16 off, const U16 *args, int n,
     TRegs save = t_regs;
     const char *err = 0;
     bool left = false;
-    unsigned brk = t_brk, armed = t_armed;
+    U16 brk = t_brk, armed = t_armed;
     U16 frame = 0, low = 0;
 
     if (inside_) {
@@ -610,8 +602,8 @@ const char *Engine::callAt(U16 seg, U16 off, const U16 *args, int n,
     disarm(rel(save.cs), save.ip, *o);
     disarmAll();
     t_regs = save;
-    t_brk = inside_ ? brk : 0;
-    t_armed = inside_ ? armed : 0;
+    t_brk = (U16)(inside_ ? brk : 0);
+    t_armed = (U16)(inside_ ? armed : 0);
     return err;
 }
 
@@ -695,11 +687,11 @@ void Engine::go(GoMode mode, long count)
             }
             if (ev != EV_EXIT && !t_detached)
                 arm(seg, off, *o);
-            if (ev == EV_INT1)
+            if (ev == EV_INT1 || ev == EV_BREAK)
                 continue;
         } else {
             ev = target_.go(false);
-            if (ev == EV_RETRY || ev == EV_INT1)
+            if (ev != EV_EXIT && ev != EV_INT3)
                 continue;
         }
 

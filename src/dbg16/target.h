@@ -1,6 +1,7 @@
 /*
  * DBG16 - the program being debugged, as DOS and the processor see it:
- * loading, registers, memory, going to it and back (trap.asm). DOS only.
+ * loading, registers, memory, going to it and back (trap.asm). DOS only:
+ * a 32-bit program that calls real mode through its extender (DPMI).
  */
 #ifndef B16_TARGET_H
 #define B16_TARGET_H
@@ -11,15 +12,23 @@ struct TRegs {
     unsigned short ax, bx, cx, dx, si, di, bp, sp, ds, es, ss, cs, ip, fl;
 };
 
-enum TEvent { EV_INT3 = 1, EV_INT1, EV_EXIT, EV_RETRY };
+enum TEvent { EV_INT3 = 1, EV_INT1, EV_EXIT, EV_RETRY, EV_BREAK };
 
-extern "C" {
-extern TRegs __cdecl t_regs;
-extern volatile unsigned __cdecl t_running, __cdecl t_brk, __cdecl t_armed,
-                                 __cdecl t_detached;
-/* called by INT 1Bh while the program runs: no DOS calls there */
-void __cdecl t_arm(void);
-}
+/* The start of trap.asm, in DOS memory */
+#pragma pack(push, 1)
+struct TLow {
+    unsigned short go, load, int1, int3, int1b, int23, int24, end;
+    TRegs regs;
+    unsigned short running, brk, armed, detached;
+    unsigned long old1b;
+    unsigned short psp, event, path, block;
+};
+#pragma pack(pop)
+extern volatile TLow *t_low;
+#define t_regs     (*(TRegs *)&t_low->regs)
+#define t_brk      (t_low->brk)
+#define t_armed    (t_low->armed)
+#define t_detached (t_low->detached)
 
 namespace b16 {
 
@@ -47,6 +56,16 @@ public:
     /* The next go() ends it without its own exit code */
     void abandon();
 
+    /* An address of the program, for the debugger */
+    static U8 *ptr(U16 seg, U16 off)
+        { return (U8 *)(((unsigned long)seg << 4) + off); }
+    /* A place in DOS memory, that has an address of the program's kind: n
+       bytes (0: there are no more); a word, for a short time */
+    static U8 *lowRoom(unsigned n);
+    static U8 *lowWord(U16 w);
+    static U16 lowSeg();
+    static U16 lowOff(const U8 *p);
+
     static U8 byteAt(U16 seg, U16 off);
     static U16 wordAt(U16 seg, U16 off);
     static void poke(U16 seg, U16 off, U8 b);
@@ -56,8 +75,10 @@ private:
 
     U16 psp_;                           /* 0: not loaded */
     unsigned long vecs_[256];           /* before it was loaded */
-    unsigned long mine_[3], its_[3];    /* INT 9, 23h, 24h */
-    unsigned long old1_, old3_, old1b_;
+    enum { SWAPPED = 4 };
+    unsigned long mine_[SWAPPED], its_[SWAPPED];    /* INT 9, 21h, 23h, 24h */
+    unsigned long old1_, old3_, old1b_, old21_[4];
+    unsigned long dos_;                 /* INT 21h without the extender */
 };
 
 } // namespace b16

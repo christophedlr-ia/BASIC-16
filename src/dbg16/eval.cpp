@@ -75,7 +75,7 @@ Eval::Eval(Engine &e, Vars &v)
     /* (now: the program may take the rest of the memory) */
     vals_ = (Val *)malloc(VALUES * sizeof(Val));
     pool_ = (char *)malloc(POOL);
-    record_ = (U8 *)malloc(RECORD);
+    record_ = Target::lowRoom(RECORD);
     vars_.setEval(this);
 }
 
@@ -83,7 +83,6 @@ Eval::~Eval()
 {
     free(vals_);
     free(pool_);
-    free(record_);
 }
 
 void blanks(const char *&p)
@@ -124,8 +123,7 @@ char *Eval::room(unsigned n)
    used again */
 const char *Eval::own(Val &v)
 {
-    if ((const char *)v.s >= pool_ && (const char *)v.s < pool_ + POOL &&
-        (unsigned long)v.s >> 16 == (unsigned long)pool_ >> 16)
+    if ((const char *)v.s >= pool_ && (const char *)v.s < pool_ + POOL)
         return 0;
     char *t = room(v.len);
     if (!t)
@@ -695,9 +693,8 @@ const char *Eval::variable(const char *&p, Var &w, Val &v)
         w.seg = v.seg;
         w.off = v.off;
         if (v.base == TB_OBJECT) {
-            const U8 *at = (const U8 *)&v.object;
-            w.seg = (U16)((unsigned long)at >> 16);
-            w.off = (U16)(unsigned long)at;
+            w.off = Target::lowOff(Target::lowWord(v.object));
+            w.seg = Target::lowSeg();
         }
         err = vars_.follow(p, *f_, w);
     }
@@ -1403,8 +1400,8 @@ const char *Eval::invoke(const Proc *q, const Val *me, int first, Val &v)
             for (k = 0; k < rsize; ++k)
                 record_[k] = Target::byteAt(dg, (U16)(below + k));
             v.place = true;
-            v.seg = (U16)((unsigned long)record_ >> 16);
-            v.off = (U16)(unsigned long)record_;
+            v.seg = Target::lowSeg();
+            v.off = Target::lowOff(record_);
         } else {
             for (k = 0; k < 8; ++k)
                 b[k] = Target::byteAt(dg, (U16)(below + k));
@@ -1424,8 +1421,7 @@ const char *Eval::invoke(const Proc *q, const Val *me, int first, Val &v)
             break;
         case TB_STRING: {
             v.len = Target::wordAt(dg, r.ax);
-            v.s = (const U8 *)((unsigned long)dg << 16 |
-                               Target::wordAt(dg, (U16)(r.ax + 2)));
+            v.s = Target::ptr(dg, Target::wordAt(dg, (U16)(r.ax + 2)));
             err = own(v);
             U16 a = r.ax;
             const char *e = e_.call("B$STDL", &a, 1, below);
@@ -1479,7 +1475,7 @@ const char *Eval::invoke(const Proc *q, const Val *me, int first, Val &v)
                 e_.call("B$STDL", &c, 1, below);
         } else if (!err && a.place && a.base == t.type.base &&
                    !(t.flags & DVF_BYVAL) &&
-                   a.seg != (U16)((unsigned long)record_ >> 16)) {
+                   a.seg != Target::lowSeg()) {
             unsigned bytes = vars_.sizeOf(module, t.type);
             for (k = 0; k < bytes; ++k)
                 Target::poke(a.seg, (U16)(a.off + k),

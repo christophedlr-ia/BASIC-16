@@ -210,9 +210,9 @@ static void freshLine(FILE *out)
     if (!isatty(fileno(out)))
         return;
     r.h.ah = 0x0F;                      /* BH = the page */
-    int86(0x10, &r, &r);
+    int386(0x10, &r, &r);
     r.h.ah = 3;
-    int86(0x10, &r, &r);
+    int386(0x10, &r, &r);
     if (r.h.dl)
         fputc('\n', out);
 }

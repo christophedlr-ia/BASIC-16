@@ -6,7 +6,6 @@
 #include <ctype.h>
 #include <fcntl.h>
 #include <io.h>
-#include <malloc.h>
 #include <process.h>
 #include <share.h>
 #include <stdio.h>
@@ -56,9 +55,6 @@ int main()
     bool logo = true, batch = false, showHelp = false;
     const char *bad = 0;
     getcmd(tail);
-    /* Open Watcom's start-up keeps 64 KB for DGROUP: the free part goes back
-       to DOS, for the program, before the far heap takes memory after it */
-    _nheapshrink();
     char *p = tail;
     for (;;) {
         while (isspace((unsigned char)*p))

@@ -1,9 +1,8 @@
 # BASIC-16 build (GNU make + Open Watcom).
 #
 #   make            build the DOS and Linux host tools, the runtime
-#   make dos        build build/dos/{BC16,LINK16,UNITTEST}.EXE: 32-bit
-#                   programs in extended memory (DOS/32A extender), and
-#                   DBG16.EXE (16-bit)
+#   make dos        build build/dos/{BC16,LINK16,DBG16,UNITTEST}.EXE:
+#                   32-bit programs in extended memory (DOS/32A extender)
 #   make dos16      build build/dos16/{BC16,LINK16,UNITTEST,UNITTES2}.EXE:
 #                   the same tools for real mode
 #   make rt         build the runtime library build/rt/B16RT.LIB
@@ -87,13 +86,12 @@ dos16: $(DOS16DIR)/BC16.EXE $(DOS16DIR)/LINK16.EXE $(DOS16DIR)/UNITTEST.EXE $(DO
 host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool
 
 # One compile rule per source, for each target. The literals of the unit
-# tests are kept out of DGROUP (-zc), which they would fill. The debugger
-# has no C++ exceptions (-xd): it must be small.
+# tests are kept out of DGROUP (-zc), which they would fill.
 define compile_rule
 $(call objs,$(DOS16DIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOS16DIR)
-	$(DOS_CXX) $(DOS_CXXFLAGS) $(if $(filter tests/unit/%,$(1)),-zc) $(if $(filter src/dbg16/%,$(1)),-xd) -fo=$$@ $$<
+	$(DOS_CXX) $(DOS_CXXFLAGS) $(if $(filter tests/unit/%,$(1)),-zc) -fo=$$@ $$<
 $(call objs,$(DOSDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(DOSDIR)
-	$(DOS32_CXX) $(DOS32_CXXFLAGS) -fo=$$@ $$<
+	$(DOS32_CXX) $(DOS32_CXXFLAGS) $(if $(filter src/dbg16/%,$(1)),-i=$(DOSDIR)) -fo=$$@ $$<
 $(call objs,$(HOSTDIR),$(1)): $(1) $(wildcard src/*/*.h tests/unit/*.h) | $(HOSTDIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -fo=$$@ $$<
 endef
@@ -120,19 +118,21 @@ $(DOSDIR)/BC16.EXE: $(call objs,$(DOSDIR),$(BC16_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
 $(DOSDIR)/LINK16.EXE: $(call objs,$(DOSDIR),$(LINK16_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
+# the real-mode part of the debugger: a binary image, as a list of bytes
+$(DOSDIR)/trap.inc: src/dbg16/trap.asm | $(DOSDIR)
+	wasm -q -0 -fo=$(DOSDIR)/trap.obj $<
+	wlink option quiet disable 1014 format raw bin name $(DOSDIR)/trap.bin file $(DOSDIR)/trap.obj
+	od -An -v -tu1 $(DOSDIR)/trap.bin | sed 's/  *\([0-9][0-9]*\)/\1,/g' > $@
+$(DOSDIR)/src_dbg16_target.obj: $(DOSDIR)/trap.inc
+$(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) \
+                      $(filter-out %_omf.obj %_cmdline.obj,$(DOS32_COMMON))
+	$(DOS32_LINK)
 $(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
 
 $(DOS16DIR)/BC16.EXE: $(call objs,$(DOS16DIR),$(BC16_SRC)) $(DOS_COMMON)
 	$(DOS_LINK)
 $(DOS16DIR)/LINK16.EXE: $(call objs,$(DOS16DIR),$(LINK16_SRC)) $(DOS_COMMON)
-	$(DOS_LINK)
-$(DOS16DIR)/src_dbg16_trap.obj: src/dbg16/trap.asm | $(DOS16DIR)
-	wasm -q -0 -fo=$@ $<
-# (small: the program needs the memory)
-$(DOSDIR)/DBG16.EXE: STACK := 6144
-$(DOSDIR)/DBG16.EXE: $(call objs,$(DOS16DIR),$(DBG16_SRC)) $(DOS16DIR)/src_dbg16_trap.obj \
-                      $(filter-out %_omf.obj %_cmdline.obj,$(DOS_COMMON))
 	$(DOS_LINK)
 $(DOS16DIR)/UNITTEST.EXE: $(call objs,$(DOS16DIR),$(UNIT1_SRC)) $(DOS_COMMON)
 	$(DOS_LINK)

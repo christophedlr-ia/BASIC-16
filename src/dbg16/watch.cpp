@@ -113,9 +113,8 @@ bool Watcher::holds(int number)
 /* ------------------------------------------------------------------ */
 /* Watched expressions */
 
-unsigned long Watcher::bytes(U16 seg, U16 off, U16 len)
+unsigned long Watcher::bytes(const U8 *p, U16 len)
 {
-    const U8 __far *p = (const U8 __far *)((unsigned long)seg << 16 | off);
     unsigned long v = 0;
     if (len <= 4) {
         while (len--)
@@ -148,7 +147,7 @@ void Watcher::note(U16 seg, U16 off, U16 len)
     c.seg = seg;
     c.off = off;
     c.len = len;
-    c.value = bytes(seg, off, len);
+    c.value = bytes(Target::ptr(seg, off), len);
 }
 
 /* Its procedure has not returned */
@@ -170,7 +169,7 @@ bool Watcher::moved(const Watch &w) const
         return true;
     for (int i = 0; i < w.ncells; ++i) {
         const Watch::Cell &c = w.cells[i];
-        if (bytes(c.seg, c.off, c.len) != c.value)
+        if (bytes(Target::ptr(c.seg, c.off), c.len) != c.value)
             return true;
     }
     return false;
@@ -206,9 +205,7 @@ const char *Watcher::evaluate(Watch &w)
     w.sum = 0;
     memset(&w.n, 0, sizeof w.n);
     if (err) {
-        const U8 *t = (const U8 *)err;
-        w.sum = bytes((U16)((unsigned long)t >> 16), (U16)(unsigned long)t,
-                      (U16)strlen(err));
+        w.sum = bytes((const U8 *)err, (U16)strlen(err));
         to.put("(");
         to.put(err);
         to.put(")");
@@ -220,8 +217,7 @@ const char *Watcher::evaluate(Watch &w)
             w.object = v.object;
         } else {
             w.len = v.len;
-            w.sum = bytes((U16)((unsigned long)v.s >> 16),
-                          (U16)(unsigned long)v.s, v.len);
+            w.sum = bytes(v.s, v.len);
         }
         vars_.show(v, to);
     }

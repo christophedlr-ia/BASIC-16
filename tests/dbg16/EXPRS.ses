@@ -467,7 +467,7 @@ The expression is too complex
 (dbg16) print G(G(G(G(G(1)))))
 G(G(G(G(G(1))))) = 10
 (dbg16) print abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(i))))))))))))))))))
-The expression is too complex
+ABS(SIN(ABS(SIN(ABS(SIN(ABS(SIN(ABS(SIN(ABS(SIN(ABS(SIN(ABS(SIN(ABS(SIN(I)))))))))))))))))) = .4406619
 (dbg16) print P
 P = {X = 3, Y = 70000, Z = "zed "}
 (dbg16) print Q()

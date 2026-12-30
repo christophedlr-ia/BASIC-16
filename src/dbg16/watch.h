@@ -73,7 +73,7 @@ private:
     Watcher(const Watcher &);
     Watcher &operator=(const Watcher &);
     virtual void note(U16 seg, U16 off, U16 len);
-    static unsigned long bytes(U16 seg, U16 off, U16 len);
+    static unsigned long bytes(const U8 *p, U16 len);
     bool alive(const Watch &w) const;
     bool moved(const Watch &w) const;
     const char *evaluate(Watch &w);

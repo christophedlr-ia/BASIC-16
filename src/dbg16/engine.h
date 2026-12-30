@@ -152,7 +152,7 @@ public:
     /* The text of a run-time error, from the runtime; "" if unknown */
     void errorText(int code, char *buf, int size) const;
 
-    void armAll();                      /* (t_arm) */
+    void armAll();
 
     U16 abs(U16 seg) const { return (U16)(seg + target_.base()); }
     U16 rel(U16 seg) const { return (U16)(seg - target_.base()); }

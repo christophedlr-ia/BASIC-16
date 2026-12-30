@@ -1035,9 +1035,8 @@ void Vars::show(const Val &x, Sink &out)
         out.put(err ? err : buf);
     } else if (x.base == TB_OBJECT) {
         /* (item() reads its address wherever it is) */
-        const U8 *at = (const U8 *)&x.object;
-        item(x.module, t, (U16)((unsigned long)at >> 16),
-             (U16)(unsigned long)at, 0, out);
+        const U8 *at = Target::lowWord(x.object);
+        item(x.module, t, Target::lowSeg(), Target::lowOff(at), 0, out);
     } else if (x.base == TB_RECORD && !x.array) {
         item(x.module, t, x.seg, x.off, 0, out);
     } else {
@@ -1341,7 +1340,7 @@ const char *Vars::load(const Var &v, Val &x)
         x.s = v.data;
         x.len = v.len;
     } else if (x.base == TB_FIXSTR) {
-        x.s = (const U8 *)((unsigned long)v.seg << 16 | v.off);
+        x.s = Target::ptr(v.seg, v.off);
         x.len = v.type.arg;
         note(v.seg, v.off, x.len);
     } else {
@@ -1349,7 +1348,7 @@ const char *Vars::load(const Var &v, Val &x)
             return "Far strings cannot be read";
         x.len = word(v.seg, v.off);
         U16 off = word(v.seg, (U16)(v.off + 2));
-        x.s = (const U8 *)((unsigned long)e_.dgroup() << 16 | off);
+        x.s = Target::ptr(e_.dgroup(), off);
         note(e_.dgroup(), off, x.len);
     }
     return 0;
