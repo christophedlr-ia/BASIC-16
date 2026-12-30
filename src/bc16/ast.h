@@ -76,9 +76,11 @@ enum ExprKind {
 /*
  * Set by semantic analysis on an E_VAR whose dotted name is a path into a
  * record variable (V.A.X): sym = the variable, ival = byte offset of the
- * element, type = its type.
+ * element, type = its type. The variable may also be a FUNCTION that
+ * returns a record: a call, or, with EF_RESULT, the result of the function
+ * being defined (F = r, F.X = 1 inside F).
  */
-enum { EF_ELEMENT = 0x40 };
+enum { EF_ELEMENT = 0x40, EF_RESULT = 0x20 };
 
 /* E_DECL flags */
 enum {
@@ -170,11 +172,13 @@ enum StmtKind {
     S_TYPE_ELEM,    /* list = one E_DECL */
     S_END_TYPE,
     S_SUB,          /* name, list = params, SF_STATIC */
-    S_FUNCTION,     /* name, suffix, list = params, SF_STATIC */
+    S_FUNCTION,     /* name, suffix, list = params, SF_STATIC; b = E_DECL
+                       with the type of the result (AS type) or 0 */
     S_END_SUB,
     S_END_FUNCTION,
     S_DECLARE,      /* kw SUB/FUNCTION, name, suffix, list = params,
-                       SF_CDECL, alias, SF_PARAMS if a list was given */
+                       SF_CDECL, alias, SF_PARAMS if a list was given; b
+                       as S_FUNCTION */
     S_DEF_FN,       /* name, suffix, list = params, a = expression or 0
                        (block DEF FN) */
     S_END_DEF,

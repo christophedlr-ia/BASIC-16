@@ -501,10 +501,41 @@ bool CodeGen::stable(const Expr *e)
     return true;
 }
 
+/*
+ * The name of a FUNCTION that returns a record, when e is a call of it, an
+ * element of a call (F(1).X) or the result of the current function
+ * (EF_RESULT); else 0.
+ */
+const Expr *CodeGen::recordFn(const Expr *e)
+{
+    while (e->kind == E_FIELD && (e->flags & EF_ELEMENT))
+        e = e->a;
+    return (e->kind == E_VAR || e->kind == E_INDEX) && e->sym &&
+           e->sym->kind == SK_FUNCTION && e->sym->type.base == TB_RECORD
+               ? e : 0;
+}
+
 bool CodeGen::lval(Expr *e, Mem &m)
 {
     Expr *index;
     int off;
+    if (recordFn(e)) {
+        off = 0;
+        for (; e->kind == E_FIELD; e = e->a)
+            off += (int)e->ival;
+        if (e->flags & EF_ELEMENT)
+            off += (int)e->ival;
+        if (e->flags & EF_RESULT) {
+            m = result_;
+        } else if (e->hoist) {
+            m = hoist_[e->hoist - 1];
+        } else {
+            call(e->sym, e->args, e->line, e->col);
+            m = callResult_;
+        }
+        m = memPlus(m, off);
+        return active();
+    }
     if (e->kind == E_FIELD && (e->flags & EF_ELEMENT)) {
         ArrInfo *a = elemArray(e, &index, &off);
         if (a)

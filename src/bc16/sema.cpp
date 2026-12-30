@@ -191,6 +191,8 @@ static bool isVariable(const Expr *e)
 {
     if (!e || !e->sym)
         return false;
+    if (e->flags & EF_RESULT)
+        return e->kind == E_VAR;
     if (e->kind != E_VAR && e->kind != E_INDEX && e->kind != E_FIELD)
         return false;
     int k = e->sym->kind;
@@ -1005,6 +1007,15 @@ TypeRef Sema::variableRef(Expr *e, bool index)
         Symbol *r = variable(name, 0, SK_VAR, e, false);
         if (r && r->type.base == TB_RECORD)
             return elementPath(e, r, dot + 1, index);
+        Symbol *f = r ? 0 : globals_->find(name, SK_FUNCTION);
+        if (f && f->type.base == TB_RECORD) {
+            /* F.X: the result inside F, else a call of F */
+            if (f == proc_)
+                e->flags |= EF_RESULT;
+            else
+                callArgs(f, 0, e->line, e->col);
+            return err_ ? noType() : elementPath(e, f, dot + 1, index);
+        }
         *dot = '.';
     }
 
@@ -1029,8 +1040,10 @@ TypeRef Sema::variableRef(Expr *e, bool index)
             error(e, D_DUP_DEF);
             return noType();
         }
-        if (index && !e->args) {
-            /* F() is not a call */
+        if (index && !e->args &&
+            (p->count || !(p->flags & SYF_PARAMS))) {
+            /* F(): a call in VB only (BC: Syntax error), without
+               parameters */
             error(e, D_SYNTAX);
             return noType();
         }
@@ -1377,7 +1390,7 @@ void Sema::callArgs(Symbol *proc, Expr *args, int line, int col, bool calls)
     int i = 0;
     for (Expr *a = args; a && !err_; a = a->next, ++i) {
         const Param *p = known ? &proc->params[i] : 0;
-        if (a->kind == E_INDEX && !a->args) {
+        if (a->kind == E_INDEX && !a->args && !isFunction(a)) {
             /* A(): the whole array */
             char name[NAME_SIZE];
             upperName(name, sizeof name, a->name, (int)strlen(a->name));
@@ -1423,6 +1436,14 @@ void Sema::callArgs(Symbol *proc, Expr *args, int line, int col, bool calls)
     }
 }
 
+/* The name of a FUNCTION */
+bool Sema::isFunction(const Expr *e) const
+{
+    char name[NAME_SIZE];
+    upperName(name, sizeof name, e->name, (int)strlen(e->name));
+    return globals_->find(name, SK_FUNCTION) != 0;
+}
+
 /*
  * A variable that receives a value (left of =, INPUT, READ, FOR, SWAP).
  * simpleOnly: no records (INPUT V gives "Only simple variables allowed").
@@ -1454,6 +1475,8 @@ TypeRef Sema::lvalue(Expr *e, bool simpleOnly)
             }
             e->sym = p;
             t = p->type;
+            if (t.base == TB_RECORD)
+                e->flags |= EF_RESULT;
         } else if (isFnName(name)) {
             error(e, D_VAR_REQUIRED);
             return noType();
@@ -1474,6 +1497,17 @@ TypeRef Sema::lvalue(Expr *e, bool simpleOnly)
         lhsField_ = false;
     } else {
         error(e, D_VAR_REQUIRED);
+        return noType();
+    }
+    if (!err_ && t.base != TB_NONE && e->sym &&
+        e->sym->kind == SK_FUNCTION && e->sym != proc_ &&
+        !(e->flags & EF_RESULT)) {
+        error(e, D_VAR_REQUIRED);           /* F(1).X = 2 */
+        return noType();
+    }
+    if (!err_ && e->kind == E_FIELD && e->sym &&
+        e->sym->kind == SK_FUNCTION) {
+        error(e, D_VAR_REQUIRED);           /* the same, inside F */
         return noType();
     }
     if (!err_ && simpleOnly && t.base == TB_RECORD) {
@@ -2458,16 +2492,31 @@ void Sema::endType()
 /* Procedures                                                         */
 /* ---------------------------------------------------------------- */
 
+/* Type of a FUNCTION: AS type (VB), else its suffix or DEFxxx. */
+bool Sema::resultType(Stmt *s, const char *name, TypeRef &t)
+{
+    TypeBase st = suffixType(s->suffix);
+    t = makeType(st != TB_NONE ? st : defType(name[0]));
+    if (!s->b)
+        return true;
+    TypeRef as;
+    bool flag;
+    if (!declType(s->b, as, flag, true))
+        return false;
+    t = as;
+    return true;
+}
+
 void Sema::declareStmt(Stmt *s)
 {
     char name[NAME_SIZE];
     upperName(name, sizeof name, s->name, (int)strlen(s->name));
     SymKind kind = s->kw == KW_SUB ? SK_SUB : SK_FUNCTION;
     TypeRef t = noType();
-    if (kind == SK_FUNCTION) {
-        TypeBase st = suffixType(s->suffix);
-        t = makeType(st != TB_NONE ? st : defType(name[0]));
-    }
+    if (kind == SK_FUNCTION && !resultType(s, name, t))
+        return;
+    if (s->b)
+        s->flags |= SF_PARAMS;      /* AS type without a list: none, as VB */
     unsigned count;
     bool ok;
     Param *p = params(s->list, count, ok);
@@ -2519,10 +2568,8 @@ void Sema::procStmt(Stmt *s)
     upperName(name, sizeof name, s->name, (int)strlen(s->name));
     SymKind kind = s->kind == S_SUB ? SK_SUB : SK_FUNCTION;
     TypeRef t = noType();
-    if (kind == SK_FUNCTION) {
-        TypeBase st = suffixType(s->suffix);
-        t = makeType(st != TB_NONE ? st : defType(name[0]));
-    }
+    if (kind == SK_FUNCTION)
+        resultType(s, name, t);
 
     /*
      * Enter the procedure whatever happens (the parser opened the block):
@@ -2568,6 +2615,8 @@ void Sema::procStmt(Stmt *s)
     sym->flags |= SYF_DEFINED | SYF_PARAMS;
     if (s->flags & SF_STATIC)
         sym->flags |= SYF_STATIC;
+    if (s->b)
+        sym->flags |= SYF_AS;
     proc_ = sym;
     addParamLocals(s->list, p);
 }

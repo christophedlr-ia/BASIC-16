@@ -401,7 +401,9 @@ TEST(sema_procedures)
     CHECK_STR(analyze("DECLARE FUNCTION F (X)\nF = 1"), "Variable required");
     CHECK_STR(analyze("DECLARE FUNCTION F ()\nDECLARE FUNCTION G ()\n"
                       "FUNCTION G\nF = 1\nEND FUNCTION"), "Variable required");
-    CHECK_STR(analyze("DECLARE FUNCTION F ()\nPRINT F; F()"), "Syntax error");
+    /* F(): refused by BC, accepted as in VB when F has no parameters */
+    CHECK_STR(analyze("DECLARE FUNCTION F ()\nPRINT F; F()"), "");
+    CHECK_STR(analyze("DECLARE FUNCTION F (X)\nPRINT F()"), "Syntax error");
     CHECK_STR(analyze("SUB S\nDIM SHARED X\nEND SUB"),
               "Simple or array variable expected");
 }
@@ -623,4 +625,35 @@ TEST(sema_statements)
     CHECK_STR(analyze("WHILE \"x\": WEND"), "Type mismatch");
     CHECK_STR(analyze("PRINT USING 5; 1"), "String expression required");
     CHECK_STR(analyze("IF 1 THEN X$ = 1 ELSE PRINT"), "Type mismatch");
+}
+
+/* VB: FUNCTION ... AS type, records as results, BYVAL strings and records */
+#define TYPE_R "TYPE R\nA AS INTEGER\nS AS STRING * 4\nEND TYPE\n"
+TEST(sema_vb_functions)
+{
+    CHECK_STR(analyze("DECLARE FUNCTION F (X) AS LONG\nPRINT F(1) + F&(2)\n"
+                      "FUNCTION F (X) AS LONG\nF = X\nEND FUNCTION"), "");
+    CHECK_STR(analyze("DECLARE FUNCTION F (X) AS LONG\n"
+                      "FUNCTION F (X)\nEND FUNCTION"),
+              "Duplicate definition");
+    CHECK_STR(analyze("DECLARE FUNCTION F% (X) AS LONG"), "Syntax error");
+    CHECK_STR(analyze("DECLARE FUNCTION F AS NOTYPE"), "TYPE not defined");
+    CHECK_STR(analyze("DECLARE FUNCTION F AS STRING\nPRINT F + 1"),
+              "Type mismatch");
+    CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F (X) AS R\nDIM V AS R\n"
+                      "V = F(1)\nPRINT F(1).A; F(2).S\n"
+                      "FUNCTION F (X) AS R\nF.A = 1\nF.S = \"a\"\n"
+                      "F.A = F.A + 1\nDIM W AS R\nF = W\nEND FUNCTION"), "");
+    CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F AS R\nPRINT F.A; F().A"),
+              "");
+    CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F AS R\nPRINT F.B"),
+              "Element not defined");
+    CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F (X) AS R\nPRINT F.A"),
+              "Argument-count mismatch");
+    CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F (X) AS R\nF(1).A = 2"),
+              "Variable required");
+    CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F AS R\nF.A = 2"),
+              "Variable required");
+    CHECK_STR(analyze(TYPE_R "DECLARE FUNCTION F AS R\nX = F"),
+              "Typed variable not allowed in expression");
 }

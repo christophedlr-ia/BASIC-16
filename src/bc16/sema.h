@@ -119,6 +119,7 @@ private:
     void typeElement(Stmt *s);
     void endType();
     void declareStmt(Stmt *s);
+    bool resultType(Stmt *s, const char *name, TypeRef &t);
     void procStmt(Stmt *s);
     void defFnStmt(Stmt *s);
     void callStmt(Stmt *s);
@@ -145,6 +146,7 @@ private:
     TypeRef binaryOp(Expr *e);
     TypeRef builtin(Expr *e);
     TypeRef fnCall(Expr *e, const char *name);
+    bool isFunction(const Expr *e) const;
     TypeRef lvalue(Expr *e, bool simpleOnly);
     void callArgs(Symbol *proc, Expr *args, int line, int col,
                   bool calls = false);

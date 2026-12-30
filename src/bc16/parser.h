@@ -129,6 +129,7 @@ private:
     Stmt *typeStmt();
     Stmt *procStmt(StmtKind kind);
     Stmt *declareStmt();
+    void resultType(Stmt *s);
     Stmt *defFnStmt();
     Stmt *callStmt();
     Stmt *genericStmt();

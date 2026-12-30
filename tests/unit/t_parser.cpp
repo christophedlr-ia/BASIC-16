@@ -431,6 +431,11 @@ TEST(parse_procedures)
               "(declare sub S cdecl (alias \"_s\") (params (decl byval X as LONG) "
               "(decl seg Y) (decl Z as ANY) (decl A())))");
     CHECK_STR(parse("DECLARE SUB T"), "(declare sub T)");
+    /* VB: the type of the result */
+    CHECK_STR(parse("DECLARE FUNCTION F (X) AS R"),
+              "(declare function F (params (decl X)) as R)");
+    CHECK_STR(parse("FUNCTION F AS LONG STATIC\nEND FUNCTION"),
+              "(function F as LONG static) | (end-function)");
     /* QBX.BI: inarray(1) = one-dimensional array parameter; "_" continues */
     CHECK_STR(parse("DECLARE SUB I86 (n AS INTEGER,_\n   inarray(1) AS INTEGER)"),
               "(declare sub I86 (params (decl n as INTEGER) (decl inarray(1) as INTEGER)))");

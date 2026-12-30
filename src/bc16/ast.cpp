@@ -519,6 +519,8 @@ void stmt(Out &o, const Stmt *s)
         open(o, s->kind == S_SUB ? "sub " : "function ");
         name(o, s->name, s->suffix);
         list(o, s->list);
+        if (s->b)
+            typeOf(o, s->b);
         if (s->flags & SF_STATIC)
             o.put(" static");
         break;
@@ -543,6 +545,8 @@ void stmt(Out &o, const Stmt *s)
             list(o, s->list);
             o.putc(')');
         }
+        if (s->b)
+            typeOf(o, s->b);
         break;
     case S_DEF_FN:
         open(o, "def ");

@@ -300,6 +300,9 @@ private:
     /* Any variable or element: code may be emitted (BX, ES, SI), so m must
        be used right away; stable() tells when no code is needed. */
     bool lval(Expr *e, Mem &m);
+    static const Expr *recordFn(const Expr *e);
+    bool memResult(const Symbol *f) const;
+    void clearResult(unsigned size);
     bool stable(const Expr *e);
     bool simpleStr(Expr *e);
     ArrInfo *elemArray(Expr *e, Expr **index, int *off);

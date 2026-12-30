@@ -2293,7 +2293,20 @@ Expr *Parser::paramList()
     return head;
 }
 
-/* SUB name [(params)] [STATIC] / FUNCTION name[suffix] [(params)] [STATIC] */
+/* AS type after FUNCTION name (params), as in VB */
+void Parser::resultType(Stmt *s)
+{
+    if (err_ || !isKw(KW_AS))
+        return;
+    Expr *d = newExpr(E_DECL);
+    d->name = s->name;
+    d->suffix = s->suffix;
+    if (typeClause(d, false))
+        s->b = d;
+}
+
+/* SUB name [(params)] [STATIC]
+   FUNCTION name[suffix] [(params)] [AS type] [STATIC] */
 Stmt *Parser::procStmt(StmtKind kind)
 {
     Stmt *s = newStmt(kind);
@@ -2313,6 +2326,10 @@ Stmt *Parser::procStmt(StmtKind kind)
         s->list = paramList();
     if (!err_ && acceptKw(KW_STATIC))
         s->flags |= SF_STATIC;
+    if (kind == S_FUNCTION)
+        resultType(s);
+    if (!err_ && acceptKw(KW_STATIC))
+        s->flags |= SF_STATIC;
     if (err_)
         return 0;
     if (kind == S_SUB)
@@ -2321,7 +2338,7 @@ Stmt *Parser::procStmt(StmtKind kind)
     return s;
 }
 
-/* DECLARE SUB|FUNCTION name [CDECL] [ALIAS "name"] [(params)] */
+/* DECLARE SUB|FUNCTION name [CDECL] [ALIAS "name"] [(params)] [AS type] */
 Stmt *Parser::declareStmt()
 {
     Stmt *s = newStmt(S_DECLARE);
@@ -2353,6 +2370,8 @@ Stmt *Parser::declareStmt()
         s->flags |= SF_PARAMS;
         s->list = paramList();
     }
+    if (s->kw == KW_FUNCTION)
+        resultType(s);
     if (err_)
         return 0;
     if (s->kw == KW_SUB)
