@@ -607,6 +607,13 @@ bool Sema::sameParams(Symbol *proc, const Param *p, unsigned count,
     return true;
 }
 
+/* (types.h) */
+double toSingle(double d)
+{
+    volatile float f = (float)d;
+    return (double)f;
+}
+
 /* ---------------------------------------------------------------- */
 /* Constants                                                          */
 /* ---------------------------------------------------------------- */

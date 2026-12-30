@@ -266,6 +266,9 @@ void CodeGen::dbgSymbol(Symbol *s)
         return;
     }
     unsigned flags = varFlags(s);
+    if ((s->flags & SYF_PARAM) && proc_ && s->number < proc_->count &&
+        (proc_->params[s->number].flags & DF_BYVAL))
+        flags |= DVF_BYVAL;
     if (s->kind == SK_VAR) {
         if ((s->flags & SYF_PARAM) ? !proc_ && !fn_
                                    : !(s->flags & SYF_ALLOC)) {

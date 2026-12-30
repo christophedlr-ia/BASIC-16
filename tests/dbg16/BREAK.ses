@@ -35,7 +35,7 @@ six 1001
 (dbg16) break breakkey
 Breakpoint 2 at XXXX:XXXX
 (dbg16) info b
-1   BREAK.BAS:12
+1   BREAK.BAS:12, met 1 time
 2   XXXX:XXXX
 (dbg16) run
 one

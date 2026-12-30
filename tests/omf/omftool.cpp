@@ -343,8 +343,8 @@ static void dbgAddr(DbgRecord &r)
 static void dbgFlags(unsigned f)
 {
     static const char *const names[] = { "as", "shared", "static", "param",
-                                         "result" };
-    for (int i = 0; i < 5; ++i)
+                                         "result", "byval" };
+    for (int i = 0; i < 6; ++i)
         if (f & (1u << i))
             printf(" %s", names[i]);
 }

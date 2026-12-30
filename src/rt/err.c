@@ -370,6 +370,19 @@ static void leave_frames(ushort f, ushort cs, ushort k)
     str_leave(f, f - 0x12 - FW(f, F_LOCALS));
 }
 
+/* DBG16 calls a procedure of the program: rt_barrier is the frame where the
+   program is stopped, whose handlers do not take the errors of that
+   procedure. After such an error, rt_leave() leaves the frames inside f. */
+ushort rt_barrier;
+#pragma aux rt_barrier "*"
+#pragma aux (bcproc) rt_leave "*"
+void __far rt_leave(ushort f, ushort cs, ushort k)
+{
+    if (in_handler && h_bp < f)
+        in_handler = 0;
+    leave_frames(f, cs, k);
+}
+
 /* The address that takes the errors of code offset k of cs, run by frame
    f, in a TRY of f; or the GOSUB that led there is in one. *gos: the GOSUBs
    that are still running there. */
@@ -424,6 +437,8 @@ void __far rt_trap(int code, ushort cs, ushort k, ushort at_cs, ushort at_ip,
         }
         caller_of(f, &c, &ip);
         f = FW(f, F_PREV);
+        if (f == rt_barrier)
+            return;
     }
     if (in_handler)
         return;

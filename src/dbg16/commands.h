@@ -5,7 +5,7 @@
 #define B16_COMMANDS_H
 
 #include "engine.h"
-#include "vars.h"
+#include "watch.h"
 
 namespace b16 {
 
@@ -33,8 +33,17 @@ private:
     /* "[file:]line[.column]", or a procedure or public name; 0: here */
     bool location(const char *text, U16 &seg, U16 &off, Place &p);
     void place(char *buf, U16 seg, U16 off, const Place &p);
-    void setBreak(const char *arg, bool temporary);
+    void setBreak(char *arg, bool temporary);
     void change(const char *arg, int what);
+    void condition(const char *arg);
+    void ignore(const char *arg);
+    void watch(char *arg);
+    void display(const char *arg);
+    void undisplay(const char *arg);
+    void showDisplays();
+    void showWatches();
+    bool showValue(const char *text);
+    void call(const char *arg);
     void info(const char *arg);
     bool running();
     void print(const char *arg);
@@ -49,6 +58,16 @@ private:
 
     Engine &e_;
     Vars vars_;
+    Eval eval_;
+    Watcher watcher_;
+    enum { DISPLAYS = 8 };
+    struct Display {
+        int number;                     /* 0: free */
+        char text[EXPR_TEXT];
+    };
+    Display displays_[DISPLAYS];
+    int lastDisplay_;
+    Val result_;
     Frame frame_;                       /* the one that is looked at */
     int level_;                         /* its number: 0, the innermost */
     Var *value_;

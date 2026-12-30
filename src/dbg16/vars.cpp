@@ -8,14 +8,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "number.h"
+#include "eval.h"
 #include "../common/platform.h"
 
 namespace b16 {
 
 static const char NOT_FOUND[] = "No such variable here";
+static const char NO_ELEMENT[] = "No such element";
 static const char MISMATCH[] = "Type mismatch";
-static const char OVER[] = "Overflow";
+static const char OVERFLOW[] = "Overflow";
 
 enum { MAX_ITEMS = 200, MAX_TEXT = 200 };
 
@@ -31,8 +32,15 @@ Vars::Vars(Engine &e)
     work_ = (Var *)malloc(sizeof(Var));
     source_ = (Var *)malloc(sizeof(Var));
     field_ = (Var *)malloc(sizeof(Var));
-    subs_ = (Var *)malloc(NESTED * sizeof(Var));
-    nested_ = 0;
+    slots_ = (Var *)malloc(SLOTS * sizeof(Var));
+    used_ = 0;
+    eval_ = 0;
+    tracker = 0;
+    framed = false;
+    memset(found_, 0, sizeof found_);
+    memset(elements_, 0, sizeof elements_);
+    nextFound_ = nextElement_ = 0;
+    meProc_ = 0;
 }
 
 Vars::~Vars()
@@ -40,7 +48,7 @@ Vars::~Vars()
     free(work_);
     free(source_);
     free(field_);
-    free(subs_);
+    free(slots_);
 }
 
 static void copyName(char *to, const char *from)
@@ -49,13 +57,15 @@ static void copyName(char *to, const char *from)
     to[41] = '\0';
 }
 
-static U16 word(U16 seg, U16 off)
+U16 Vars::word(U16 seg, U16 off)
 {
+    note(seg, off, 2);
     return Target::wordAt(seg, off);
 }
 
-static void read(U16 seg, U16 off, U8 *to, unsigned n)
+void Vars::read(U16 seg, U16 off, U8 *to, unsigned n)
 {
+    note(seg, off, (U16)n);
     while (n--)
         *to++ = Target::byteAt(seg, off++);
 }
@@ -109,10 +119,14 @@ bool Vars::type(U16 module, int tag, U16 number)
             k.tag = (U8)tag;
             k.module = module;
             k.number = number;
+            k.size = 0;
         }
         base_ = tag == DBG_CLASS ? (U16)r_.word() : 0;
         size_ = (U16)r_.word();
         copyName(typeName_, r_.rest());
+        for (i = 0; i < KNOWN; ++i)
+            if (known_[i].at == at)
+                known_[i].size = size_;
         return true;
     }
 }
@@ -156,6 +170,11 @@ U16 Vars::classAt(U16 module, U16 number)
     if (!type(module, DBG_CLASS, number))
         return 0;
     strcpy(name, typeName_);
+    return findClassAt(name);
+}
+
+U16 Vars::findClassAt(const char *name)
+{
     for (U16 m = 0; m < d_.modules(); ++m) {
         if (!d_.module(m))
             break;
@@ -175,8 +194,24 @@ U16 Vars::classAt(U16 module, U16 number)
     return 0;
 }
 
+/* The same for a name that the module knows (also of an interface that is
+   only declared there); 0: none */
+U16 Vars::classNamed(U16 module, const char *name)
+{
+    if (!d_.module(module))
+        return 0;
+    while (d_.next(r_))
+        if (r_.tag == DBG_CLASS) {
+            r_.pos = 6;
+            if (strcmp(r_.rest(), name) == 0)
+                return findClassAt(name);
+        }
+    return 0;
+}
+
 unsigned Vars::sizeOf(U16 module, TypeRef t)
 {
+    int i;
     switch (t.base) {
     case TB_INTEGER: case TB_OBJECT:
         return 2;
@@ -185,6 +220,10 @@ unsigned Vars::sizeOf(U16 module, TypeRef t)
     case TB_FIXSTR:
         return t.arg;
     case TB_RECORD:
+        for (i = 0; i < KNOWN; ++i)
+            if (known_[i].tag == DBG_TYPE && known_[i].size &&
+                known_[i].module == module && known_[i].number == t.arg)
+                return known_[i].size;
         return type(module, DBG_TYPE, t.arg) ? size_ : 0;
     default:
         return 8;
@@ -276,6 +315,7 @@ bool Vars::fromRecord(const Frame &f, Var &v)
     if (storage == DST_NONE) {
         v.kind = V_NEVER;
     } else if (storage != DST_STATIC) {
+        framed = true;
         if (!f.bp) {
             v.kind = V_LOST;
             return true;
@@ -307,34 +347,48 @@ bool Vars::me(const Frame &f, Var &v)
     char name[42];
     if (!f.proc || !(f.proc->flags & DPF_METHOD) || !f.module)
         return false;
-    copyName(name, f.proc->name);
-    char *dot = strchr(name, '.');
-    if (!dot)
-        return false;
-    *dot = '\0';
-    U16 module = (U16)e_.map().number(f.module);
-    if (!d_.module(module))
-        return false;
-    while (d_.next(r_)) {
-        if (r_.tag != DBG_CLASS)
-            continue;
-        v.type = makeType(TB_OBJECT, r_.word());
-        r_.word();
-        r_.word();
-        if (strcmp(r_.rest(), name) != 0)
-            continue;
-        strcpy(v.name, "ME");
-        v.kind = f.bp ? V_PLACE : V_LOST;
-        v.flags = DVF_AS;
-        v.fixed = true;
-        v.array = v.descriptor = false;
-        v.module = module;
-        v.seg = e_.dgroup();
-        v.off = (U16)(f.bp + 6);
-        return true;
+    if (f.proc != meProc_) {
+        copyName(name, f.proc->name);
+        char *dot = strchr(name, '.');
+        if (!dot)
+            return false;
+        *dot = '\0';
+        meModule_ = (U16)e_.map().number(f.module);
+        if (!d_.module(meModule_))
+            return false;
+        for (;;) {
+            if (!d_.next(r_))
+                return false;
+            if (r_.tag != DBG_CLASS)
+                continue;
+            meType_ = makeType(TB_OBJECT, r_.word());
+            r_.word();
+            r_.word();
+            if (strcmp(r_.rest(), name) == 0)
+                break;
+        }
+        meProc_ = f.proc;
     }
-    return false;
+    framed = true;
+    strcpy(v.name, "ME");
+    v.type = meType_;
+    v.kind = f.bp ? V_PLACE : V_LOST;
+    v.flags = DVF_AS;
+    v.fixed = true;
+    v.array = v.descriptor = false;
+    v.module = meModule_;
+    v.seg = e_.dgroup();
+    v.off = (U16)(f.bp + 6);
+    return true;
 }
+
+/* While names are searched, nothing is noted */
+struct Quiet {
+    Tracker *&at;
+    Tracker *was;
+    Quiet(Tracker *&t) : at(t), was(t) { t = 0; }
+    ~Quiet() { at = was; }
+};
 
 /* The variable called name in f. The order is BASIC's: the procedure's own,
    the fields of ME, the shared ones of the module level */
@@ -348,6 +402,26 @@ const char *Vars::lookup(const char *name, char suffix, bool array,
     int count = 0;
     TypeRef shared = makeType(TB_NONE);
     bool all = global || !f.proc || f.proc->kind == DPK_DEFFN;
+    bool small = strlen(name) < SHORT;
+    int i;
+    for (i = 0; small && i < CACHE; ++i) {
+        const Found &c = found_[i];
+        if (c.module != f.module || c.proc != f.proc || c.array != array ||
+            c.global != global || c.suffix != suffix ||
+            strcmp(c.name, name) != 0)
+            continue;
+        if (c.field)
+            return me(f, v) ? member(v, name, suffix) : NOT_FOUND;
+        r_.tag = c.tag;
+        r_.len = c.len;
+        memcpy(r_.data, c.data, c.len + 1);
+        fromRecord(f, v);
+        return 0;
+    }
+    Found &keep = found_[nextFound_];
+    Quiet quiet(tracker);
+    bool wasFramed = framed;            /* (most of what is read below is
+                                           not the one) */
     if (!global && enterProc(f)) {
         for (;;) {
             at = d_.mark();
@@ -362,14 +436,27 @@ const char *Vars::lookup(const char *name, char suffix, bool array,
                 found = at;
             ++count;
         }
+        framed = wasFramed;
         if (!count && me(f, v)) {
             if (!array && !suffix && strcmp(name, "ME") == 0)
                 return 0;
             if (v.kind == V_PLACE) {
                 const char *err = member(v, name, suffix);
-                if (!err && v.array == array)
+                if (!err && v.array == array) {
+                    if (small) {
+                        strcpy(keep.name, name);
+                        keep.suffix = suffix;
+                        keep.array = array;
+                        keep.global = global;
+                        keep.field = true;
+                        keep.proc = f.proc;
+                        keep.module = f.module;
+                        nextFound_ = (nextFound_ + 1) % CACHE;
+                    }
                     return 0;
+                }
             }
+            framed = wasFramed;
         }
     }
     if (!found) {
@@ -405,6 +492,20 @@ const char *Vars::lookup(const char *name, char suffix, bool array,
     d_.module(e_.map().number(f.module));
     d_.back(found);
     d_.next(r_);
+    if (small && r_.len < sizeof keep.data) {
+        strcpy(keep.name, name);
+        keep.suffix = suffix;
+        keep.array = array;
+        keep.global = global;
+        keep.field = false;
+        keep.proc = f.proc;
+        keep.module = f.module;
+        keep.tag = r_.tag;
+        keep.len = r_.len;
+        memcpy(keep.data, r_.data, r_.len + 1);
+        nextFound_ = (nextFound_ + 1) % CACHE;
+    }
+    framed = wasFramed;
     fromRecord(f, v);
     return 0;
 }
@@ -429,7 +530,18 @@ const char *Vars::member(Var &v, const char *name, char suffix)
     } else if (v.type.base != TB_RECORD) {
         return "Not a record or an object";
     }
-    while (type(module, tag, number)) {
+    Element &c = elements_[nextElement_];
+    const Element *e = 0;
+    bool small = strlen(name) < SHORT;
+    for (int i = 0; small && i < CACHE && !e; ++i) {
+        const Element &k = elements_[i];
+        if (k.tag == tag && k.module == module && k.number == number &&
+            k.suffix == suffix && strcmp(k.name, name) == 0)
+            e = &k;
+    }
+    static Element big;                 /* a long name */
+    U16 first = number;
+    while (!e && type(module, tag, number)) {
         U16 base = base_;
         while (d_.next(r_) && r_.tag == elem) {
             TypeRef t;
@@ -439,22 +551,38 @@ const char *Vars::member(Var &v, const char *name, char suffix)
             U8 dims = elem == DBG_FIELD ? (U8)r_.byte() : 0;
             if (strcmp(r_.rest(), name) != 0 || !suits(t.base, suffix))
                 continue;
-            copyName(v.name, name);
-            v.flags = DVF_AS;
-            v.fixed = false;
-            v.module = module;
-            v.type = t;
-            v.seg = seg;
-            v.off = (U16)(off + disp);
-            v.array = v.descriptor = dims != 0;
-            v.dims = dims;
-            return 0;
+            Element &to = small ? c : big;
+            if (small) {
+                strcpy(to.name, name);
+                nextElement_ = (nextElement_ + 1) % CACHE;
+            }
+            to.suffix = suffix;
+            to.tag = (U8)tag;
+            to.module = module;
+            to.number = first;
+            to.type = t;
+            to.disp = disp;
+            to.dims = dims;
+            e = &to;
+            break;
         }
         if (!base)
             break;
         number = base;
     }
-    return "No such element";
+    if (!e)
+        return NO_ELEMENT;
+    copyName(v.name, name);
+    v.kind = V_PLACE;
+    v.flags = DVF_AS;
+    v.fixed = false;
+    v.module = module;
+    v.type = e->type;
+    v.seg = seg;
+    v.off = (U16)(off + e->disp);
+    v.array = v.descriptor = e->dims != 0;
+    v.dims = e->dims;
+    return 0;
 }
 
 /* The dimensions of an array, from its descriptor if it has one: then
@@ -516,12 +644,6 @@ const char *Vars::element(Var &v, const long *subs, int n)
     return 0;
 }
 
-static void blanks(const char *&p)
-{
-    while (*p == ' ' || *p == '\t')
-        ++p;
-}
-
 /* p: after "(". v is an array: its element, or all of it for "()" */
 const char *Vars::subscripts(const char *&p, const Frame &f, Var &v)
 {
@@ -534,43 +656,17 @@ const char *Vars::subscripts(const char *&p, const Frame &f, Var &v)
         return 0;
     }
     for (;;) {
-        U8 b[8];
-        const char *err;
-        blanks(p);
-        if (isalpha((unsigned char)*p) || *p == ':') {
-            /* (memory was taken before the program came) */
-            if (nested_ == NESTED)
-                return "Too many arrays in subscripts";
-            Var *w = &subs_[nested_++];
-            err = find(p, f, *w);
-            if (!err && (w->array || !isNumeric(w->type.base)))
-                err = MISMATCH;
-            if (!err && w->kind != V_PLACE && w->kind != V_CONST)
-                err = "A subscript is not available";
-            if (!err) {
-                Number x;
-                if (w->kind == V_PLACE)
-                    read(w->seg, w->off, w->data, 8);
-                toNumber(w->type.base, w->data, x);
-                if (!fromNumber(x, TB_LONG, b))
-                    err = OVER;
-            }
-            --nested_;
-        } else {
-            err = readNumber(p, &p, TB_LONG, b);
-        }
+        const char *err = eval_->whole(p, f, subs[n]);
         if (err)
             return err;
-        if (n == MAX)
-            return "Too many subscripts";
-        memcpy(&subs[n++], b, 4);
+        ++n;
         blanks(p);
-        if (*p == ',') {
+        if (*p == ',' && n < MAX) {
             ++p;
             continue;
         }
         if (*p != ')')
-            return "Not understood: ) is missing";
+            return *p == ',' ? "Too many subscripts" : NO_PAREN;
         ++p;
         break;
     }
@@ -579,7 +675,7 @@ const char *Vars::subscripts(const char *&p, const Frame &f, Var &v)
 }
 
 /* A name (letters, digits; and periods, if dots) and its type suffix */
-static bool getName(const char *&p, char *name, char &suffix, bool dots)
+bool getName(const char *&p, char *name, char &suffix, bool dots)
 {
     int n = 0;
     if (!isalpha((unsigned char)*p))
@@ -600,7 +696,7 @@ const char *Vars::find(const char *&p, const Frame &f, Var &v)
 {
     char name[42], suffix;
     const char *err, *start;
-    if (!work_ || !source_ || !field_ || !subs_)
+    if (!ready())
         return "Out of memory";
     blanks(p);
     bool global = p[0] == ':' && p[1] == ':';
@@ -623,8 +719,24 @@ const char *Vars::find(const char *&p, const Frame &f, Var &v)
         suffix = '\0';
         p = start + strlen(name);
     }
-    if (err)
+    if (err) {
+        if (err == NOT_FOUND)
+            p = start;
         return err;
+    }
+    return follow(p, f, v);
+}
+
+bool Vars::missing(const char *err, bool &first)
+{
+    first = err == NOT_FOUND;
+    return first || err == NO_ELEMENT;
+}
+
+const char *Vars::follow(const char *&p, const Frame &f, Var &v)
+{
+    char name[42], suffix;
+    const char *err;
     for (;;) {
         const char *q = p;
         blanks(q);
@@ -638,11 +750,14 @@ const char *Vars::find(const char *&p, const Frame &f, Var &v)
             if (v.array)
                 return 0;
         } else if (*p == '.') {
-            ++p;
+            const char *at = ++p;
             if (!getName(p, name, suffix, false))
                 return "Not understood: a name is missing after .";
-            if ((err = member(v, name, suffix)) != 0)
+            if ((err = member(v, name, suffix)) != 0) {
+                if (err == NO_ELEMENT && v.type.base == TB_OBJECT)
+                    p = at;
                 return err;
+            }
         } else {
             return 0;
         }
@@ -902,12 +1017,76 @@ void Vars::line(const Var &v, const char *name, Sink &out)
     showLine(*work_, name, 0, out);
 }
 
-/* (a result, which is never an array) */
-void Vars::show(const Var &v, Sink &out)
+void Vars::show(const Val &x, Sink &out)
 {
+    U8 b[8];
+    char buf[NUMBER_TEXT];
+    TypeRef t;
     left_ = MAX_ITEMS;
     maxText_ = MAX_TEXT;
-    item(v.module, v.type, v.seg, v.off, 0, out);
+    t.base = x.base;
+    t.arg = x.arg;
+    if (isStringType(x.base)) {
+        text(0, 0, x.s, x.len, out);
+    } else if (isNumeric(x.base)) {
+        const char *err = toBytes(x, x.base, b);
+        if (!err)
+            numberText(x.base, b, buf);
+        out.put(err ? err : buf);
+    } else if (x.base == TB_OBJECT) {
+        /* (item() reads its address wherever it is) */
+        const U8 *at = (const U8 *)&x.object;
+        item(x.module, t, (U16)((unsigned long)at >> 16),
+             (U16)(unsigned long)at, 0, out);
+    } else if (x.base == TB_RECORD && !x.array) {
+        item(x.module, t, x.seg, x.off, 0, out);
+    } else {
+        out.put("(nothing)");
+    }
+}
+
+/* The parameters of a procedure in the order of its arguments: their
+   number, -1 if it is not known */
+int Vars::params(const Proc *q, Param *list, int max, TypeRef &result)
+{
+    Frame f;
+    int n = 0, i;
+    f.proc = q;
+    f.module = e_.map().moduleAt(q->seg, q->off);
+    if (!enterProc(f))
+        return -1;
+    r_.pos = 8;
+    result.base = (unsigned char)r_.byte();
+    result.arg = (unsigned short)r_.word();
+    while (d_.next(r_) && r_.tag != DBG_ENDPROC) {
+        int tag = r_.tag & ~DBG_ADDR;
+        if (tag != DBG_VAR && tag != DBG_ARRAY)
+            continue;
+        Param p;
+        p.seg = p.off = 0;
+        if (r_.tag & DBG_ADDR) {
+            p.seg = e_.abs((U16)r_.word());
+            p.off = (U16)r_.word();
+        }
+        p.array = tag == DBG_ARRAY;
+        p.type.base = (unsigned char)r_.byte();
+        p.type.arg = (unsigned short)r_.word();
+        p.flags = (U8)r_.byte();
+        p.storage = (U8)r_.byte();
+        if (!(p.flags & DVF_PARAM))
+            continue;
+        if (n == max || p.storage == DST_NONE)
+            return -1;
+        if (p.storage != DST_STATIC)
+            p.off = (U16)r_.word();
+        /* the first one is the highest in a frame; the lowest of a DEF FN */
+        for (i = n++; i > 0 && (p.storage == DST_STATIC
+                                ? list[i - 1].off > p.off
+                                : list[i - 1].off < p.off); --i)
+            list[i] = list[i - 1];
+        list[i] = p;
+    }
+    return n;
 }
 
 static void fullName(const Var &v, char *buf)
@@ -939,7 +1118,7 @@ void Vars::list(const Frame &f, bool module, Sink &out)
     char name[44];
     int n, i;
     bool any = false;
-    if (!work_ || !source_ || !field_ || !subs_ || !f.module) {
+    if (!ready() || !f.module) {
         out.put("No debugging information here\n");
         return;
     }
@@ -1002,7 +1181,7 @@ void Vars::params(const Frame &f, Sink &out)
     U16 where[MAX];
     char name[44];
     int n = 0, i, k;
-    if (!work_ || !source_ || !field_ || !subs_ || !enterProc(f))
+    if (!ready() || !enterProc(f))
         return;
     U16 number = (U16)e_.map().number(f.module);
     for (;;) {
@@ -1095,12 +1274,90 @@ const char *Vars::setObject(const Var &v, U16 object)
     return e_.call("B$OBJS", args, 3);
 }
 
-const char *Vars::assign(const Var &v, const char *p, const Frame &f)
+/* ------------------------------------------------------------------ */
+/* Values */
+
+const char *convert(Val &v, int base)
 {
-    static U8 str[256];
-    static const char junk[] = "Not understood after the value";
     U8 b[8];
-    const char *err;
+    Number k;
+    if (!isNumeric(v.base) || !isNumeric(base))
+        return v.base == base || (isStringType(v.base) && isStringType(base))
+               ? 0 : MISMATCH;
+    if (v.base == base)
+        return 0;
+    setNumber(k, 10000);
+    if (v.base == TB_CURRENCY && !v.n.special)
+        divNumbers(v.n, k, v.n);
+    v.base = (U8)base;
+    if (base == TB_SINGLE || base == TB_DOUBLE)
+        return 0;
+    if (v.n.special)
+        return OVERFLOW;
+    if (base == TB_CURRENCY) {
+        mulNumbers(v.n, k, v.n);
+        base = TB_NONE;
+    }
+    if (!fromNumber(v.n, base, b))
+        return OVERFLOW;
+    toNumber(base, b, v.n);
+    return 0;
+}
+
+const char *toBytes(const Val &v, int base, U8 *bytes)
+{
+    Val x = v;
+    const char *err = convert(x, base);
+    if (err)
+        return err;
+    return fromNumber(x.n, base == TB_CURRENCY ? TB_NONE : base, bytes)
+           ? 0 : OVERFLOW;
+}
+
+const char *Vars::load(const Var &v, Val &x)
+{
+    U8 b[8];
+    memset(&x, 0, sizeof x);
+    if (v.kind != V_PLACE && v.kind != V_CONST)
+        return v.kind == V_NEVER ? "This variable is never used"
+                                 : "Not available here";
+    x.base = v.type.base;
+    x.arg = v.type.arg;
+    x.module = v.module;
+    x.array = v.array;
+    x.place = v.kind == V_PLACE;
+    x.seg = v.seg;
+    x.off = v.off;
+    if (v.array || v.type.base == TB_RECORD)
+        return 0;
+    if (isNumeric(x.base)) {
+        if (x.place)
+            read(v.seg, v.off, b, sizeOf(v.module, v.type));
+        toNumber(x.base == TB_CURRENCY ? TB_NONE : x.base,
+                 x.place ? b : v.data, x.n);
+    } else if (x.base == TB_OBJECT) {
+        x.object = word(v.seg, v.off);
+    } else if (!x.place) {
+        x.s = v.data;
+        x.len = v.len;
+    } else if (x.base == TB_FIXSTR) {
+        x.s = (const U8 *)((unsigned long)v.seg << 16 | v.off);
+        x.len = v.type.arg;
+        note(v.seg, v.off, x.len);
+    } else {
+        if (moduleFlags(v.module) & DMF_FARSTR)
+            return "Far strings cannot be read";
+        x.len = word(v.seg, v.off);
+        U16 off = word(v.seg, (U16)(v.off + 2));
+        x.s = (const U8 *)((unsigned long)e_.dgroup() << 16 | off);
+        note(e_.dgroup(), off, x.len);
+    }
+    return 0;
+}
+
+const char *Vars::assign(const Var &v, const Val &x)
+{
+    U8 b[8];
     int base = v.type.base;
     unsigned i, n;
     if (v.kind != V_PLACE)
@@ -1111,101 +1368,39 @@ const char *Vars::assign(const Var &v, const char *p, const Frame &f)
         return "Only one element can be changed";
     if (v.fixed)
         return "ME cannot be changed";
-    blanks(p);
-    if (*p == '"') {
-        for (n = 0, ++p; *p && *p != '"' && n < 255; ++p)
-            str[n++] = (U8)*p;
-        if (*p == '"')
-            ++p;
-        blanks(p);
-        if (*p)
-            return junk;
-        if (!isStringType(base))
-            return MISMATCH;
-        if (base == TB_STRING)
-            return setString(v, str, (U16)n);
-        for (i = 0; i < v.type.arg; ++i)
-            Target::poke(v.seg, (U16)(v.off + i), i < n ? str[i] : ' ');
-        return 0;
-    }
-    if (!isalpha((unsigned char)*p) && *p != ':') {
-        if (!*p)
-            return "A value is missing";
-        err = readNumber(p, &p, isNumeric(base) ? base : TB_DOUBLE, b);
-        if (err)
-            return err;
-        blanks(p);
-        if (*p)
-            return junk;
-        if (!isNumeric(base))
-            return MISMATCH;
-        write(v.seg, v.off, b, sizeOf(v.module, v.type));
-        return 0;
-    }
-    if (strnicmp(p, "NOTHING", 7) == 0 && !p[7])
-        return base == TB_OBJECT ? setObject(v, 0) : MISMATCH;
-
-    /* another variable */
-    Var &s = *source_;
-    if ((err = find(p, f, s)) != 0)
-        return err;
-    blanks(p);
-    if (*p)
-        return junk;
-    if (s.kind != V_PLACE && s.kind != V_CONST)
-        return "The value is not available";
-    if (s.array)
+    if (x.array)
         return MISMATCH;
-    int from = s.type.base;
-    if (isNumeric(base) && isNumeric(from)) {
-        Number x;
-        if (s.kind == V_PLACE)
-            read(s.seg, s.off, s.data, 8);
-        toNumber(from, s.data, x);
-        if (!fromNumber(x, base, b))
-            return OVER;
-        write(v.seg, v.off, b, sizeOf(v.module, v.type));
-        return 0;
+    if (isNumeric(base)) {
+        const char *err = toBytes(x, base, b);
+        if (!err)
+            write(v.seg, v.off, b, sizeOf(v.module, v.type));
+        return err;
     }
-    if (isStringType(base) && isStringType(from)) {
-        U16 seg = s.seg, off = s.off, len = s.type.arg;
-        if (s.kind == V_PLACE && from == TB_STRING) {
-            if (moduleFlags(s.module) & DMF_FARSTR)
-                return "Far strings cannot be read";
-            if (base == TB_STRING) {
-                U16 args[2];
-                args[0] = s.off;
-                args[1] = v.off;
-                return e_.call("B$SASS", args, 2);
-            }
-            len = word(seg, off);
-            off = word(seg, (U16)(off + 2));
-            seg = e_.dgroup();
-        }
-        if (s.kind == V_CONST)
-            len = s.len;
+    if (isStringType(base) && isStringType(x.base)) {
         if (base == TB_FIXSTR) {
             for (i = 0; i < v.type.arg; ++i)
-                Target::poke(v.seg, (U16)(v.off + i), i >= len ? ' '
-                             : s.kind == V_CONST ? s.data[i]
-                             : Target::byteAt(seg, (U16)(off + i)));
+                Target::poke(v.seg, (U16)(v.off + i), i < x.len ? x.s[i]
+                                                                : ' ');
             return 0;
         }
-        if (len > sizeof str)
-            return "This string is too long";
-        if (s.kind == V_PLACE)
-            read(seg, off, str, len);
-        return setString(v, s.kind == V_CONST ? s.data : str, len);
+        if (x.place && x.base == TB_STRING) {
+            U16 args[2];                /* of any length */
+            args[0] = x.off;
+            args[1] = v.off;
+            return x.seg == e_.dgroup() ? e_.call("B$SASS", args, 2)
+                                        : MISMATCH;
+        }
+        return setString(v, x.s, x.len);
     }
-    if (base == TB_RECORD && from == TB_RECORD && s.module == v.module &&
-        s.type.arg == v.type.arg) {
+    if (base == TB_RECORD && x.base == TB_RECORD && x.module == v.module &&
+        x.arg == v.type.arg) {
         for (i = 0, n = sizeOf(v.module, v.type); i < n; ++i)
             Target::poke(v.seg, (U16)(v.off + i),
-                         Target::byteAt(s.seg, (U16)(s.off + i)));
+                         Target::byteAt(x.seg, (U16)(x.off + i)));
         return 0;
     }
-    if (base == TB_OBJECT && from == TB_OBJECT)
-        return setObject(v, word(s.seg, s.off));
+    if (base == TB_OBJECT && x.base == TB_OBJECT)
+        return setObject(v, x.object);
     return MISMATCH;
 }
 

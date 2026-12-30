@@ -131,9 +131,55 @@ static U64 whole(const U8 *b, int size, bool &neg)
     return v;
 }
 
+/* v x 2^e, without the 64-bit shifts, which are slow on a 8086: conditions
+   are evaluated again and again */
+static void small(Number &n, unsigned long v, int e)
+{
+    n.m = 0;
+    n.e = 0;
+    if (!v)
+        return;
+    while (!(v >> 24)) {
+        v <<= 8;
+        e -= 8;
+    }
+    while (!(v & 0x80000000UL)) {
+        v <<= 1;
+        --e;
+    }
+    n.m = (U64)v << 32;
+    n.e = e - 32;
+}
+
 void toNumber(int base, const U8 *bytes, Number &n)
 {
     n.special = false;
+    if (base == TB_INTEGER || base == TB_LONG) {
+        unsigned long v = bytes[0] | (unsigned)bytes[1] << 8;
+        if (base == TB_LONG)
+            v |= (unsigned long)(bytes[2] | (unsigned)bytes[3] << 8) << 16;
+        else if (v & 0x8000U)
+            v |= 0xFFFF0000UL;
+        n.neg = (v & 0x80000000UL) != 0;
+        small(n, n.neg ? (0 - v) & 0xFFFFFFFFUL : v, 0);
+        return;
+    }
+    if (base == TB_SINGLE) {
+        unsigned long v = bytes[0] | (unsigned)bytes[1] << 8 |
+                          (unsigned long)(bytes[2] | (unsigned)bytes[3] << 8)
+                              << 16;
+        int x = (int)(v >> 23) & 255;
+        if (x != 255) {
+            n.neg = (bytes[3] & 0x80) != 0;
+            v &= 0x7FFFFFUL;
+            if (x)
+                v |= 0x800000UL;
+            else
+                x = 1;
+            small(n, v, x - 127 - 23);
+            return;
+        }
+    }
     if (base == TB_SINGLE || base == TB_DOUBLE) {
         int p = base == TB_SINGLE ? 23 : 52;
         int max = base == TB_SINGLE ? 255 : 2047;
@@ -163,6 +209,27 @@ void toNumber(int base, const U8 *bytes, Number &n)
 bool fromNumber(const Number &n, int base, U8 *bytes)
 {
     int size = sizeOf(base);
+    if ((base == TB_INTEGER || base == TB_LONG) && !n.special &&
+        n.e >= -63 && n.e <= -32 && !(n.m & 0xFFFFFFFFUL)) {
+        /* the same as below, with 32 bits */
+        unsigned long v = (unsigned long)(n.m >> 32);
+        int s = -32 - n.e;
+        if (s) {
+            unsigned long half = 1UL << (s - 1);
+            unsigned long rest = v & ((half << 1) - 1);
+            v >>= s;
+            if (rest > half || (rest == half && (v & 1)))
+                ++v;
+        }
+        unsigned long top = base == TB_INTEGER ? 0x8000UL : 0x80000000UL;
+        if (v > top || (v == top && !n.neg))
+            return false;
+        if (n.neg)
+            v = 0 - v;
+        for (; size--; v >>= 8)
+            *bytes++ = (U8)v;
+        return true;
+    }
     if (n.special && base != TB_SINGLE && base != TB_DOUBLE)
         return false;
     if (base == TB_SINGLE || base == TB_DOUBLE) {
@@ -451,6 +518,230 @@ const char *readNumber(const char *p, const char **end, int base, U8 *bytes)
     }
     *end = p;
     return fromNumber(n, base, bytes) ? 0 : overflow;
+}
+
+/* ------------------------------------------------------------------ */
+/* Arithmetic */
+
+static const U64 HIGH = (U64)1 << 63;
+
+/* (hi, lo) x 2^e, lo being below 1; hi is not 0 */
+static void rounded(U64 hi, U64 lo, int e, Number &r)
+{
+    while (!(hi & HIGH)) {
+        hi = hi << 1 | lo >> 63;
+        lo <<= 1;
+        --e;
+    }
+    if (lo > HIGH || (lo == HIGH && (hi & 1)))
+        if (++hi == 0) {
+            hi = HIGH;
+            ++e;
+        }
+    r.m = hi;
+    r.e = e;
+}
+
+static void setZero(Number &r)
+{
+    r.neg = r.special = false;
+    r.m = 0;
+    r.e = 0;
+}
+
+void addNumbers(const Number &x, const Number &y, Number &r)
+{
+    bool swap = !x.m || (y.m && (y.e > x.e || (y.e == x.e && y.m > x.m)));
+    const Number a = swap ? y : x, b = swap ? x : y;    /* |a| >= |b| */
+    r = a;
+    if (!b.m) {
+        if (!a.m)
+            setZero(r);
+        return;
+    }
+    int d = a.e - b.e;
+    U64 hi = 0, lo;
+    if (d == 0) {
+        hi = b.m;
+        lo = 0;
+    } else if (d < 64) {
+        hi = b.m >> d;
+        lo = b.m << (64 - d);
+    } else {
+        lo = d == 64 ? b.m : 1;
+    }
+    if (d > 64 && d < 128)
+        lo |= b.m >> (d - 64);
+    if (a.neg == b.neg) {
+        hi += a.m;
+        if (hi < a.m) {
+            lo = lo >> 1 | (lo & 1) | hi << 63;
+            hi = hi >> 1 | HIGH;
+            ++r.e;
+        }
+    } else {
+        hi = a.m - hi - (lo != 0);
+        lo = 0 - lo;
+        if (!hi) {
+            if (!lo) {
+                setZero(r);
+                return;
+            }
+            hi = lo;
+            lo = 0;
+            r.e -= 64;
+        }
+    }
+    rounded(hi, lo, r.e, r);
+}
+
+void mulNumbers(const Number &a, const Number &b, Number &r)
+{
+    if (!a.m || !b.m) {
+        setZero(r);
+        return;
+    }
+    U64 al = a.m & 0xFFFFFFFFUL, ah = a.m >> 32;
+    U64 bl = b.m & 0xFFFFFFFFUL, bh = b.m >> 32;
+    U64 low = al * bl, x = ah * bl, y = al * bh;
+    U64 mid = (low >> 32) + (x & 0xFFFFFFFFUL) + (y & 0xFFFFFFFFUL);
+    int e = a.e + b.e + 64;
+    r.neg = a.neg != b.neg;
+    r.special = false;
+    rounded(ah * bh + (x >> 32) + (y >> 32) + (mid >> 32),
+            mid << 32 | (low & 0xFFFFFFFFUL), e, r);
+}
+
+void divNumbers(const Number &a, const Number &b, Number &r)
+{
+    if (!a.m) {
+        setZero(r);
+        return;
+    }
+    U64 rem = a.m, q = 0, by = b.m;
+    int bits = 64, e = a.e - b.e;
+    if (rem >= by) {
+        rem -= by;
+        q = 1;
+        bits = 63;
+    }
+    e -= bits;
+    while (bits--) {
+        bool c = (rem & HIGH) != 0;
+        rem <<= 1;
+        q <<= 1;
+        if (c || rem >= by) {
+            rem -= by;
+            q |= 1;
+        }
+    }
+    r.neg = a.neg != b.neg;
+    r.special = false;
+    /* the rest, compared with a half */
+    U64 other = by - rem;
+    rounded(q, !rem ? 0 : rem > other ? HIGH + 1 : rem == other ? HIGH : 1,
+            e, r);
+}
+
+void sqrtNumber(const Number &a, Number &r)
+{
+    U64 root = 0, rem = 0, from = a.m;
+    unsigned top = 0;                   /* above rem */
+    int e = a.e, i;
+    if (!a.m) {
+        setZero(r);
+        return;
+    }
+    /* from x 2^64 (or 2^63) has a root of 64 bits */
+    bool odd = (e & 1) != 0;
+    e -= odd ? 63 : 64;
+    for (i = 0; i < 64; ++i) {
+        unsigned two;
+        if (!odd) {
+            two = (unsigned)(from >> 62);
+            from <<= 2;
+        } else if (i == 0) {
+            two = (unsigned)(from >> 63);
+            from <<= 1;
+        } else {
+            two = (unsigned)(from >> 62);
+            from <<= 2;
+        }
+        top = top << 2 | (unsigned)(rem >> 62);
+        rem = rem << 2 | two;
+        unsigned ttop = (unsigned)(root >> 62);
+        U64 t = root << 2 | 1;
+        root <<= 1;
+        if (top > ttop || (top == ttop && rem >= t)) {
+            top -= ttop + (rem < t);
+            rem -= t;
+            root |= 1;
+        }
+    }
+    r.neg = r.special = false;
+    /* (a rest above the root is above a half; a half is not possible) */
+    rounded(root, top || rem > root ? HIGH + 1 : rem ? 1 : 0, e / 2, r);
+}
+
+int compareNumbers(const Number &a, const Number &b)
+{
+    int r;
+    if (!a.m || !b.m) {
+        if (!a.m && !b.m)
+            return 0;
+        return (a.m ? a.neg : !b.neg) ? -1 : 1;
+    }
+    if (a.neg != b.neg)
+        return a.neg ? -1 : 1;
+    r = a.e != b.e ? (a.e < b.e ? -1 : 1)
+      : a.m != b.m ? (a.m < b.m ? -1 : 1) : 0;
+    return a.neg ? -r : r;
+}
+
+void setNumber(Number &n, long v)
+{
+    U8 b[4];
+    store(b, 4, (U64)(__int64)v);
+    n.special = false;
+    toNumber(TB_LONG, b, n);
+}
+
+void wholeNumber(Number &n, bool down)
+{
+    if (n.special || !n.m || n.e >= 0)
+        return;
+    bool neg = n.neg, lost = true;
+    if (n.e <= -64) {
+        setZero(n);
+    } else {
+        U64 mask = ((U64)1 << -n.e) - 1;
+        lost = (n.m & mask) != 0;
+        n.m &= ~mask;
+    }
+    if (down && neg && lost) {
+        Number one;
+        setNumber(one, -1);
+        addNumbers(n, one, n);
+    }
+}
+
+void toExtended(const Number &n, U8 *b)
+{
+    int x = n.special ? 0x7FFF : n.m ? n.e + 63 + 0x3FFF : 0;
+    store(b, 8, n.m);
+    b[8] = (U8)x;
+    b[9] = (U8)(x >> 8 | (n.neg ? 0x80 : 0));
+}
+
+void fromExtended(const U8 *b, Number &n)
+{
+    int x = (b[9] & 0x7F) << 8 | b[8];
+    n.neg = (b[9] & 0x80) != 0;
+    n.special = x == 0x7FFF;
+    n.m = load(b, 8);
+    n.e = x - 0x3FFF - 63;
+    if (!(n.m & HIGH))                  /* 0, or far too small */
+        setZero(n);
 }
 
 } // namespace b16

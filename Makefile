@@ -50,7 +50,8 @@ BC16_SRC   := src/bc16/main.cpp $(BC16_LIB_SRC)
 # The debugger: DOS only, except its map of the statements (unit tests)
 DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
              src/dbg16/target.cpp src/dbg16/srcmap.cpp src/dbg16/number.cpp \
-             src/dbg16/vars.cpp
+             src/dbg16/vars.cpp src/dbg16/eval.cpp src/dbg16/watch.cpp \
+             src/bc16/types.cpp
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
 # The unit tests: one program on the host, two under DOS, where one would

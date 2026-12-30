@@ -1,0 +1,46 @@
+(dbg16) break 9 if i% = 2 and right$(a$, 1) = "2"
+Breakpoint 1 at QBXEVAL.BAS:9 if i% = 2 and right$(a$, 1) = "2"
+(dbg16) run
+Breakpoint 1, at QBXEVAL.BAS:9
+9	    W$(1) = A$
+(dbg16) print a$ + "/" + w$(1)
+A$ + "/" + W$(1) = "one12/one1"
+(dbg16) print m%(1) + m%(2) * d#
+M%(1) + M%(2) * D# = 11
+(dbg16) print sqr(d#)
+SQR(D#) = 1.58113883008419
+(dbg16) print sin(1)
+Only with the BASIC-16 runtime
+(dbg16) print 2 ^ .5
+Only with the BASIC-16 runtime
+(dbg16) print twice&(3)
+Only with the BASIC-16 runtime
+(dbg16) call twice&(3)
+Only with the BASIC-16 runtime
+(dbg16) set d# = d# / 2 + i%
+D# = 3.25
+(dbg16) set a$ = "x"
+A$ = "x"
+(dbg16) set a$ = "abcd"
+A$ = "abcd"
+(dbg16) set w$(2) = a$ + "!"
+W$(2) = "abcd!"
+(dbg16) watch t& > 5
+Watch 2: T& > 5 = 0
+(dbg16) watch a$
+Watch 3: A$ = "abcd"
+(dbg16) continue
+Watch 2: T& > 5
+  Old value: 0
+  New value: -1
+at QBXEVAL.BAS:11
+11	NEXT
+(dbg16) continue
+Watch 3: A$
+  Old value: "abcd"
+  New value: "abcd3"
+at QBXEVAL.BAS:9
+9	    W$(1) = A$
+(dbg16) continue
+abcd3 12  3.25 abcd!
+[Program ended with code 0]

@@ -1,0 +1,234 @@
+(dbg16) watch total
+The program is not running
+(dbg16) display i
+1: i
+(dbg16) break 8 if i = 18 or i > 19
+Breakpoint 1 at WATCHES.BAS:8 if i = 18 or i > 19
+(dbg16) break 9 if nosuch > 1
+Breakpoint 2 at WATCHES.BAS:9 if nosuch > 1
+(dbg16) condition 2 i = 3
+(dbg16) break 9 if log$ = "E" and total > 50
+Breakpoint 3 at WATCHES.BAS:9 if log$ = "E" and total > 50
+(dbg16) info breakpoints
+1   WATCHES.BAS:8, if i = 18 or i > 19
+2   WATCHES.BAS:9, if i = 3
+3   WATCHES.BAS:9, if log$ = "E" and total > 50
+(dbg16) run
+Breakpoint 2, at WATCHES.BAS:9
+9	    IF I MOD 5 = 0 THEN Log$ = Log$ + CHR$(64 + I)
+1: I = 3
+(dbg16) info breakpoints
+1   WATCHES.BAS:8, if i = 18 or i > 19
+2   WATCHES.BAS:9, if i = 3, met 1 time
+3   WATCHES.BAS:9, if log$ = "E" and total > 50
+(dbg16) display total + 1
+2: TOTAL + 1 = 7
+(dbg16) display log$
+3: LOG$ = ""
+(dbg16) continue
+Breakpoint 3, at WATCHES.BAS:9
+9	    IF I MOD 5 = 0 THEN Log$ = Log$ + CHR$(64 + I)
+1: I = 10
+2: TOTAL + 1 = 56
+3: LOG$ = "E"
+(dbg16) ignore 1 5
+(dbg16) condition 1
+(dbg16) continue
+Breakpoint 1, at WATCHES.BAS:8
+8	    Total = Total + I
+1: I = 16
+2: TOTAL + 1 = 121
+3: LOG$ = "EJO"
+(dbg16) continue
+Breakpoint 1, at WATCHES.BAS:8
+8	    Total = Total + I
+1: I = 17
+2: TOTAL + 1 = 137
+3: LOG$ = "EJO"
+(dbg16) undisplay 1 9
+No displayed expression 9
+(dbg16) delete 1 2 3
+(dbg16) info display
+2   total + 1
+3   log$
+(dbg16) # stops when a value changes
+(dbg16) watch log$
+Watch 4: LOG$ = "EJO"
+(dbg16) watch total > 200
+Watch 5: TOTAL > 200 = 0
+(dbg16) watch i if i = 20
+Watch 6: I = 17
+(dbg16) info breakpoints
+4   watch LOG$
+5   watch TOTAL > 200
+6   watch I, if i = 20
+(dbg16) continue
+Watch 6: I
+  Old value: 19
+  New value: 20
+at WATCHES.BAS:8
+8	    Total = Total + I
+2: TOTAL + 1 = 191
+3: LOG$ = "EJO"
+(dbg16) continue
+Watch 5: TOTAL > 200
+  Old value: 0
+  New value: -1
+at WATCHES.BAS:9
+9	    IF I MOD 5 = 0 THEN Log$ = Log$ + CHR$(64 + I)
+2: TOTAL + 1 = 211
+3: LOG$ = "EJO"
+(dbg16) continue
+Watch 4: LOG$
+  Old value: "EJO"
+  New value: "EJOT"
+at WATCHES.BAS:10
+10	NEXT
+2: TOTAL + 1 = 211
+3: LOG$ = "EJOT"
+(dbg16) undisplay
+(dbg16) break work
+Breakpoint 7 at WATCHES.BAS:24
+(dbg16) continue
+ 210 EJOT
+Breakpoint 7, SUB WORK at WATCHES.BAS:24
+24	    FOR K = 1 TO N
+(dbg16) # locals: up to the return of their procedure
+(dbg16) watch count
+Watch 8: COUNT = 0
+(dbg16) watch n + len(text$)
+Watch 9: N + LEN(TEXT$) = 3
+(dbg16) disable 8
+(dbg16) continue
+Watch 9: N + LEN(TEXT$)
+  Old value: 3
+  New value: 4
+SUB WORK at WATCHES.BAS:27
+27	    NEXT
+(dbg16) continue
+Watch 9: N + LEN(TEXT$)
+  Old value: 4
+  New value: 5
+SUB WORK at WATCHES.BAS:27
+27	    NEXT
+(dbg16) enable 8
+(dbg16) continue
+Watch 8: COUNT
+  Old value: 3
+  New value: 6
+SUB WORK at WATCHES.BAS:26
+26	        Text$ = Text$ + "."
+(dbg16) next
+Watch 9: N + LEN(TEXT$)
+  Old value: 5
+  New value: 6
+SUB WORK at WATCHES.BAS:27
+27	    NEXT
+(dbg16) delete 4 5 6 8
+(dbg16) continue
+Watch 9 ended: the procedure of N + LEN(TEXT$) has returned
+at WATCHES.BAS:13
+13	Work 4, Log$
+(dbg16) disable
+(dbg16) delete
+(dbg16) tbreak deep&
+Temporary breakpoint 10 at WATCHES.BAS:32
+(dbg16) continue
+Temporary breakpoint 10, FUNCTION DEEP at WATCHES.BAS:32
+32	    IF N > 0 THEN
+(dbg16) step 2
+34	        Deep& = Deep&(N - 1) + X
+(dbg16) watch x
+Watch 11: X = 2
+(dbg16) next
+35	        X = 0
+(dbg16) continue
+Watch 11: X
+  Old value: 2
+  New value: 0
+FUNCTION DEEP at WATCHES.BAS:37
+37	END FUNCTION
+(dbg16) continue
+Watch 11 ended: the procedure of X has returned
+at WATCHES.BAS:16
+16	NEXT
+(dbg16) backtrace
+#0  at WATCHES.BAS:16
+(dbg16) delete
+(dbg16) # all kinds
+(dbg16) break 19
+Breakpoint 12 at WATCHES.BAS:19
+(dbg16) continue
+ 30 ....
+Breakpoint 12, at WATCHES.BAS:19
+19	Late$(1) = "late"
+(dbg16) watch many(i - 1)
+Watch 13: MANY(I - 1) = 30
+(dbg16) watch late$(1)
+Watch 14: LATE$(1) = ""
+(dbg16) watch deep&(2)
+A watched expression cannot call a procedure
+(dbg16) watch many()
+Only a number, a string or an object can be watched
+(dbg16) watch 5 +
+A value is missing
+(dbg16) watch late$(1) = "late" if len(late$(1)) = 4
+Watch 15: LATE$(1) = "late" = 0
+(dbg16) watch limit
+Watch 16: LIMIT = 40
+(dbg16) display late$
+4: LATE$(0 TO 2) = {"", "", ""}
+(dbg16) next
+Watch 14: LATE$(1)
+  Old value: ""
+  New value: "late"
+Watch 15: LATE$(1) = "late"
+  Old value: 0
+  New value: -1
+at WATCHES.BAS:20
+20	PRINT "end"
+4: LATE$(0 TO 2) = {"", "late", ""}
+(dbg16) next
+end
+21	END
+4: LATE$(0 TO 2) = {"", "late", ""}
+(dbg16) condition 99 x
+No breakpoint 99
+(dbg16) condition
+condition NUMBER [EXPRESSION]
+(dbg16) condition 13 1
+(dbg16) ignore 1
+ignore NUMBER COUNT
+(dbg16) ignore 77 1
+No breakpoint 77
+(dbg16) watch
+watch EXPRESSION [if CONDITION]
+(dbg16) info breakpoints
+12  WATCHES.BAS:19, met 1 time
+13  watch MANY(I - 1), if 1
+14  watch LATE$(1)
+15  watch LATE$(1) = "late", if len(late$(1)) = 4
+16  watch LIMIT
+(dbg16) run
+Watch 13: MANY(I - 1)
+  Old value: (Subscript out of range)
+  New value: 0
+at WATCHES.BAS:8
+8	    Total = Total + I
+4: LATE$() = (not dimensioned)
+(dbg16) continue
+Watch 13: MANY(I - 1)
+  Old value: 0
+  New value: (Subscript out of range)
+at WATCHES.BAS:8
+8	    Total = Total + I
+4: LATE$() = (not dimensioned)
+(dbg16) delete
+(dbg16) kill
+(dbg16) display total
+5: total
+(dbg16) display
+The program is not running
+(dbg16) info display
+4   late$
+5   total

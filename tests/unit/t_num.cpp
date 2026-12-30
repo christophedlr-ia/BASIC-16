@@ -103,3 +103,142 @@ TEST(num_double)
         }
     }
 }
+
+/* A number from a double, and back */
+static Number num(double d)
+{
+    Number n;
+    toNumber(TB_DOUBLE, (const U8 *)&d, n);
+    return n;
+}
+
+static double dbl(const Number &n)
+{
+    double d = -1;
+    fromNumber(n, TB_DOUBLE, (U8 *)&d);
+    return d;
+}
+
+static U64 seed = 12345;
+static U64 next()
+{
+    seed = seed * ((U64)0x5851F42DUL << 32 | 0x4C957F2DUL) + 1013904223UL;
+    return seed ^ seed >> 29;
+}
+
+/* Values whose exact results have few bits: compared with C's. The others:
+   checked by their definition (a / b * b is a but for the last bit) */
+TEST(num_arith)
+{
+    Number r;
+    static const double v[] = { 0, 1, -1, .5, 3, -7, 1000000, 1E15, .1, -.3,
+                                123456.789, 1E-20, -2E20, 65535, 4294967296.0 };
+    enum { N = sizeof v / sizeof v[0] };
+    for (int i = 0; i < N; ++i)
+        for (int k = 0; k < N; ++k) {
+            double a = v[i], b = v[k];
+            volatile double c;
+            c = a + b;
+            addNumbers(num(a), num(b), r);
+            CHECK(dbl(r) == c);
+            c = a * b;
+            mulNumbers(num(a), num(b), r);
+            CHECK(dbl(r) == c);
+            CHECK(compareNumbers(num(a), num(b)) ==
+                  (a < b ? -1 : a > b ? 1 : 0));
+            if (b != 0) {
+                c = a / b;
+                divNumbers(num(a), num(b), r);
+                CHECK(dbl(r) == c);
+            }
+        }
+    for (int j = 0; j < 300; ++j) {
+        Number a, b, q, one;
+        a.neg = (j & 1) != 0;
+        b.neg = (j & 2) != 0;
+        a.special = b.special = false;
+        a.m = next() | (U64)1 << 63;
+        b.m = next() | (U64)1 << 63;
+        a.e = (int)(next() % 40) - 80;
+        b.e = (int)(next() % 40) - 80;
+        /* (a + b) - b: exact when nothing was lost */
+        addNumbers(a, b, r);
+        CHECK(r.m >> 63);
+        divNumbers(a, b, q);
+        mulNumbers(q, b, r);
+        CHECK(r.neg == a.neg);
+        b.neg = !a.neg;
+        r.neg = a.neg;
+        q = a;
+        q.neg = !a.neg;
+        addNumbers(r, q, r);            /* the error */
+        CHECK(!r.m || r.e + 63 <= a.e + 1);
+        /* the root of a square */
+        a.neg = false;
+        mulNumbers(a, a, r);
+        sqrtNumber(r, q);
+        CHECK(q.e == a.e && (q.m == a.m || q.m == a.m + 1 || q.m == a.m - 1));
+        a.m &= ~(U64)0xFFFFFFFFUL;      /* 32 bits: exact */
+        mulNumbers(a, a, r);
+        sqrtNumber(r, q);
+        CHECK(q.e == a.e && q.m == a.m);
+        U8 x[10];
+        toExtended(a, x);
+        fromExtended(x, b);
+        CHECK(b.m == a.m && b.e == a.e && !b.neg);
+        setNumber(one, 1);
+        addNumbers(a, one, r);
+        CHECK(compareNumbers(a, r) <= 0);
+    }
+    sqrtNumber(num(2), r);
+    CHECK(r.m == ((U64)0xB504F333UL << 32 | 0xF9DE6484UL));
+    divNumbers(num(1), num(10), r);
+    CHECK(r.m == ((U64)0xCCCCCCCCUL << 32 | 0xCCCCCCCDUL));
+    static const double w[] = { 2.5, -2.5, -3, .25, -.25, 0, 1E300, -7.999 };
+    static const double down[] = { 2, -3, -3, 0, -1, 0, 1E300, -8 };
+    static const double fix[] = { 2, -2, -3, 0, 0, 0, 1E300, -7 };
+    for (int z = 0; z < 8; ++z) {
+        r = num(w[z]);
+        wholeNumber(r, true);
+        CHECK(dbl(r) == down[z]);
+        r = num(w[z]);
+        wholeNumber(r, false);
+        CHECK(dbl(r) == fix[z]);
+    }
+}
+
+/* The short ways of small numbers give what the long ones do */
+TEST(num_small)
+{
+    static const long v[] = { 0, 1, -1, 2, 255, 256, 32767, -32768L, 65535,
+                              70000, -70001, 2147483647L, -2147483647L - 1 };
+    for (int i = 0; i < sizeof v / sizeof v[0]; ++i) {
+        __int64 w = v[i];
+        U8 a[8], b[8];
+        Number n, k;
+        setNumber(n, v[i]);
+        toNumber(TB_NONE, (const U8 *)&w, k);
+        CHECK(n.neg == k.neg && n.m == k.m && n.e == k.e && !n.special);
+        CHECK(fromNumber(n, TB_LONG, a) && fromNumber(k, TB_NONE, b));
+        CHECK(memcmp(a, b, 4) == 0);
+        CHECK(fromNumber(n, TB_INTEGER, a) ==
+              (v[i] >= -32768L && v[i] <= 32767));
+        for (int d = 1; d < 9; ++d) {
+            /* v / d, rounded to even: both ways, and C's */
+            Number q, by;
+            double x = (double)v[i] / (1 << d);
+            CHECK(dbl(num(x)) == x);
+            setNumber(by, 1L << d);
+            divNumbers(n, by, q);
+            CHECK(fromNumber(q, TB_LONG, a) && fromNumber(q, TB_NONE, b));
+            CHECK(memcmp(a, b, 4) == 0);
+        }
+        float f = (float)v[i];
+        toNumber(TB_SINGLE, (const U8 *)&f, n);
+        CHECK(dbl(n) == (double)f);
+    }
+    static const U8 tiny[4] = { 1, 0, 0, 0 };   /* 2^-149 */
+    Number t;
+    toNumber(TB_SINGLE, tiny, t);
+    CHECK(t.m == (U64)1 << 63 && t.e == -149 - 63);
+}

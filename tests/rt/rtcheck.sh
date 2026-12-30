@@ -14,7 +14,8 @@
 # With B16_DBG16=1 as well, the programs have debugging information and run
 # twice under DBG16.EXE: freely, then stopped at each statement ("step");
 # both outputs must be the same as without it (but for the segment in the
-# message of an error).
+# message of an error). HUGEARR needs more memory than the debugger leaves:
+# it is skipped (tests/dbg16/BIGS.BAS has an array over 64 KB).
 #
 #   tests/rt/rtcheck.sh [HOSTDIR [RTLIB [DOSDIR]]]
 set -eu
@@ -80,6 +81,10 @@ names=
 } > "$work/RUN.BAT"
 for name in $(sed 's/#.*//' "$root/tests/rt/LIST"); do
     shard_skip "$name" && continue
+    if [ "$debug" = 1 ] && [ "$name" = HUGEARR ]; then
+        echo "SKIP $name: its arrays need 435 KB, DBG16 leaves about 400"
+        continue
+    fi
     src=$root/tests/cg/$name.BAS
     [ -f "$src" ] || { echo "FAIL $name: no $src"; fail=1; continue; }
     names="$names $name"

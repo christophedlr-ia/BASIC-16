@@ -2,7 +2,7 @@ MODULE v1 flags 0 DBGADDR
 FILE 1 DBGADDR.BAS
 PROC SUB FRAME
 VAR KEPT INTEGER static
-VAR [bp+8] K INTEGER param
+VAR [bp+8] K INTEGER param byval
 VAR [[bp+6]] R SINGLE param
 VAR [[bp+10]] S STRING param
 VAR [bp-22] LOC1 LONG as

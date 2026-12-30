@@ -20,10 +20,12 @@ namespace b16 {
 static const char PROMPT[] = "(dbg16) ";
 
 Commands::Commands(Engine &e, FILE *out)
-    : e_(e), vars_(e), level_(0), out_(out), proc_(0), file_(0),
+    : e_(e), vars_(e), eval_(e, vars_), watcher_(e, vars_, eval_),
+      lastDisplay_(0), level_(0), out_(out), proc_(0), file_(0),
       listFile_(0), listLine_(0)
 {
     value_ = (Var *)malloc(sizeof(Var));
+    memset(displays_, 0, sizeof displays_);
     args_[0] = last_[0] = dir_[0] = '\0';
     if (!getcwd(start_, sizeof start_))
         start_[0] = '\0';
@@ -220,6 +222,7 @@ void Commands::showStop()
     const Stop &s = e_.stop();
     char text[60];
     freshLine(out_);
+    showWatches();
     if (s.reason == SR_END) {
         if (s.chained)
             say("(another program took its place, without the debugger)\n");
@@ -243,6 +246,8 @@ void Commands::showStop()
     case SR_BREAK:
         say("%s %d, ", s.temporary ? "Temporary breakpoint" : "Breakpoint",
             s.number);
+        if (watcher_.condition(s.number) && watcher_.trouble())
+            say("whose condition is wrong (%s), ", watcher_.trouble());
         break;
     case SR_CTRLBREAK:
         say("Ctrl+Break, ");
@@ -278,6 +283,7 @@ void Commands::showStop()
     here_ = s.at;
     level_ = 0;
     e_.frame(frame_);
+    showDisplays();
 }
 
 /* ------------------------------------------------------------------ */
@@ -291,46 +297,64 @@ bool Commands::running()
     return false;
 }
 
-/* "X = value", with the name as it was typed */
+/* The name or expression as it was typed, but in upper case out of the
+   strings */
 static void typed(char *buf, int size, const char *from, const char *to)
 {
     int n = 0;
-    while (from < to && n < size - 1)
-        buf[n++] = (char)toupper((unsigned char)*from++);
+    bool text = false;
+    while (from < to && n < size - 1) {
+        text = text != (*from == '"');
+        buf[n++] = text ? *from : (char)toupper((unsigned char)*from);
+        ++from;
+    }
     while (n && buf[n - 1] == ' ')
         --n;
     buf[n] = '\0';
 }
 
-void Commands::print(const char *arg)
+/* "EXPRESSION = value". False: the program has ended */
+bool Commands::showValue(const char *text)
 {
     char name[120];
-    if (!running())
-        return;
-    if (!*arg) {
-        say("print VARIABLE\n");
-        return;
-    }
-    const char *p = arg;
-    const char *err = value_ ? vars_.find(p, frame_, *value_)
-                             : "Out of memory";
-    while (!err && *p == ' ')
-        ++p;
-    if (!err && *p)
-        err = "Only a variable, for now";
+    bool alone;
+    const char *end = text + strlen(text);
+    fflush(stdout);                     /* (the program may write) */
+    fflush(out_);
+    const char *err = value_ ? eval_.run(text, frame_, result_, value_,
+                                         &alone) : "Out of memory";
+    if (err && !e_.loaded())
+        return false;
     if (err) {
         say("%s\n", err);
-        return;
+    } else if (alone) {
+        /* the limits of an array take the place of () */
+        while (end > text && end[-1] == ' ')
+            --end;
+        if (value_->array && end[-1] == ')')
+            while (*end != '(')
+                --end;
+        typed(name, sizeof name, text, end);
+        vars_.line(*value_, name, *this);
+        say("\n");
+    } else {
+        typed(name, sizeof name, text, end);
+        say("%s = ", name);
+        vars_.show(result_, *this);
+        say("\n");
     }
-    /* the limits of an array take the place of () */
-    while (p > arg && p[-1] == ' ')
-        --p;
-    if (value_->array && p[-1] == ')')
-        while (*p != '(')
-            --p;
-    typed(name, sizeof name, arg, p);
-    vars_.line(*value_, name, *this);
-    say("\n");
+    eval_.release();
+    return true;
+}
+
+void Commands::print(const char *arg)
+{
+    if (!running())
+        return;
+    if (!*arg)
+        say("print EXPRESSION\n");
+    else if (!showValue(arg))
+        showStop();
 }
 
 /* set [var] X = value */
@@ -341,22 +365,18 @@ void Commands::set(const char *arg)
         return;
     if (strnicmp(arg, "var ", 4) == 0 && arg[4 + strspn(arg + 4, " ")] != '=')
         arg += 4 + strspn(arg + 4, " ");
-    const char *p = arg;
-    const char *err = !*arg ? "set VARIABLE = VALUE"
-                    : value_ ? vars_.find(p, frame_, *value_)
-                             : "Out of memory";
-    const char *end = p;
-    if (!err) {
-        while (*p == ' ')
-            ++p;
-        if (*p++ != '=')
-            err = "set VARIABLE = VALUE";
-    }
-    /* (a FINALIZE of the program may write) */
+    const char *end = arg;
+    bool done = false;
     fflush(stdout);
     fflush(out_);
-    if (!err)
-        err = vars_.assign(*value_, p, frame_);
+    const char *err = !*arg ? "set VARIABLE = EXPRESSION"
+                    : value_ ? eval_.assignment(arg, frame_, *value_, result_,
+                                                done, end)
+                             : "Out of memory";
+    if (!err && !done)
+        err = vars_.assign(*value_, result_);
+    if (e_.loaded())
+        eval_.release();                /* (a FINALIZE may write) */
     if (!e_.loaded()) {
         showStop();
         return;
@@ -365,9 +385,160 @@ void Commands::set(const char *arg)
         say("%s\n", err);
         return;
     }
+    if (done)
+        return;                         /* a property */
     typed(name, sizeof name, arg, end);
     vars_.line(*value_, name, *this);
     say("\n");
+}
+
+/* call NAME [arguments] */
+void Commands::call(const char *arg)
+{
+    if (!running())
+        return;
+    if (!*arg) {
+        say("call PROCEDURE [ARGUMENTS]\n");
+        return;
+    }
+    fflush(stdout);
+    fflush(out_);
+    const char *err = eval_.call(arg, frame_, result_);
+    if (!e_.loaded()) {
+        showStop();
+        return;
+    }
+    freshLine(out_);
+    if (err) {
+        say("%s\n", err);
+    } else if (result_.base != TB_NONE) {
+        say("Result: ");
+        vars_.show(result_, *this);
+        say("\n");
+    }
+    eval_.release();
+}
+
+/* The condition after "if", outside of strings; its start then ends the
+   rest. "": none */
+static char *cutIf(char *arg)
+{
+    bool text = false;
+    for (char *p = arg; *p; ++p) {
+        if (*p == '"')
+            text = !text;
+        if (text || strnicmp(p, "if", 2) != 0 ||
+            (p > arg && p[-1] != ' ' && p[-1] != '\t') ||
+            (p[2] != ' ' && p[2] != '\t' && p[2] != '('))
+            continue;
+        char *c = p + 2;
+        while (*c == ' ' || *c == '\t')
+            ++c;
+        while (p > arg && (p[-1] == ' ' || p[-1] == '\t'))
+            --p;
+        *p = '\0';
+        return c;
+    }
+    return arg + strlen(arg);
+}
+
+void Commands::watch(char *arg)
+{
+    char name[EXPR_TEXT];
+    if (!running())
+        return;
+    const char *c = cutIf(arg);
+    Watch *w;
+    const char *err = watcher_.add(arg, c, frame_, w);
+    if (err) {
+        say("%s\n", err);
+        return;
+    }
+    typed(name, sizeof name, arg, arg + strlen(arg));
+    strcpy(w->text, name);
+    say("Watch %d: %s = %s\n", w->number, name, w->shown);
+}
+
+/* The watched values that have changed */
+void Commands::showWatches()
+{
+    for (int i = 0; watcher_.watch(0) && i < Watcher::WATCHES; ++i) {
+        Watch &w = *watcher_.watch(i);
+        if (!w.number || !w.hit)
+            continue;
+        w.hit = false;
+        if (w.gone) {
+            say("Watch %d ended: the procedure of %s has returned\n",
+                w.number, w.text);
+            w.number = 0;
+        } else {
+            say("Watch %d: %s\n  Old value: %s\n  New value: %s\n",
+                w.number, w.text, w.old, w.shown);
+        }
+    }
+}
+
+void Commands::showDisplays()
+{
+    for (int i = 0; i < DISPLAYS; ++i)
+        if (displays_[i].number && e_.loaded()) {
+            say("%d: ", displays_[i].number);
+            if (!showValue(displays_[i].text)) {
+                displays_[i].number = 0;        /* it ends the program */
+                showStop();
+                return;
+            }
+        }
+}
+
+void Commands::display(const char *arg)
+{
+    if (!*arg) {
+        if (running())
+            showDisplays();
+        return;
+    }
+    if (strlen(arg) >= EXPR_TEXT) {
+        say("The expression is too long\n");
+        return;
+    }
+    for (int i = 0; i < DISPLAYS; ++i)
+        if (!displays_[i].number) {
+            displays_[i].number = ++lastDisplay_;
+            strcpy(displays_[i].text, arg);
+            say("%d: ", lastDisplay_);
+            if (!e_.loaded() || e_.stop().reason == SR_NONE)
+                say("%s\n", arg);
+            else if (!showValue(arg))
+                showStop();
+            return;
+        }
+    say("Too many expressions\n");
+}
+
+void Commands::undisplay(const char *arg)
+{
+    char *end;
+    if (!*arg)
+        for (int i = 0; i < DISPLAYS; ++i)
+            displays_[i].number = 0;
+    while (*arg) {
+        long n = strtol(arg, &end, 10);
+        bool found = false;
+        if (end == arg || (*end && *end != ' ')) {
+            say("Not a number: %s\n", arg);
+            return;
+        }
+        for (int i = 0; i < DISPLAYS; ++i)
+            if (n && displays_[i].number == n) {
+                displays_[i].number = 0;
+                found = true;
+            }
+        if (!found)
+            say("No displayed expression %ld\n", n);
+        for (arg = end; *arg == ' '; ++arg)
+            ;
+    }
 }
 
 /* "#1  SUB SHOW (N% = 3) at FILE:LINE" */
@@ -466,8 +637,12 @@ void Commands::finish(const char *value)
     fflush(out_);
     if (value) {
         if (*value) {
-            const char *err = has ? vars_.assign(*value_, value, f)
+            const char *err = has ? eval_.run(value, f, result_)
                                   : "It has no result that can be set";
+            if (!err)
+                err = vars_.assign(*value_, result_);
+            if (e_.loaded())
+                eval_.release();
             if (!e_.loaded()) {
                 showStop();
                 return;
@@ -476,6 +651,8 @@ void Commands::finish(const char *value)
                 say("%s\n", err);
                 return;
             }
+            /* (the value may have looked at another variable) */
+            has = vars_.result(f, *value_);
         }
         if (!e_.leaveProc()) {
             say("This procedure has no END to go to\n");
@@ -492,8 +669,9 @@ void Commands::finish(const char *value)
     }
     if (has) {
         e_.frame(f);
-        if (vars_.result(f, *value_))
-            vars_.show(*value_, kept);
+        if (vars_.result(f, *value_) &&
+            vars_.load(*value_, result_) == 0)
+            vars_.show(result_, kept);
     }
     e_.go(GO_FINISH, 1);
     showStop();
@@ -525,6 +703,7 @@ void Commands::run(const char *args, bool first)
     }
     proc_ = 0;
     file_ = 0;
+    watcher_.restart();
     go(first ? GO_STEP : GO_RUN, "");
 }
 
@@ -624,8 +803,9 @@ bool Commands::location(const char *text, U16 &seg, U16 &off, Place &p)
     return false;
 }
 
-void Commands::setBreak(const char *arg, bool temporary)
+void Commands::setBreak(char *arg, bool temporary)
 {
+    const char *c = cutIf(arg);
     U16 seg, off;
     Place p;
     char buf[100];
@@ -636,9 +816,69 @@ void Commands::setBreak(const char *arg, bool temporary)
         say("Too many breakpoints\n");
         return;
     }
+    if (*c) {
+        const char *err = watcher_.setCondition(*e_.findBreak(n), c);
+        if (err) {
+            e_.findBreak(n)->number = 0;
+            say("%s\n", err);
+            return;
+        }
+    }
     place(buf, seg, off, p);
-    say("%s %d at %s\n", temporary ? "Temporary breakpoint" : "Breakpoint",
-        n, buf);
+    say("%s %d at %s%s%s\n", temporary ? "Temporary breakpoint"
+                                       : "Breakpoint",
+        n, buf, *c ? " if " : "", c);
+}
+
+/* condition N [EXPRESSION] */
+void Commands::condition(const char *arg)
+{
+    char *end;
+    long n = strtol(arg, &end, 10);
+    Breakpoint *b = n > 0 && n < 32767 ? e_.findBreak((int)n) : 0;
+    if (end == arg || (*end && *end != ' ')) {
+        say("condition NUMBER [EXPRESSION]\n");
+        return;
+    }
+    while (*end == ' ')
+        ++end;
+    if (!b) {
+        Watch *w = watcher_.find((int)n);
+        if (!w)
+            say("No breakpoint %ld\n", n);
+        else if (strlen(end) >= EXPR_TEXT)
+            say("The condition is too long\n");
+        else
+            strcpy(w->condition, end);
+        return;
+    }
+    const char *err = watcher_.setCondition(*b, end);
+    if (err)
+        say("%s\n", err);
+}
+
+/* ignore N COUNT */
+void Commands::ignore(const char *arg)
+{
+    char *end, *last;
+    long n = strtol(arg, &end, 10), count = strtol(end, &last, 10);
+    Breakpoint *b = n > 0 && n < 32767 ? e_.findBreak((int)n) : 0;
+    if (end == arg || last == end || *last || count < 0)
+        say("ignore NUMBER COUNT\n");
+    else if (!b)
+        say("No breakpoint %ld\n", n);
+    else
+        b->ignore = count;
+}
+
+static void changeWatch(Watch *w, int what)
+{
+    if (what == 0)
+        w->number = 0;
+    else if (what == 1)
+        w->enabled = false;
+    else if (!w->enabled)
+        w->enabled = w->fresh = true;   /* from the value it has now */
 }
 
 /* delete (0), disable (1), enable (2): numbers, or none for all */
@@ -656,6 +896,9 @@ void Commands::change(const char *arg, int what)
             else
                 q->enabled = what == 2;
         }
+        for (i = 0; watcher_.watch(0) && i < Watcher::WATCHES; ++i)
+            changeWatch(watcher_.watch(i), what);
+        watcher_.update();
         return;
     }
     while (*arg) {
@@ -666,7 +909,11 @@ void Commands::change(const char *arg, int what)
             say("Not a number: %s\n", arg);
             return;
         }
-        if (!q)
+        Watch *w = q || n <= 0 || n > 32767 ? 0 : watcher_.find((int)n);
+        if (w) {
+            changeWatch(w, what);
+            watcher_.update();
+        } else if (!q)
             say("No breakpoint %ld\n", n);
         else if (what == 0)
             q->number = 0;
@@ -708,15 +955,35 @@ void Commands::info(const char *arg)
             m.exact(b->seg, b->off, p);
             place(buf, b->seg, b->off, p);
             const Proc *q = m.procAt(b->seg, b->off);
-            say("%-3d %s%s%s%s%s\n", b->number, buf, q ? " in " : "",
+            say("%-3d %s%s%s%s%s", b->number, buf, q ? " in " : "",
                 q ? q->name : "", b->temporary ? ", temporary" : "",
                 b->enabled ? "" : ", disabled");
+            if (b->conditional)
+                say(", if %s", watcher_.condition(b->number));
+            if (b->hits)
+                say(", met %ld time%s", b->hits, b->hits > 1 ? "s" : "");
+            if (b->ignore)
+                say(", the next %ld ignored", b->ignore);
+            say("\n");
+            any = true;
+        }
+        for (int i = 0; watcher_.watch(0) && i < Watcher::WATCHES; ++i) {
+            const Watch *w = watcher_.watch(i);
+            if (!w->number)
+                continue;
+            say("%-3d watch %s%s%s%s\n", w->number, w->text,
+                w->condition[0] ? ", if " : "", w->condition,
+                w->enabled ? "" : ", disabled");
             any = true;
         }
         if (!any)
             say("No breakpoints\n");
         if (e_.catchErrors)
             say("All errors stop the program\n");
+    } else if (isWord(arg, "display", 1)) {
+        for (int i = 0; i < DISPLAYS; ++i)
+            if (displays_[i].number)
+                say("%-3d %s\n", displays_[i].number, displays_[i].text);
     } else if (isWord(arg, "files", 1)) {
         for (const SrcFile *f = m.files(); f; f = f->next)
             say("%s\n", f->name);
@@ -732,7 +999,8 @@ void Commands::info(const char *arg)
         if (running())
             vars_.list(frame_, isWord(arg, "variables", 1), *this);
     } else {
-        say("info locals, variables, breakpoints, files or procedures\n");
+        say("info locals, variables, breakpoints, display, files or "
+            "procedures\n");
     }
 }
 
@@ -777,23 +1045,31 @@ void Commands::help()
         "next [N]          N statements, over procedures and GOSUB\n"
         "finish            up to the return of the procedure, with its result\n"
         "return [VALUE]    leave the procedure now, with this result\n"
-        "print VARIABLE    X, A(I, 2), A() for all of it, P.NAME, OBJ.FIELD;\n"
-        "                  ::X is a variable of the module level\n"
-        "set VARIABLE = VALUE   a number, a \"string\", NOTHING or a variable\n"
+        "print EXPRESSION  as in BASIC: X, A(I + 1), LEFT$(S$, 3), FACT(5)...;\n"
+        "                  A() is all of an array; ::X is a variable of the\n"
+        "                  module level\n"
+        "display [EXPR]    show it at each stop\n"
+        "undisplay [N...]  no longer\n"
+        "set VARIABLE = EXPRESSION\n"
+        "call NAME [ARGS]  run a procedure of the program\n"
         "info locals       the variables of the procedure\n"
         "info variables    those of the module level\n"
         "backtrace         the calls, the last one first\n"
         "up, down, frame N look at another call of this list\n"
-        "break [PLACE]     a breakpoint; PLACE is [FILE:]LINE[.COLUMN] or a\n"
-        "                  procedure; without it, the current statement\n"
-        "tbreak [PLACE]    the same for one stop\n"
-        "delete [N...]     remove breakpoints (all without a number)\n"
+        "break [PLACE] [if CONDITION]   a breakpoint; PLACE is\n"
+        "                  [FILE:]LINE[.COLUMN] or a procedure; without it,\n"
+        "                  the current statement\n"
+        "tbreak [PLACE]    the same for one stop\n");
+    say("watch EXPR [if CONDITION]   stop when its value changes\n"
+        "condition N [CONDITION]     another one, or none\n"
+        "ignore N COUNT    pass over the next stops of a breakpoint\n"
+        "delete [N...]     remove breakpoints and watches (all without N)\n"
         "disable, enable   [N...]\n"
         "catch [off]       stop at every error, also those trapped\n"
         "where             the current statement\n"
         "list [PLACE]      10 lines of the source\n"
         "directory DIR     where to look for the sources\n"
-        "info breakpoints, info files, info procedures\n"
+        "info breakpoints, info display, info files, info procedures\n"
         "kill              end the program\n"
         "quit              leave the debugger\n"
         "Commands may be shortened (r, c, s, n, b...); an empty line repeats\n"
@@ -804,10 +1080,11 @@ void Commands::help()
 /* ------------------------------------------------------------------ */
 
 enum CmdId {
-    C_BACKTRACE, C_BREAK, C_CATCH, C_CONTINUE, C_DELETE, C_DIRECTORY, C_DISABLE,
-    C_DOWN, C_ENABLE, C_FINISH, C_FRAME, C_HELP, C_INFO, C_KILL, C_LIST,
+    C_BACKTRACE, C_BREAK, C_CALL, C_CATCH, C_CONDITION, C_CONTINUE, 
+    C_DELETE, C_DIRECTORY, C_DISABLE, C_DISPLAY, C_DOWN, C_ENABLE, C_FINISH, C_FRAME, C_HELP, C_IGNORE,
+    C_INFO, C_KILL, C_LIST,
     C_NEXT, C_PRINT, C_QUIT, C_RETURN, C_RUN, C_SET, C_START, C_STEP,
-    C_TBREAK, C_UP, C_WHERE
+    C_TBREAK, C_UNDISPLAY, C_UP, C_WATCH, C_WHERE
 };
 
 /* min: the shortest form */
@@ -827,7 +1104,10 @@ static const struct {
     { "where", 1, C_WHERE },
     { "backtrace", 2, C_BACKTRACE }, { "bt", 2, C_BACKTRACE },
     { "down", 2, C_DOWN }, { "frame", 1, C_FRAME }, { "print", 1, C_PRINT },
-    { "return", 3, C_RETURN }, { "set", 3, C_SET }, { "up", 2, C_UP }
+    { "return", 3, C_RETURN }, { "set", 3, C_SET }, { "up", 2, C_UP },
+    { "call", 3, C_CALL }, { "condition", 4, C_CONDITION },
+    { "display", 4, C_DISPLAY }, { "ignore", 2, C_IGNORE },
+    { "undisplay", 3, C_UNDISPLAY }, { "watch", 2, C_WATCH }
 };
 
 bool Commands::execute(char *line)
@@ -869,6 +1149,24 @@ bool Commands::execute(char *line)
             say("catch, or catch off\n");
         else
             e_.catchErrors = !isWord(line, "off", 3);
+        break;
+    case C_CALL:
+        call(line);
+        break;
+    case C_CONDITION:
+        condition(line);
+        break;
+    case C_IGNORE:
+        ignore(line);
+        break;
+    case C_DISPLAY:
+        display(line);
+        break;
+    case C_UNDISPLAY:
+        undisplay(line);
+        break;
+    case C_WATCH:
+        watch(line);
         break;
     case C_CONTINUE:
         go(GO_RUN, line);

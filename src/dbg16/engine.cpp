@@ -13,6 +13,15 @@
 
 static b16::Engine *current;
 
+/* The coprocessor's own state is the program's: these are the only
+   instructions of the debugger for it (a 387 is there with our runtime) */
+static void fpuLoad(const unsigned char __far *x);
+#pragma aux fpuLoad = 0x26 0xDB 0x2F 0x9B parm [es bx]  /* fld tbyte es:[bx] */
+static void fpuStore(unsigned char __far *x);
+#pragma aux fpuStore = 0x26 0xDB 0x3F 0x9B parm [es bx] /* fstp the same */
+static void fpuInit();
+#pragma aux fpuInit = 0xDB 0xE3                         /* fninit */
+
 extern "C" void __cdecl t_arm(void)
 {
     current->armAll();
@@ -21,8 +30,8 @@ extern "C" void __cdecl t_arm(void)
 namespace b16 {
 
 Engine::Engine()
-    : catchErrors(false), f_(0), lastBreak_(0), fresh_(false),
-      atStmt_(false), retOn_(false)
+    : judge(0), catchErrors(false), f_(0), lastBreak_(0), fresh_(false),
+      atStmt_(false), inside_(false), touched_(false), retOn_(false)
 {
     path_[0] = '\0';
     memset(points_, 0, sizeof points_);
@@ -71,6 +80,7 @@ const char *Engine::open(const char *path)
         { "B$STOP", PT_STOP }, { "B$CEND", PT_END },
         { "rt_messages", PT_MESSAGES },
         { "rt_frame", PT_FRAME }, { "stack_begin", PT_STACK },
+        { "rt_barrier", PT_BARRIER }, { "rt_leave", PT_LEAVE },
         /* QBX's runtime */
         { "B$SCHN", PT_CHAIN }, { "B$SRUN", PT_CHAIN2 }
     };
@@ -84,7 +94,7 @@ const char *Engine::open(const char *path)
                 continue;
             if (i == 3)
                 own = true;
-            else if (i > 8 && own)
+            else if (i > 10 && own)
                 continue;
             Point &p = points_[names[i].point];
             p.known = true;
@@ -295,6 +305,8 @@ int Engine::addBreak(U16 seg, U16 off, bool temporary)
         b.number = ++lastBreak_;
         b.enabled = true;
         b.temporary = temporary;
+        b.conditional = false;
+        b.hits = b.ignore = 0;
         b.seg = seg;
         b.off = off;
         return b.number;
@@ -431,28 +443,32 @@ U16 Engine::scratch(unsigned n) const
     return (U16)(t_regs.sp - n);
 }
 
-const char *Engine::call(const char *name, const U16 *args, int n, U16 below)
+const char *Engine::call(const char *name, const U16 *args, int n, U16 below,
+                         Fpu *fpu)
 {
-    static char msg[80];
     U16 seg, off;
     if (!atStmt())
         return "The program is not stopped at a statement";
     if (!publicAt(name, seg, off))
         return "The program does not have the routine of the runtime for this";
-    TRegs save = t_regs;
-    const char *err = 0;
+    return callAt(seg, off, args, n, below, false, fpu);
+}
 
-    /* it returns to where the program is stopped, where an INT 3 waits */
-    U8 orig = BP_OPCODE;
-    arm(rel(save.cs), save.ip, orig);
-    for (int i = 0; i <= PT_TRAP; ++i)
-        if (points_[i].known)
-            arm(points_[i].seg, points_[i].off, points_[i].orig);
-    if (below)
-        t_regs.sp = below;
-    U16 sp = t_regs.sp;
+const char *Engine::callProc(const Proc *q, const U16 *args, int n, U16 below,
+                             Fpu *fpu)
+{
+    if (!atStmt())
+        return "The program is not stopped at a statement";
+    if (!canCall())
+        return "Only with the BASIC-16 runtime";
+    return callAt(q->seg, q->off, args, n, below, true, fpu);
+}
+
+/* The registers for a far call that returns to cs:ip */
+void Engine::pushCall(U16 seg, U16 off, const U16 *args, int n, U16 cs, U16 ip)
+{
     for (int k = 0; k < n + 2; ++k) {
-        U16 w = k < n ? args[k] : k == n ? save.cs : save.ip;
+        U16 w = k < n ? args[k] : k == n ? cs : ip;
         t_regs.sp -= 2;
         Target::poke(t_regs.ss, t_regs.sp, (U8)w);
         Target::poke(t_regs.ss, (U16)(t_regs.sp + 1), (U8)(w >> 8));
@@ -460,10 +476,54 @@ const char *Engine::call(const char *name, const U16 *args, int n, U16 below)
     t_regs.cs = abs(seg);
     t_regs.ip = off;
     t_regs.ds = t_regs.es = dgroup();
+    t_regs.fl = 0x0202;
+}
+
+const char *Engine::callAt(U16 seg, U16 off, const U16 *args, int n,
+                           U16 below, bool guard, Fpu *fpu)
+{
+    static char msg[80];
+    TRegs save = t_regs;
+    const char *err = 0;
+    bool left = false;
+    unsigned brk = t_brk, armed = t_armed;
+    U16 frame = 0, low = 0;
+
+    if (inside_) {
+        touched_ = true;
+        disarmAll();
+    }
+    /* it returns to where the program is stopped, where an INT 3 waits */
+    U8 orig = BP_OPCODE;
+    U8 *o = origAt(rel(save.cs), save.ip);
+    if (!o)
+        o = &orig;
+    arm(rel(save.cs), save.ip, *o);
+    for (int i = 0; i <= PT_CHAIN2; ++i)
+        if (points_[i].known &&
+            (i == PT_FATAL || (guard ? i >= PT_CHAIN : i == PT_TRAP)))
+            arm(points_[i].seg, points_[i].off, points_[i].orig);
+    if (guard) {
+        const Point &b = points_[PT_BARRIER], &r = points_[PT_FRAME];
+        frame = Target::wordAt(abs(r.seg), r.off);
+        Target::poke(abs(b.seg), b.off, (U8)frame);
+        Target::poke(abs(b.seg), (U16)(b.off + 1), (U8)(frame >> 8));
+    }
+    if (below)
+        t_regs.sp = below;
+    U16 sp = t_regs.sp;
+    pushCall(seg, off, args, n, save.cs, save.ip);
+    if (fpu)
+        for (int k = 0; k < fpu->in; ++k)
+            fpuLoad(fpu->x[k]);
     t_brk = 0;
-    t_armed = 1;                        /* Ctrl+Break does not arm all */
+    t_armed = !guard;                   /* 1: Ctrl+Break does not arm all */
     target_.enter();
     for (;;) {
+        if (t_brk && !t_armed) {
+            t_armed = 1;
+            armAll();
+        }
         int ev = target_.go(false);
         if (ev == EV_EXIT) {
             ended();
@@ -471,35 +531,87 @@ const char *Engine::call(const char *name, const U16 *args, int n, U16 below)
         }
         if (ev != EV_INT3)
             continue;
-        U16 s = rel(t_regs.cs), o = (U16)(t_regs.ip - 1);
-        if (t_regs.cs == save.cs && o == save.ip) {
-            if (t_regs.sp >= sp)
-                break;
-            /* the same statement, deeper: a FINALIZE. Goes past it */
-            t_regs.ip = o;
-            disarm(s, o, orig);
-            target_.go(true);
-            arm(s, o, orig);
+        U16 s = rel(t_regs.cs), at = (U16)(t_regs.ip - 1);
+        bool home = t_regs.cs == save.cs && at == save.ip;
+        if (home && (t_regs.sp >= sp || (left && t_regs.sp >= low)))
+            break;
+        U8 *w = origAt(s, at);
+        if (home && !w)
+            w = o;
+        if (!w || *w == BP_OPCODE)
+            continue;                   /* an INT 3 of the program */
+        int code = -1;
+        U16 k = 0;
+        Place p;
+        for (int pt = 0; pt <= PT_CHAIN2; ++pt) {
+            const Point &q = points_[pt];
+            if (!q.known || q.seg != s || q.off != at)
+                continue;
+            if (pt == PT_FATAL || pt == PT_TRAP) {
+                code = t_regs.ax;
+                k = (U16)(t_regs.bx + (t_regs.cx != 0));
+                s = t_regs.dx;
+            } else if (pt != PT_INT23) {
+                t_regs.ip = at;         /* another program takes its place */
+                disarmAll();
+                t_detached = 1;
+                code = -2;
+            }
+            break;
+        }
+        if (code == -2)
+            continue;
+        if (code < 0 && t_brk && !left && map_.exact(s, at, p)) {
+            err = "Ctrl+Break: the procedure was left";
+            k = (U16)(at + 1);
+            s = abs(s);
+        } else if (code < 0) {
+            /* a statement, deeper: goes past it */
+            t_regs.ip = at;
+            disarm(s, at, *w);
+            ev = target_.go(true);
+            if (ev == EV_EXIT) {
+                ended();
+                return "The program has ended";
+            }
+            arm(s, at, *w);
             continue;
         }
-        if ((points_[PT_FATAL].known && s == points_[PT_FATAL].seg &&
-             o == points_[PT_FATAL].off) ||
-            (points_[PT_TRAP].known && s == points_[PT_TRAP].seg &&
-             o == points_[PT_TRAP].off)) {
-            int code = t_regs.ax;
+        if (!err) {
             char text[50];
             errorText(code, text, sizeof text);
             sprintf(msg, "Error %d%s%s%s", code, text[0] ? " (" : "", text,
                     text[0] ? ")" : "");
-            err = msg;
-            break;
+            err = code ? msg : "STOP: the procedure was left";
         }
+        if (!guard || left)
+            break;
+        /* its variables are released, then those of its callers, up to here */
+        left = true;
+        low = t_regs.sp;
+        U16 a[3];
+        a[0] = frame;
+        a[1] = s;
+        a[2] = k;
+        pushCall(points_[PT_LEAVE].seg, points_[PT_LEAVE].off, a, 3, save.cs,
+                 save.ip);
     }
+    after_ = t_regs;
     target_.leave();
-    disarm(rel(save.cs), save.ip, orig);
+    if (guard) {
+        const Point &b = points_[PT_BARRIER];
+        Target::poke(abs(b.seg), b.off, 0);
+        Target::poke(abs(b.seg), (U16)(b.off + 1), 0);
+    }
+    if (err && (guard || fpu))
+        fpuInit();
+    else if (fpu && fpu->out)
+        fpuStore(fpu->x[0]);
+    disarm(rel(save.cs), save.ip, *o);
     disarmAll();
     t_regs = save;
-    t_brk = t_armed = 0;
+    t_brk = inside_ ? brk : 0;
+    t_armed = inside_ ? armed : 0;
     return err;
 }
 
@@ -511,8 +623,35 @@ bool Engine::canFinish() const
            map_.procAt(rel(t_regs.cs), t_regs.ip) != 0;
 }
 
+/* Within go(), at a statement or a breakpoint: the judge's answer, on the
+   condition of a breakpoint or (0) on the watched values */
+Engine::Verdict Engine::ask(int number, U16 seg, U16 off, bool stmt,
+                            GoMode mode)
+{
+    target_.leave();
+    setStop(SR_STEP, seg, off, false);
+    atStmt_ = stmt;
+    inside_ = true;
+    touched_ = false;
+    bool yes = number ? judge->holds(number) : judge->changed();
+    inside_ = false;
+    if (!loaded())
+        return V_GONE;
+    atStmt_ = false;
+    memset(&stop_, 0, sizeof stop_);
+    target_.enter();
+    if (touched_) {
+        /* all INT 3 were taken away */
+        armPoints();
+        if (mode != GO_RUN || t_armed || judge->watching)
+            armAll();
+    }
+    return yes ? V_YES : V_NO;
+}
+
 void Engine::go(GoMode mode, long count)
 {
+    bool watching = judge && judge->watching;
     /* a stop at a statement counts when SP is not below this */
     unsigned long minSp = mode == GO_STEP ? 0
                         : mode == GO_NEXT ? t_regs.sp
@@ -529,7 +668,7 @@ void Engine::go(GoMode mode, long count)
     memset(&stop_, 0, sizeof stop_);
     t_armed = 0;
     armPoints();
-    if (mode != GO_RUN)
+    if (mode != GO_RUN || watching)
         armAll();
     target_.enter();
 
@@ -631,12 +770,33 @@ void Engine::go(GoMode mode, long count)
         }
 
         int i;
-        for (i = 0; i < MAX_BREAKS; ++i)
-            if (breaks_[i].number && breaks_[i].enabled &&
-                breaks_[i].seg == seg && breaks_[i].off == off)
-                break;
         Place p;
         bool stmt = map_.exact(seg, off, p);
+        bool changed = false;
+        if (watching && stmt && judge->look()) {
+            Verdict v = ask(0, seg, off, true, mode);
+            if (v == V_GONE)
+                return;
+            changed = v == V_YES;
+        }
+        for (i = 0; i < MAX_BREAKS; ++i) {
+            Breakpoint &b = breaks_[i];
+            if (!b.number || !b.enabled || b.seg != seg || b.off != off)
+                continue;
+            if (b.conditional) {
+                Verdict v = ask(b.number, seg, off, stmt, mode);
+                if (v == V_GONE)
+                    return;
+                if (v == V_NO)
+                    continue;
+            }
+            ++b.hits;
+            if (b.ignore) {
+                --b.ignore;
+                continue;
+            }
+            break;
+        }
         if (i < MAX_BREAKS) {
             setStop(SR_BREAK, seg, off, false);
             stop_.number = breaks_[i].number;
@@ -646,6 +806,11 @@ void Engine::go(GoMode mode, long count)
                 breaks_[i].number = 0;
             }
             atStmt_ = stmt;
+            break;
+        }
+        if (changed) {
+            setStop(SR_WATCH, seg, off, false);
+            atStmt_ = true;
             break;
         }
         if (!stmt)
@@ -669,7 +834,7 @@ void Engine::go(GoMode mode, long count)
             break;
         }
         /* below the level of the step */
-        if (!isEnd && findReturn(minSp) &&
+        if (!isEnd && !watching && findReturn(minSp) &&
             !(seg == retSeg_ && off == retOff_)) {
             disarm(seg, off, *o);
             skip = false;

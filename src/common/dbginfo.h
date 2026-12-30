@@ -76,7 +76,8 @@ enum {
     DVF_SHARED = 2,                 /* visible in procedures */
     DVF_STATIC = 4,
     DVF_PARAM = 8,
-    DVF_RESULT = 16                 /* of the FUNCTION */
+    DVF_RESULT = 16,                /* of the FUNCTION */
+    DVF_BYVAL = 32                  /* parameter: a copy */
 };
 enum DbgStorage {
     DST_NONE,                       /* never used: it has no place */

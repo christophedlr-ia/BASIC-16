@@ -10,7 +10,7 @@ ENDPROC
 PROC SUB SHOW static
 VAR HERE RECORD:1 as
 SHARED I INTEGER
-VAR [bp+8] K INTEGER param
+VAR [bp+8] K INTEGER param byval
 ARRAY [[bp+10]] N(1) STRING param
 VAR [[bp+12]] Q RECORD:1 as param
 VAR TIMES INTEGER static

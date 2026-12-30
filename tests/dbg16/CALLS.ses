@@ -1,0 +1,153 @@
+(dbg16) print n
+The program is not running
+(dbg16) run
+STOP, at CALLS.BAS:60
+60	STOP
+(dbg16) print n
+N = 7
+(dbg16) # methods and properties
+(dbg16) print s.area&
+square
+S.AREA& = 25
+(dbg16) print s.area& + 1
+square
+S.AREA& + 1 = 26
+(dbg16) print s.size
+S.SIZE = 5
+(dbg16) set s.size = 6
+(dbg16) print q.size * 2
+Q.SIZE * 2 = 12
+(dbg16) set s.size = -1
+Error 5 (Illegal function call)
+(dbg16) print s.both$("+") + "."
+in Both$
+S.BOTH$("+") + "." = "Q+."
+(dbg16) print s.title + "/"
+S.TITLE + "/" = "Q/"
+(dbg16) print s.nothing1
+No such element
+(dbg16) print e.area&
+The object is NOTHING
+(dbg16) print typeof s is square
+TYPEOF S IS SQUARE = -1
+(dbg16) print typeof s is shape
+TYPEOF S IS SHAPE = -1
+(dbg16) print typeof e is shape
+TYPEOF E IS SHAPE = 0
+(dbg16) print s is q
+S IS Q = -1
+(dbg16) print e is nothing
+E IS NOTHING = -1
+(dbg16) print q.twin is nothing
+Q.TWIN IS NOTHING = -1
+(dbg16) # records and objects as results
+(dbg16) print move(p, 3)
+MOVE(P, 3) = {X = 4, Y = 6}
+(dbg16) print move(p, 3).y + 1
+MOVE(P, 3).Y + 1 = 7
+(dbg16) print move(move(p, 1), n)
+MOVE(MOVE(P, 1), N) = {X = 9, Y = 14}
+(dbg16) print make("abcd")
+end of abcd
+MAKE("abcd") = SQUARE {TITLE = "abcd", WIDE = 4, TWIN = NOTHING}
+(dbg16) print make("abcd").size
+end of abcd
+MAKE("abcd").SIZE = 4
+(dbg16) print make("abcd").area&
+square
+end of abcd
+MAKE("abcd").AREA& = 16
+(dbg16) print same(q)
+SAME(Q) = SQUARE {TITLE = "Q", WIDE = 6, TWIN = NOTHING}
+(dbg16) print same(make("tmp")).title
+end of tmp
+SAME(MAKE("tmp")).TITLE = "tmp"
+(dbg16) print older(s)
+OLDER(S) = 7
+(dbg16) print older(make("xyz"))
+end of xyz
+OLDER(MAKE("xyz")) = 4
+(dbg16) set q.twin = make("twin")
+Q.TWIN = SQUARE {TITLE = "twin", WIDE = 4, TWIN = NOTHING}
+(dbg16) print q.twin.title
+Q.TWIN.TITLE = "twin"
+(dbg16) set q.twin = nothing
+end of twin
+Q.TWIN = NOTHING
+(dbg16) set s = p
+Type mismatch
+(dbg16) set q = s
+Q = SQUARE {TITLE = "Q", WIDE = 6, TWIN = NOTHING}
+(dbg16) # SUB: variables are passed by reference, expressions are copied
+(dbg16) call bump n, l&, a$, far1#(2)
+(dbg16) print n
+N = 8
+(dbg16) print far1#
+FAR1#(0 TO 3) = {0, 0, 1.5, 0}
+(dbg16) print a$
+A$ = "abc!"
+(dbg16) call bump(n + 1, 3, "x" + a$, 1)
+(dbg16) print n
+N = 8
+(dbg16) call swap2 e, p, p, t$()
+(dbg16) print e
+E = SHAPE {TITLE = "new", WIDE = 0}
+(dbg16) print p
+P = {X = 2, Y = 2}
+(dbg16) print t$
+T$(0 TO 3) = {"", "one", "one2", ""}
+(dbg16) print sums(m&(), 1)
+SUMS(M&(), 1) = 70005
+(dbg16) print sums(m&(), 2)
+SUMS(M&(), 2) = 10
+(dbg16) set e = nothing
+end of new
+E = NOTHING
+(dbg16) call bump n
+Argument-count mismatch
+(dbg16) call nosuch
+No such procedure
+(dbg16) call bump n, 1, 2, 3
+Type mismatch
+(dbg16) call s.area&
+square
+Result: 36
+(dbg16) call older(s)
+Result: 7
+(dbg16) print bump(1, 2, "", 3)
+A SUB has no value
+(dbg16) # errors stay in the procedure
+(dbg16) print bad$(3, "s")
+end of local object
+end of local object
+end of local object
+end of local object
+Error 7 (Out of memory)
+(dbg16) print n
+N = 8
+(dbg16) print tried$(2)
+end of local object
+end of local object
+end of local object
+TRIED$(2) = "caught 7"
+(dbg16) print local1$(2)
+end of local object
+end of local object
+end of local object
+LOCAL1$(2) = "local 7"
+(dbg16) print forever
+STOP: the procedure was left
+(dbg16) print err
+ERR = 0
+(dbg16) break bad$ if n = 0
+Breakpoint 1 at CALLS.BAS:87 if n = 0
+(dbg16) print bad$(2, "")
+end of local object
+end of local object
+end of local object
+Error 7 (Out of memory)
+(dbg16) delete
+(dbg16) continue
+ 8  6 abc! 1.5  2  2  6 oneone2-8 
+end 70005 
+[Program ended with code 0]

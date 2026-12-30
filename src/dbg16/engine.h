@@ -25,6 +25,7 @@ enum StopReason {
     SR_ERROR,                           /* a run-time error, not trapped */
     SR_CATCH,                           /* any error (catchErrors) */
     SR_INT3,                            /* an INT 3 of the program */
+    SR_WATCH,                           /* Judge::changed() */
     SR_END                              /* the program has ended: code */
 };
 
@@ -56,7 +57,32 @@ struct Frame {
 struct Breakpoint {
     int number;                         /* 0: free */
     bool enabled, temporary;
+    bool conditional;                   /* Judge::holds() decides */
     U16 seg, off;
+    long hits, ignore;                  /* stops passed over first */
+};
+
+/* Decides, while the program runs, whether it stops: conditions and watched
+   values (watch.h). holds() and changed() may use the engine as if the
+   program had stopped, and call its procedures. */
+class Judge {
+public:
+    Judge() : watching(false) {}
+    /* The condition of a breakpoint */
+    virtual bool holds(int number) = 0;
+    /* watching: at each statement; look() only reads memory (no DOS call):
+       true if changed() must be asked */
+    bool watching;
+    virtual bool look() = 0;
+    virtual bool changed() = 0;
+};
+
+/* Values for the coprocessor's stack: x[0] goes to it first; out: what is
+   on its top at the end comes to x[0] */
+struct Fpu {
+    int in;
+    bool out;
+    U8 x[2][10];
 };
 
 class Engine {
@@ -94,7 +120,15 @@ public:
     /* Calls a public routine of the program (BC's convention: far, words
        pushed in this order, removed by the routine). Only atStmt().
        below: from scratch(), if it was used. 0, or an error message */
-    const char *call(const char *name, const U16 *args, int n, U16 below = 0);
+    const char *call(const char *name, const U16 *args, int n, U16 below = 0,
+                     Fpu *fpu = 0);
+    /* The same for a procedure of the program (seg: relative), with our
+       runtime only: its errors and Ctrl+Break end it, and are returned */
+    const char *callProc(const Proc *q, const U16 *args, int n, U16 below,
+                         Fpu *fpu = 0);
+    bool canCall() const { return points_[PT_BARRIER].known; }
+    /* The registers after it */
+    const TRegs &after() const { return after_; }
     /* The offset of n bytes that call() leaves alone, below what the program
        has on its stack; 0: no room */
     U16 scratch(unsigned n) const;
@@ -105,6 +139,9 @@ public:
 
     /* Number, 0: too many */
     int addBreak(U16 seg, U16 off, bool temporary);
+    /* For something else that has numbers with the breakpoints */
+    int newNumber() { return ++lastBreak_; }
+    Judge *judge;
     Breakpoint *findBreak(int number);
     const Breakpoint *breaks() const { return breaks_; }
     bool catchErrors;
@@ -127,6 +164,8 @@ private:
         PT_MESSAGES,
         PT_FRAME,                       /* data: BP of the current frame */
         PT_STACK,                       /* data: the end of the stack */
+        PT_BARRIER,                     /* data: see err.c */
+        PT_LEAVE,                       /* rt_leave() */
         PT_COUNT
     };
     /* A place that is not a statement */
@@ -143,6 +182,11 @@ private:
     void disarmAll();
     U8 *origAt(U16 seg, U16 off);
     void ended();
+    const char *callAt(U16 seg, U16 off, const U16 *args, int n, U16 below,
+                       bool guard, Fpu *fpu);
+    void pushCall(U16 seg, U16 off, const U16 *args, int n, U16 cs, U16 ip);
+    enum Verdict { V_NO, V_YES, V_GONE };
+    Verdict ask(int number, U16 seg, U16 off, bool stmt, GoMode mode);
     static bool afterCall(U16 seg, U16 off);
     bool findReturn(unsigned long minSp);
     void setStop(StopReason r, U16 seg, U16 off, bool after);
@@ -160,6 +204,9 @@ private:
     bool fresh_;                        /* the instruction at CS:IP has not
                                            been met yet: a stop there counts */
     bool atStmt_;                       /* stopped in BASIC code */
+    bool inside_;                       /* a Judge works, within go() */
+    bool touched_;                      /* ... and has called something */
+    TRegs after_;
     /* the return of the procedure that a step goes over */
     bool retOn_;
     U16 retSeg_, retOff_, retFrame_;

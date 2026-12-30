@@ -1,0 +1,706 @@
+(dbg16) break 33
+Breakpoint 1 at EXPRS.BAS:33
+(dbg16) run
+Breakpoint 1, at EXPRS.BAS:33
+33	DebugHere = 1
+(dbg16) print I + 1
+I + 1 = 8
+(dbg16) print I * 2 - 3
+I * 2 - 3 = 11
+(dbg16) print I \ 2
+I \ 2 = 3
+(dbg16) print I MOD 4
+I MOD 4 = 3
+(dbg16) print -I MOD 4
+-I MOD 4 = -3
+(dbg16) print I / 2
+I / 2 = 3.5
+(dbg16) print I / 3
+I / 3 = 2.333333
+(dbg16) print L * 3
+L * 3 = 300000
+(dbg16) print L / 7
+L / 7 = 14285.7142857143
+(dbg16) print S / 3
+S / 3 = 3.333334E-02
+(dbg16) print S * 3
+S * 3 = .3
+(dbg16) print S + D
+S + D = .433333334823449
+(dbg16) print D / 3
+D / 3 = .111111111111111
+(dbg16) print D * S
+D * S = 3.33333338300387D-02
+(dbg16) print C / 3
+C / 3 = 4.11333333333333
+(dbg16) print C * 2
+C * 2 = 24.68
+(dbg16) print C * C
+C * C = 152.2756
+(dbg16) print C + S
+C + S = 12.44
+(dbg16) print C * D
+C * D = 4.11333333333333
+(dbg16) print 1 / 3 * 3
+1 / 3 * 3 = 1
+(dbg16) print 1 / 3 * 3 = 1
+1 / 3 * 3 = 1 = -1
+(dbg16) print S = .1
+S = .1 = -1
+(dbg16) print S = .1#
+S = .1# = 0
+(dbg16) print D = 1# / 3
+D = 1# / 3 = -1
+(dbg16) print 1@ / 3 = 1! / 3
+1@ / 3 = 1! / 3 = 0
+(dbg16) print 2 ^ 10
+2 ^ 10 = 1024
+(dbg16) print 2 ^ -2
+2 ^ -2 = .25
+(dbg16) print -2 ^ 2
+-2 ^ 2 = -4
+(dbg16) print 2 ^ 3 ^ 2
+2 ^ 3 ^ 2 = 64
+(dbg16) print 2 ^ .5
+2 ^ .5 = 1.414214
+(dbg16) print S ^ 2
+S ^ 2 = .01
+(dbg16) print D ^ 3
+D ^ 3 = .037037037037037
+(dbg16) print I ^ -1
+I ^ -1 = .1428571
+(dbg16) print 1.5 ^ 2.5
+1.5 ^ 2.5 = 2.755676
+(dbg16) print NOT I
+NOT I = -8
+(dbg16) print NOT I = 7
+NOT I = 7 = 0
+(dbg16) print 1 + NOT 0
+1 + NOT 0 = 0
+(dbg16) print I AND 3
+I AND 3 = 3
+(dbg16) print I OR 8
+I OR 8 = 15
+(dbg16) print I XOR L
+I XOR L = 100007
+(dbg16) print I EQV 3
+I EQV 3 = -5
+(dbg16) print I IMP 3
+I IMP 3 = -5
+(dbg16) print L AND &HFFFF&
+L AND &HFFFF& = 34464
+(dbg16) print &HFFFF
+&HFFFF = -1
+(dbg16) print &HFFFF&
+&HFFFF& = 65535
+(dbg16) print &O17
+&O17 = 15
+(dbg16) print I > 3 AND L < 5
+I > 3 AND L < 5 = 0
+(dbg16) print I = 7 OR 1 / S > 2
+I = 7 OR 1 / S > 2 = -1
+(dbg16) print T = "text"
+T = "text" = -1
+(dbg16) print T < "texu"
+T < "texu" = -1
+(dbg16) print T + "!" = "text!"
+T + "!" = "text!" = -1
+(dbg16) print T <> ""
+T <> "" = -1
+(dbg16) print LEN(T)
+LEN(T) = 4
+(dbg16) print LEN(L)
+LEN(L) = 4
+(dbg16) print LEN(P)
+LEN(P) = 10
+(dbg16) print LEN(F)
+LEN(F) = 3
+(dbg16) print LEN(T + F)
+LEN(T + F) = 7
+(dbg16) print ASC(T)
+ASC(T) = 116
+(dbg16) print VAL("12.5E1")
+VAL("12.5E1") = 125
+(dbg16) print VAL("&HFF")
+VAL("&HFF") = 255
+(dbg16) print VAL(" 1 2x")
+VAL(" 1 2x") = 12
+(dbg16) print VAL("-3")
+VAL("-3") = -3
+(dbg16) print INSTR(T, "x")
+INSTR(T, "x") = 3
+(dbg16) print INSTR(3, T, "t")
+INSTR(3, T, "t") = 4
+(dbg16) print INSTR(T, "zz")
+INSTR(T, "zz") = 0
+(dbg16) print INSTR(T, "")
+INSTR(T, "") = 1
+(dbg16) print INSTR(9, T, "")
+INSTR(9, T, "") = 0
+(dbg16) print INSTR("", "")
+INSTR("", "") = 0
+(dbg16) print ABS(-I)
+ABS(-I) = 7
+(dbg16) print ABS(-D)
+ABS(-D) = .333333333333333
+(dbg16) print ABS(C)
+ABS(C) = 12.34
+(dbg16) print SGN(C)
+SGN(C) = 1
+(dbg16) print SGN(-S)
+SGN(-S) = -1
+(dbg16) print SGN(0)
+SGN(0) = 0
+(dbg16) print INT(-2.5)
+INT(-2.5) = -3
+(dbg16) print FIX(-2.5)
+FIX(-2.5) = -2
+(dbg16) print INT(C)
+INT(C) = 12
+(dbg16) print FIX(C)
+FIX(C) = 12
+(dbg16) print INT(D * 10)
+INT(D * 10) = 3
+(dbg16) print CINT(2.5)
+CINT(2.5) = 2
+(dbg16) print CINT(3.5)
+CINT(3.5) = 4
+(dbg16) print CLNG(-7.5)
+CLNG(-7.5) = -8
+(dbg16) print CSNG(D)
+CSNG(D) = .3333333
+(dbg16) print CDBL(S)
+CDBL(S) = .100000001490116
+(dbg16) print CCUR(D)
+CCUR(D) = .3333
+(dbg16) print CCUR(2.00005#)
+CCUR(2.00005#) = 2
+(dbg16) print SQR(2)
+SQR(2) = 1.414214
+(dbg16) print SQR(D)
+SQR(D) = .577350269189626
+(dbg16) print SQR(16)
+SQR(16) = 4
+(dbg16) print SIN(1)
+SIN(1) = .841471
+(dbg16) print COS(D)
+COS(D) = .944956946314738
+(dbg16) print TAN(S)
+TAN(S) = .1003347
+(dbg16) print ATN(1) * 4
+ATN(1) * 4 = 3.141593
+(dbg16) print ATN(1#) * 4
+ATN(1#) * 4 = 3.14159265358979
+(dbg16) print EXP(1)
+EXP(1) = 2.718282
+(dbg16) print EXP(1#)
+EXP(1#) = 2.71828182845905
+(dbg16) print LOG(10)
+LOG(10) = 2.302585
+(dbg16) print LOG(2#)
+LOG(2#) = .693147180559945
+(dbg16) print G(1)
+G(1) = 10
+(dbg16) print G(I - 6)
+G(I - 6) = 10
+(dbg16) print G(G(1) - 9)
+G(G(1) - 9) = 10
+(dbg16) print Q(1, 2)
+Q(1, 2) = 2.5
+(dbg16) print Q(I MOD 2, 3 - 1)
+Q(I MOD 2, 3 - 1) = 2.5
+(dbg16) print LBOUND(Q)
+LBOUND(Q) = 0
+(dbg16) print UBOUND(Q, 2)
+UBOUND(Q, 2) = 2
+(dbg16) print LBOUND(Q, 1) + UBOUND(Q)
+LBOUND(Q, 1) + UBOUND(Q) = 3
+(dbg16) print P.X + P.Y
+P.X + P.Y = 70003
+(dbg16) print P.Y / 3
+P.Y / 3 = 23333.3333333333
+(dbg16) print B(1).X * 2
+B(1).X * 2 = 42
+(dbg16) print 123456789 * 2#
+123456789 * 2# = 246913578
+(dbg16) print 1E10 + 1
+1E10 + 1 = 1E+10
+(dbg16) print .1 + .2
+.1 + .2 = .3
+(dbg16) print .1# + .2#
+.1# + .2# = .3
+(dbg16) print 1E-7
+1E-7 = .0000001
+(dbg16) print 16777217
+16777217 = 16777217
+(dbg16) print 32768
+32768 = 32768
+(dbg16) print 1.23456789
+1.23456789 = 1.23456789
+(dbg16) print 100000 * 100000#
+100000 * 100000# = 10000000000
+(dbg16) print D - S
+D - S = .233333331843217
+(dbg16) print 1 / 7#
+1 / 7# = .142857142857143
+(dbg16) print (I + 2) * (L - 4)
+(I + 2) * (L - 4) = 899964
+(dbg16) print ((1))
+((1)) = 1
+(dbg16) print I - - 1
+I - - 1 = 8
+(dbg16) print I = I = -1
+I = I = -1 = -1
+(dbg16) print 5 \ 2 * 2
+5 \ 2 * 2 = 1
+(dbg16) print 7 MOD 4 * 2
+7 MOD 4 * 2 = 7
+(dbg16) print 2 * 7 \ 4
+2 * 7 \ 4 = 3
+(dbg16) print 10 - 3 - 2
+10 - 3 - 2 = 5
+(dbg16) print C - .0001
+C - .0001 = 12.3399
+(dbg16) print C > 12.3
+C > 12.3 = -1
+(dbg16) print C = 12.34
+C = 12.34 = -1
+(dbg16) print C / S
+C / S = 123.399998161197
+(dbg16) print L \ C
+L \ C = 8333
+(dbg16) print 9.5 \ 2
+9.5 \ 2 = 5
+(dbg16) print D * 0
+D * 0 = 0
+(dbg16) print FnAdd(1, 2)
+FNADD(1, 2) = 3
+(dbg16) print FnAdd(I, I) * 2
+FNADD(I, I) * 2 = 28
+(dbg16) print FnHalf(5)
+FNHALF(5) = 2.5
+(dbg16) print FnCur(1.5)
+FNCUR(1.5) = 4.5
+(dbg16) print FnLong(I)
+FNLONG(I) = 700000
+(dbg16) print Fact(5)
+FACT(5) = 120
+(dbg16) print Fact(3) + Fact(4)
+FACT(3) + FACT(4) = 30
+(dbg16) print Fact(Fact(3))
+FACT(FACT(3)) = 720
+(dbg16) print Third(1)
+THIRD(1) = .3333333
+(dbg16) print Third(2) * 3
+THIRD(2) * 3 = 2
+(dbg16) print Money(2.5)
+MONEY(2.5) = 2.75
+(dbg16) print Sum(P, Q(), 1)
+SUM(P, Q(), 1) = 6.5
+(dbg16) print Sum(B(1), Q(), I)
+SUM(B(1), Q(), I) = 30.5
+(dbg16) print Lenn("abc")
+LENN("abc") = 3
+(dbg16) print Lenn(T + F)
+LENN(T + F) = 7
+(dbg16) print Lenn(U)
+LENN(U) = 300
+(dbg16) print ERR
+ERR = 0
+(dbg16) print 1E30 * 1E10#
+1E30 * 1E10# = 1.00000001504747D+40
+(dbg16) print 1.5@ * 1.5
+1.5@ * 1.5 = 2.25
+(dbg16) print 7@ / 2
+7@ / 2 = 3.5
+(dbg16) print CCUR(1.23456)
+CCUR(1.23456) = 1.2346
+(dbg16) print SGN(D) / 3
+SGN(D) / 3 = .333333333333333
+(dbg16) print LEFT$(T, 2)
+LEFT$(T, 2) = "te"
+(dbg16) print LEFT$(T, 20)
+LEFT$(T, 20) = "text"
+(dbg16) print RIGHT$(T, 2)
+RIGHT$(T, 2) = "xt"
+(dbg16) print MID$(T, 2)
+MID$(T, 2) = "ext"
+(dbg16) print MID$(T, 2, 2)
+MID$(T, 2, 2) = "ex"
+(dbg16) print MID$(T, 9)
+MID$(T, 9) = ""
+(dbg16) print UCASE$(T)
+UCASE$(T) = "TEXT"
+(dbg16) print LCASE$("ABC" + T)
+LCASE$("ABC" + T) = "abctext"
+(dbg16) print LTRIM$("  a ")
+LTRIM$("  a ") = "a "
+(dbg16) print RTRIM$("  a ")
+RTRIM$("  a ") = "  a"
+(dbg16) print STR$(I)
+STR$(I) = " 7"
+(dbg16) print STR$(-I)
+STR$(-I) = "-7"
+(dbg16) print STR$(D)
+STR$(D) = " .333333333333333"
+(dbg16) print STR$(S)
+STR$(S) = " .1"
+(dbg16) print STR$(C)
+STR$(C) = " 12.34"
+(dbg16) print HEX$(255)
+HEX$(255) = "FF"
+(dbg16) print HEX$(-1)
+HEX$(-1) = "FFFF"
+(dbg16) print HEX$(L)
+HEX$(L) = "186A0"
+(dbg16) print HEX$(-100000)
+HEX$(-100000) = "FFFE7960"
+(dbg16) print OCT$(8)
+OCT$(8) = "10"
+(dbg16) print CHR$(65) + CHR$(66)
+CHR$(65) + CHR$(66) = "AB"
+(dbg16) print STRING$(3, "ab")
+STRING$(3, "ab") = "aaa"
+(dbg16) print STRING$(2, 65)
+STRING$(2, 65) = "AA"
+(dbg16) print SPACE$(3) + "|"
+SPACE$(3) + "|" = "   |"
+(dbg16) print N(1)
+N(1) = "one"
+(dbg16) print N(0) + N(1)
+N(0) + N(1) = "zeroone"
+(dbg16) print FnStr$(T)
+FNSTR$(T) = "<text>"
+(dbg16) print FnStr$(FnStr$("q"))
+FNSTR$(FNSTR$("q")) = "<<q>>"
+(dbg16) print P.Z
+P.Z = "zed "
+(dbg16) print KK
+KK = "const"
+(dbg16) print T + F
+T + F = "textfix"
+(dbg16) print LEN(U)
+LEN(U) = 300
+(dbg16) print T + Join$("a", T + "") + T
+T + JOIN$("a", T + "") + T = "texta+texttext"
+(dbg16) print Join$(Join$("a", "b"), T + N(1))
+JOIN$(JOIN$("a", "b"), T + N(1)) = "a+b+textone"
+(dbg16) print MID$(Join$(T + "", U), 3, 4)
+MID$(JOIN$(T + "", U), 3, 4) = "xt+ "
+(dbg16) # what is refused
+(dbg16) print L * L
+Overflow
+(dbg16) print I / 0
+Division by zero
+(dbg16) print I \ 0
+Division by zero
+(dbg16) print 0 ^ -1
+Division by zero
+(dbg16) print 32767 + 1
+Overflow
+(dbg16) print &HFFFFFFFFF
+Overflow
+(dbg16) print T + 1
+Type mismatch
+(dbg16) print -T
+Type mismatch
+(dbg16) print T AND 1
+Type mismatch
+(dbg16) print P + 1
+Type mismatch
+(dbg16) print P = P
+Type mismatch
+(dbg16) print Q() + 1
+Type mismatch
+(dbg16) print LEFT$(T)
+Argument-count mismatch
+(dbg16) print LEFT$(T, -1)
+Illegal function call
+(dbg16) print CHR$(256)
+Illegal function call
+(dbg16) print ASC("")
+Illegal function call
+(dbg16) print SQR(-1)
+Illegal function call
+(dbg16) print LOG(0)
+Error 5 (Illegal function call)
+(dbg16) print (-2) ^ .5
+Error 5 (Illegal function call)
+(dbg16) print G(0)
+Subscript out of range
+(dbg16) print G(I + 4)
+Subscript out of range
+(dbg16) print G(1, 2)
+Wrong number of dimensions
+(dbg16) print Fact(1, 2)
+Argument-count mismatch
+(dbg16) print Fact("x")
+Type mismatch
+(dbg16) print Fact(70000)
+Overflow
+(dbg16) print Fact
+Argument-count mismatch
+(dbg16) print Lenn(5)
+Type mismatch
+(dbg16) print Sum(P, G(), 1)
+Type mismatch
+(dbg16) print Sum(I, Q(), 1)
+Type mismatch
+(dbg16) print STRING$(2000, 65)
+This string is too long for an expression
+(dbg16) print (1
+Not understood: ) is missing
+(dbg16) print 1 +
+A value is missing
+(dbg16) print 1 2
+Not understood after the value
+(dbg16) print nothing
+NOTHING = NOTHING
+(dbg16) print nosuch + 1
+No such variable here
+(dbg16) print fact(
+A value is missing
+(dbg16) print "open
+"open = "open"
+(dbg16) print ((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))
+The expression is too complex
+(dbg16) print G(G(G(G(G(1)))))
+G(G(G(G(G(1))))) = 10
+(dbg16) print abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(abs(sin(i))))))))))))))))))
+The expression is too complex
+(dbg16) print P
+P = {X = 3, Y = 70000, Z = "zed "}
+(dbg16) print Q()
+Q(0 TO 3, 1 TO 2) = {{0, 0}, {0, 2.5}, {0, 0}, {0, 0}}
+(dbg16) print q(i \ 7, 2)
+Q(I \ 7, 2) = 2.5
+(dbg16) print VARPTR(I) = VARPTR(P) - VARPTR(P) + VARPTR(I)
+VARPTR(I) = VARPTR(P) - VARPTR(P) + VARPTR(I) = -1
+(dbg16) print LEN(3)
+A variable is needed
+(dbg16) tbreak 226
+Temporary breakpoint 2 at EXPRS.BAS:226
+(dbg16) continue
+ 8 
+ 11 
+ 3 
+ 3 
+-3 
+ 3.5 
+ 2.333333 
+ 300000 
+ 14285.7142857143 
+ 3.333334E-02 
+ .3 
+ .433333334823449 
+ .111111111111111 
+ 3.33333338300387D-02 
+ 4.11333333333333 
+ 24.68 
+ 152.2756 
+ 12.44 
+ 4.11333333333333 
+ 1 
+-1 
+-1 
+ 0 
+-1 
+ 0 
+ 1024 
+ .25 
+-4 
+ 64 
+ 1.414214 
+ .01 
+ .037037037037037 
+ .1428571 
+ 2.755676 
+-8 
+ 0 
+ 0 
+ 3 
+ 15 
+ 100007 
+-5 
+-5 
+ 34464 
+-1 
+ 65535 
+ 15 
+ 0 
+-1 
+-1 
+-1 
+-1 
+-1 
+ 4 
+ 4 
+ 10 
+ 3 
+ 7 
+ 116 
+ 125 
+ 255 
+ 12 
+-3 
+ 3 
+ 4 
+ 0 
+ 1 
+ 0 
+ 0 
+ 7 
+ .333333333333333 
+ 12.34 
+ 1 
+-1 
+ 0 
+-3 
+-2 
+ 12 
+ 12 
+ 3 
+ 2 
+ 4 
+-8 
+ .3333333 
+ .100000001490116 
+ .3333 
+ 2 
+ 1.414214 
+ .577350269189626 
+ 4 
+ .841471 
+ .944956946314738 
+ .1003347 
+ 3.141593 
+ 3.14159265358979 
+ 2.718282 
+ 2.71828182845905 
+ 2.302585 
+ .693147180559945 
+ 10 
+ 10 
+ 10 
+ 2.5 
+ 2.5 
+ 0 
+ 2 
+ 3 
+ 70003 
+ 23333.3333333333 
+ 42 
+ 246913578 
+ 1E+10 
+ .3 
+ .3 
+ .0000001 
+ 16777217 
+ 32768 
+ 1.23456789 
+ 10000000000 
+ .233333331843217 
+ .142857142857143 
+ 899964 
+ 1 
+ 8 
+-1 
+ 1 
+ 7 
+ 3 
+ 5 
+ 12.3399 
+-1 
+-1 
+ 123.399998161197 
+ 8333 
+ 5 
+ 0 
+ 3 
+ 28 
+ 2.5 
+ 4.5 
+ 700000 
+ 120 
+ 30 
+ 720 
+ .3333333 
+ 2 
+ 2.75 
+ 6.5 
+ 30.5 
+ 3 
+ 7 
+ 300 
+ 0 
+ 1.00000001504747D+40 
+ 2.25 
+ 3.5 
+ 1.2346 
+ .333333333333333 
+[te]
+[text]
+[xt]
+[ext]
+[ex]
+[]
+[TEXT]
+[abctext]
+[a ]
+[  a]
+[ 7]
+[-7]
+[ .333333333333333]
+[ .1]
+[ 12.34]
+[FF]
+[FFFF]
+[186A0]
+[FFFE7960]
+[10]
+[AB]
+[aaa]
+[AA]
+[   |]
+[one]
+[zeroone]
+[<text>]
+[<<q>>]
+[zed ]
+[const]
+[textfix]
+ 300 
+[texta+texttext]
+[a+b+textone]
+[xt+ ]
+Temporary breakpoint 2, at EXPRS.BAS:226
+226	DebugHere = 2
+(dbg16) # what can be set
+(dbg16) set i = i * 2 + 1
+I = 15
+(dbg16) set d = 1 / 3
+D = .333333343267441
+(dbg16) set t = t + "-" + LEFT$(f, 2)
+T = "text-fi"
+(dbg16) set f = "abcdef"
+F = "abc"
+(dbg16) set q(1 + 1, 2) = i ^ 2
+Q(1 + 1, 2) = 225
+(dbg16) set p.y = p.x * 10 + fact(4)
+P.Y = 54
+(dbg16) set n(2) = join$(n(0), n(1))
+N(2) = "zero+one"
+(dbg16) print n
+N(0 TO 2) = {"zero+", "one", "zero+one"}
+(dbg16) set i = "x"
+Type mismatch
+(dbg16) set i = 1E10
+Overflow
+(dbg16) set p = b(1)
+P = {X = 21, Y = 70000, Z = "zed "}
+(dbg16) print p
+P = {X = 21, Y = 70000, Z = "zed "}
+(dbg16) delete
+(dbg16) continue
+ 15  .333333343267441 text-fiabc 225  70000 zero+one
+[Program ended with code 0]

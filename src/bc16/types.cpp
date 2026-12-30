@@ -1,5 +1,6 @@
 /*
- * BASIC-16 - data types.
+ * BASIC-16 - data types. DBG16 uses this file: no floating point here (it
+ * would link the emulator in).
  */
 #include "types.h"
 
@@ -42,12 +43,6 @@ TypeBase arithType(int a, int b)
         return o == TB_INTEGER ? TB_SINGLE : TB_DOUBLE;
     }
     return TB_LONG;
-}
-
-double toSingle(double d)
-{
-    volatile float f = (float)d;
-    return (double)f;
 }
 
 TypeBase addType(int a, int b)

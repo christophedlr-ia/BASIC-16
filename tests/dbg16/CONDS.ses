@@ -1,0 +1,70 @@
+(dbg16) break 12 if prime(i) and i > 20
+Breakpoint 1 at CONDS.BAS:12 if prime(i) and i > 20
+(dbg16) run
+Breakpoint 1, at CONDS.BAS:12
+12	    J = J + I
+(dbg16) print i
+I = 23
+(dbg16) continue
+Breakpoint 1, at CONDS.BAS:12
+12	    J = J + I
+(dbg16) print tally
+TALLY = 28
+(dbg16) condition 1 fails(i)
+(dbg16) continue
+Breakpoint 1, whose condition is wrong (Error 100), at CONDS.BAS:12
+12	    J = J + I
+(dbg16) delete
+(dbg16) break 24 if n = 5 and prime(k + 5)
+Breakpoint 2 at CONDS.BAS:24 if n = 5 and prime(k + 5)
+(dbg16) break 44 if len(a$) = prime(7) + 6
+Breakpoint 3 at CONDS.BAS:44 if len(a$) = prime(7) + 6
+(dbg16) tbreak 15
+Temporary breakpoint 4 at CONDS.BAS:15
+(dbg16) continue
+ 464  29  28 
+Temporary breakpoint 4, at CONDS.BAS:15
+15	FOR I = 1 TO 3
+(dbg16) next
+16	    Outer I
+(dbg16) next
+Breakpoint 3, SUB OUTER at CONDS.BAS:44
+44	    X = Prime(N + 4)
+(dbg16) next
+Breakpoint 2, FUNCTION PRIME at CONDS.BAS:24
+24	        IF N MOD K = 0 THEN Prime = 0: EXIT FUNCTION
+(dbg16) print n
+N = 5
+(dbg16) continue
+outer 0 
+Breakpoint 3, SUB OUTER at CONDS.BAS:44
+44	    X = Prime(N + 4)
+(dbg16) print a$ + "/"
+A$ + "/" = "outer/"
+(dbg16) info breakpoints
+2   CONDS.BAS:24 in PRIME, if n = 5 and prime(k + 5), met 1 time
+3   CONDS.BAS:44 in OUTER, if len(a$) = prime(7) + 6, met 2 times
+(dbg16) continue
+outer 1 
+Breakpoint 3, SUB OUTER at CONDS.BAS:44
+44	    X = Prime(N + 4)
+(dbg16) delete 3
+(dbg16) print endless(5)
+Ctrl+Break: the procedure was left
+(dbg16) print a$
+A$ = "outer"
+(dbg16) break 45 if quits(n)
+Breakpoint 5 at CONDS.BAS:45 if quits(n)
+(dbg16) continue
+outer 0 
+last
+[Program ended with code 0]
+(dbg16) run
+ 464  29  0 
+Breakpoint 2, FUNCTION PRIME at CONDS.BAS:24
+24	        IF N MOD K = 0 THEN Prime = 0: EXIT FUNCTION
+(dbg16) print quits(2)
+quits
+[Program ended with code 0]
+(dbg16) print 1
+The program is not running
