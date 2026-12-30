@@ -12,11 +12,15 @@
  *   colors                its colors: background and color, for how many cells
  *   check                 is each cell what the video card shows?
  *   dump FILE             the picture (PPM)
+ *   memory KB             what the texts may still take; -1: no limit
+ *   cat FILE              a file: ^M, ^I, ^Z are shown
+ *   write FILE TEXT       another program changes a file
  *   speed                 how long the display takes (not for a test)
  *
  * At the end, the program ends.
  */
 #include "app.h"
+#include "text.h"
 
 #include <ctype.h>
 #include <stdlib.h>
@@ -119,6 +123,7 @@ void Script::next(Event &e, Screen &s, Display &d)
         e.key = (U8)*typed_++;
         return;
     }
+    typed_ = 0;                         /* the line is used again */
     if (again_) {
         e = later_[--again_];
         return;
@@ -195,6 +200,37 @@ void Script::next(Event &e, Screen &s, Display &d)
         }
         if (strcmp(word, "speed") == 0) {
             speed(s, d);
+            continue;
+        }
+        if (strcmp(word, "memory") == 0) {
+            long kb = atol(p);
+            textMemory = kb < 0 ? -1 : kb * 1024;
+            continue;
+        }
+        if (strcmp(word, "cat") == 0) {
+            FILE *f = fopen(p, "rb");
+            int c;
+            fprintf(out_, "== %s%s\n", p, f ? "" : ": none");
+            while (f && (c = getc(f)) != EOF)
+                if (c < 32 && c != '\n')
+                    fprintf(out_, "^%c", c + 64);
+                else
+                    putc(c, out_);
+            if (f) {
+                fprintf(out_, "<\n");
+                fclose(f);
+            }
+            continue;
+        }
+        if (strcmp(word, "write") == 0) {
+            char *t = strchr(p, ' ');
+            if (t)
+                *t++ = '\0';
+            FILE *f = fopen(p, "wb");
+            if (f) {
+                fputs(t ? t : "", f);
+                fclose(f);
+            }
             continue;
         }
         if (strcmp(word, "locks") == 0) {

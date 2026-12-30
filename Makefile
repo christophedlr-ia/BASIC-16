@@ -62,9 +62,11 @@ DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
              src/bc16/types.cpp
 # The development environment: 32 bits only
 IDE16_LIB_SRC := src/ide/commands.cpp src/ide/dialog.cpp src/ide/keys.cpp \
-             src/ide/layout.cpp src/ide/screen.cpp src/ide/window.cpp
+             src/ide/layout.cpp src/ide/screen.cpp src/ide/syntax.cpp \
+             src/ide/text.cpp src/ide/window.cpp
 IDE16_SRC := src/ide/main.cpp src/ide/app.cpp src/ide/dosdisp.cpp \
-             src/ide/draw.cpp src/ide/menu.cpp src/ide/options.cpp \
+             src/ide/docs.cpp src/ide/draw.cpp src/ide/edit.cpp src/ide/disk.cpp \
+             src/ide/menu.cpp src/ide/options.cpp \
              src/ide/script.cpp src/ide/ttydisp.cpp $(IDE16_LIB_SRC)
 LINK16_SRC := src/link16/main.cpp src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp
 OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
@@ -72,7 +74,7 @@ OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
 # not leave enough memory: UNITTEST (the compiler) and UNITTES2 (the rest)
 UNIT2_TESTS := $(addprefix tests/unit/t_,cmdl.cpp dbg.cpp link.cpp num.cpp omf.cpp)
 # (the IDE: 32 bits only)
-UNIT3_TESTS := tests/unit/t_ide.cpp
+UNIT3_TESTS := tests/unit/t_ide.cpp tests/unit/t_text.cpp
 UNIT2_LIB  := src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp \
               src/dbg16/srcmap.cpp src/dbg16/number.cpp
 UNIT1_SRC  := tests/unit/runner.cpp \
@@ -137,7 +139,7 @@ $(DOSDIR)/src_dbg16_target.obj: $(DOSDIR)/trap.inc
 $(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) \
                       $(filter-out %_omf.obj %_cmdline.obj,$(DOS32_COMMON))
 	$(DOS32_LINK)
-$(DOSDIR)/IDE16.EXE: $(call objs,$(DOSDIR),$(IDE16_SRC) src/common/platform.cpp)
+$(DOSDIR)/IDE16.EXE: $(call objs,$(DOSDIR),$(IDE16_SRC) src/common/platform.cpp src/bc16/keywords.cpp)
 	$(DOS32_LINK)
 $(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
@@ -155,7 +157,7 @@ $(HOSTDIR)/bc16: $(call objs,$(HOSTDIR),$(BC16_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
 $(HOSTDIR)/link16: $(call objs,$(HOSTDIR),$(LINK16_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)
-$(HOSTDIR)/ide16: $(call objs,$(HOSTDIR),$(IDE16_SRC) src/common/platform.cpp)
+$(HOSTDIR)/ide16: $(call objs,$(HOSTDIR),$(IDE16_SRC) src/common/platform.cpp src/bc16/keywords.cpp)
 	$(HOST_LINK)
 $(HOSTDIR)/omftool: $(call objs,$(HOSTDIR),$(OMFTOOL_SRC)) $(HOST_COMMON)
 	$(HOST_LINK)

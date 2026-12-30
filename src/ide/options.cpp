@@ -109,6 +109,8 @@ void App::load()
             for (i = 0; i < sizeof kinds / sizeof kinds[0]; ++i)
                 if (stricmp_a(value, kinds[i].name) == 0)
                     kind_ = kinds[i].kind;
+        } else if (strcmp(name, "numbers") == 0) {
+            numbers_ = stricmp_a(value, "off") != 0;
         } else if (strncmp(name, "layout ", 7) == 0) {
             Layout l;
             int c, r;
@@ -146,6 +148,8 @@ bool App::save()
     for (i = 0; i < sizeof kinds / sizeof kinds[0]; ++i)
         if (kinds[i].kind == kind_)
             p += sprintf(p, "display = %s\n", kinds[i].name);
+    if (!numbers_)
+        p += sprintf(p, "numbers = off\n");
     for (i = 0; i < 4; ++i)
         if (kept_[i].cols)
             p += sprintf(p, "layout %dx%d = %s\n", kept_[i].cols,
@@ -370,25 +374,28 @@ void App::about()
 
 /* ------------------------------------------------------------------ */
 
-/* Panels (with their tabs) and windows, to go to one */
+/* Panels (with their tabs), files and windows, to go to one */
 class SwitchList : public Items {
 public:
     SwitchList(App &a) : a_(a), windows_(a.windows_) {}
+    int files() const { return a_.docs_ ? a_.docs_ : 1; }
     virtual int count()
     {
-        return 3 + a_.tabCount(P_BOTTOM) + windows_;
+        return 2 + files() + a_.tabCount(P_BOTTOM) + windows_;
     }
     virtual void item(int i, char *buf, int)
     {
-        static const char *const names[] = { "Project", "Structure",
-                                             "Editor" };
+        char t[40];
         int n = a_.tabCount(P_BOTTOM);
-        if (i < 3)
-            strcpy(buf, names[i]);
-        else if (i < 3 + n)
-            strcpy(buf, a_.tabName(P_BOTTOM, i - 3));
-        else
-            sprintf(buf, "%s (window)", a_.win_[i - 3 - n]->title);
+        if (i < 2) {
+            strcpy(buf, i ? "Structure" : "Project");
+        } else if ((i -= 2) < files()) {
+            strcpy(buf, a_.docs_ ? a_.tabName(P_EDIT, i, t) : "Editor");
+        } else if ((i -= files()) < n) {
+            strcpy(buf, a_.tabName(P_BOTTOM, i, t));
+        } else {
+            sprintf(buf, "%s (window)", a_.win_[i - n]->title);
+        }
     }
 private:
     App &a_;
@@ -398,21 +405,23 @@ private:
 void App::list()
 {
     SwitchList items(*this);
-    int n = items.count(), tabs = tabCount(P_BOTTOM);
-    ListWindow w("Go to", &items, 36, n + 2);
+    int n = items.count(), f = items.files(), tabs = tabCount(P_BOTTOM);
+    ListWindow w("Go to", &items, 40, n + 2);
     w.center(s_.cols(), s_.rows());
-    w.list.sel = !inPanel_ ? n - 1 : panel_ == P_BOTTOM ? 3 + tab_
-                                                       : panel_ - 1;
+    w.list.sel = !inPanel_ ? n - 1 : panel_ == P_BOTTOM ? 2 + f + tab_
+               : panel_ == P_EDIT ? 2 + doc_ : panel_ - 1;
     int i = exec(w) - 1;
     if (i < 0)
         return;
-    if (i < 3) {
+    if (i < 2) {
         showPanel(i + 1, true);
-    } else if (i < 3 + tabs) {
-        tab_ = i - 3;
+    } else if ((i -= 2) < f) {
+        openAt(i);
+    } else if ((i -= f) < tabs) {
+        tab_ = i;
         showPanel(P_BOTTOM, true);
-    } else if (i - 3 - tabs < windows_) {
-        raise(i - 3 - tabs);
+    } else if (i - tabs < windows_) {
+        raise(i - tabs);
     }
 }
 

@@ -23,6 +23,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -30,10 +31,9 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -59,11 +59,9 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  File      New                                               ↑ │                              │
-│                            │││  File      Open...                 Ctrl+O                    █ │                              │
-│                            │││  File      Close                                             ░ │                              │
+│                            │││  File      Close                                             ↑ │                              │
 │                            │││  File      Save                    Shift+F12                 ░ │                              │
-│                            │││  File      Save As...              F12                       ░ │                              │
+│                            │││  File      Save As...              F12                       █ │                              │
 │                            │││  File      Save All                                          ░ │                              │
 │                            │││  File      Exit                    Alt+F4                    ░ │                              │
 │                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
@@ -72,6 +70,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -79,6 +78,7 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
 │                            │││  Search    Find...                                           ░ │                              │
 │                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
@@ -170,6 +170,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -177,10 +178,9 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -221,15 +221,15 @@
 │                            │││  Edit    │  Press the new key, or Esc               │        ░ │                              │
 │                            │││  Edit    │                                          │        ░ │                              │
 │                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -268,6 +268,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -275,10 +276,9 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -317,17 +317,17 @@
 │                            │││  Edit      Co│                                  │            ░ │                              │
 │                            │││  Edit      Pa│  This key belongs to "Continue"  │            ░ │                              │
 │                            │││  Edit      Cl│                                  │            ░ │                              │
-│                            │││  Edit      Ne│              ► OK ◄              │            ░ │                              │
+│                            │││  Edit      Se│              ► OK ◄              │            ░ │                              │
 │                            │││  Edit      Ne│                                  │            ░ │                              │
-│                            │││  View      SU└──────────────────────────────────┘            ░ │                              │
+│                            │││  Edit      Ne└──────────────────────────────────┘            ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -366,17 +366,17 @@
 │                            │││  Edit      Copy  │                         │                 ░ │                              │
 │                            │││  Edit      Paste │  This key opens a menu  │                 ░ │                              │
 │                            │││  Edit      Clear │                         │                 ░ │                              │
-│                            │││  Edit      New SU│         ► OK ◄          │                 ░ │                              │
-│                            │││  Edit      New FU│                         │                 ░ │                              │
-│                            │││  View      SUBs a└─────────────────────────┘                 ░ │                              │
+│                            │││  Edit      Select│         ► OK ◄          │                 ░ │                              │
+│                            │││  Edit      New SU│                         │                 ░ │                              │
+│                            │││  Edit      New FU└─────────────────────────┘                 ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -417,15 +417,15 @@
 │                            │││  Edit    │                                          │        ░ │                              │
 │                            │││  Edit    │                  ► OK ◄                  │        ░ │                              │
 │                            │││  Edit    │                                          │        ░ │                              │
-│                            │││  View    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -464,6 +464,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -471,10 +472,9 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -513,6 +513,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -520,10 +521,9 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -562,6 +562,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -569,10 +570,9 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -598,8 +598,8 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  View      Structure                                         ↑ │                              │
-│                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Bottom Panel                                      ↑ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
 │                            │││  Search    Find...                                           ░ │                              │
 │                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
@@ -610,8 +610,8 @@
 │                            │││  Project   Add File...                                       ░ │                              │
 │                            │││  Project   Remove File                                       ░ │                              │
 │                            │││  Project   Close Project                                     ░ │                              │
-│                            │││  Build     Compile File                                      █ │                              │
-│                            │││  Build     Make EXE File                                     ░ │                              │
+│                            │││  Build     Compile File                                      ░ │                              │
+│                            │││  Build     Make EXE File                                     █ │                              │
 │                            │││  Build     Rebuild All                                       ░ │                              │
 │                            │││  Debug     Start                   Shift+F5                  ░ │                              │
 │                            │││  Debug     Continue                                          ░ │                              │
@@ -660,6 +660,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -667,10 +668,9 @@
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove   ► Default ◄   All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -810,15 +810,15 @@
 │                            │││  Edit    │  Press the new key, or Esc               │        ░ │                              │
 │                            │││  Edit    │                                          │        ░ │                              │
 │                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -908,15 +908,15 @@
 │                            │││  Edit     │                                       │          ░ │                              │
 │                            │││  Edit     │            ► Yes ◄    No              │          ░ │                              │
 │                            │││  Edit     │                                       │          ░ │                              │
-│                            │││  View     └───────────────────────────────────────┘          ░ │                              │
+│                            │││  Edit     └───────────────────────────────────────┘          ░ │                              │
+│                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -955,6 +955,7 @@
 │                            │││  Edit      Copy                    Ctrl+Ins                  ░ │                              │
 │                            │││  Edit      Paste                   Shift+Ins                 ░ │                              │
 │                            │││  Edit      Clear                   Del                       ░ │                              │
+│                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
@@ -962,10 +963,9 @@
 │                            │││  View      Project                                           ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
+│                            │││  View      Line Numbers                                      ░ │                              │
 │                            │││  View      Default Layout                                    ░ │                              │
-│                            │││  Search    Find...                                           ░ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-└────────────────────────────┘└│  Search    Repeat Last Find        F3                        ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │

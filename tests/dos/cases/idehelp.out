@@ -1,7 +1,7 @@
 BASIC-16 Development Environment Version 0.0.1
 Copyright (c) 2026 BASIC-16 contributors (MIT License)
 
-Usage: IDE16 [switches]
+Usage: IDE16 [switches] [files]
 
 Switches:
   /VESA       1024 x 768 graphics: 128 x 48 characters

@@ -148,7 +148,7 @@
 │      │  Edit      Copy                    Ctrl+Ins                  ░ │      │
 │      │  Edit      Paste                   Shift+Ins                 ░ │      │
 └──────│  Edit      Clear                   Del                       ░ │──────┘
-┌─ Watc│  Edit      New SUB...                                        ↓ │──[■]─┐
+┌─ Watc│  Edit      Select All                                        ↓ │──[■]─┐
 │ No wa│                                                                │      │
 │      │   Change...      Remove     Default     All Default     Close  │      │
 │      │                                                                │      │
@@ -175,7 +175,7 @@
 │      │  Edit      Copy                    Ctrl+Ins                  ░ │      │
 │      │  Edit      Paste                   Shift+Ins                 ░ │      │
 └──────│  Edit      Clear                   Del                       ░ │──────┘
-┌─ Watc│  Edit      New SUB...                                        ↓ │──[■]─┐
+┌─ Watc│  Edit      Select All                                        ↓ │──[■]─┐
 │ No wa│                                                                │      │
 │      │   Change...    ► Remove ◄   Default     All Default     Close  │      │
 │      │                                                                │      │

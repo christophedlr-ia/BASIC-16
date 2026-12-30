@@ -16,7 +16,7 @@ static void usage()
 {
     printf("BASIC-16 Development Environment Version %s\n%s\n\n", B16_VERSION,
            B16_COPYRIGHT);
-    printf("Usage: IDE16 [switches]\n\n"
+    printf("Usage: IDE16 [switches] [files]\n\n"
            "Switches:\n"
            "  /VESA       1024 x 768 graphics: 128 x 48 characters\n"
            "  /VGA50      VGA text, 80 x 50 characters\n"
@@ -58,8 +58,7 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; ++i) {
         const char *a = argv[i], *v = strchr(a, ':');
         if (!isSwitchChar(a[0])) {
-            printf("IDE16: files cannot be opened yet: %s\n", a);
-            return 2;
+            continue;
         }
         ++a;
         v = v ? v + 1 : "";
@@ -105,6 +104,9 @@ int main(int argc, char **argv)
     }
     const char *err = a->begin(kind, keys[0] != 0, banks, options);
     if (!err) {
+        for (int k = 1; k < argc; ++k)
+            if (!isSwitchChar(argv[k][0]))
+                a->open(argv[k]);
         a->run();
         err = a->end();
     }

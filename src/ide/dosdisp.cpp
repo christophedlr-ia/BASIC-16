@@ -9,6 +9,7 @@
 #include "screen.h"
 
 #include <conio.h>
+#include <dos.h>
 #include <i86.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,6 +58,25 @@ static U8 *const bda = (U8 *)0x400;
 
 /* ------------------------------------------------------------------ */
 
+/* DPMI 200h, 201h: the vector of INT 24h in real mode */
+static void real24(int f, unsigned long &v)
+{
+    union REGS r;
+    memset(&r, 0, sizeof r);
+    r.w.ax = (U16)f;
+    r.h.bl = 0x24;
+    r.w.cx = (U16)(v >> 16);
+    r.w.dx = (U16)v;
+    int386(0x31, &r, &r);
+    if (f == 0x200)
+        v = (unsigned long)r.w.cx << 16 | r.w.dx;
+}
+
+static int _far critical(unsigned, unsigned, unsigned _far *)
+{
+    return _HARDERR_FAIL;
+}
+
 class DosDisplay : public Display {
 public:
     virtual bool open();
@@ -78,11 +98,17 @@ private:
     void startMouse();
     bool mouse_, alt_;
     int oldRows_;
+    unsigned long vector_;              /* INT 24h, in real mode */
+    void (__interrupt __far *old24_)();
     Mouse m_;
 };
 
 bool DosDisplay::open()
 {
+    /* a disk that is not ready: an error, not DOS's question */
+    real24(0x200, vector_);
+    old24_ = _dos_getvect(0x24);
+    _harderr(critical);
     oldRows_ = bda[0x84];
     if (!mode())
         return false;
@@ -93,6 +119,8 @@ bool DosDisplay::open()
 void DosDisplay::close()
 {
     union REGS r;
+    _dos_setvect(0x24, old24_);
+    real24(0x201, vector_);
     if (mouse_) {
         memset(&r, 0, sizeof r);
         int386(0x33, &r, &r);

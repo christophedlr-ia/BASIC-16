@@ -4,6 +4,7 @@
 #include "app.h"
 #include "theme.h"
 
+#include <stdio.h>
 #include <string.h>
 
 namespace b16 {
@@ -34,19 +35,29 @@ static const char closeBox[] = "[\xFE]";
 
 int App::tabCount(int p) const
 {
-    return p == P_BOTTOM ? sizeof bottomTabs / sizeof bottomTabs[0] : 0;
+    return p == P_BOTTOM ? sizeof bottomTabs / sizeof bottomTabs[0]
+         : p == P_EDIT ? docs_ : 0;
 }
 
-const char *App::tabName(int, int i) const
+/* buf: 40 characters */
+const char *App::tabName(int p, int i, char *buf) const
 {
-    return bottomTabs[i];
+    if (p == P_BOTTOM)
+        return bottomTabs[i];
+    sprintf(buf, "%.30s%s", docList_[i]->name(),
+            docList_[i]->text.modified() ? " *" : "");
+    return buf;
 }
 
 int App::tabAt(int p, int i, int &end) const
 {
-    int x = panelRect(p).x + 2;
-    for (int t = 0;; ++t) {
-        end = x + (int)strlen(tabName(p, t)) + 2;
+    char buf[40];
+    int x = panelRect(p).x + 2, t = p == P_EDIT ? firstTab_ : 0;
+    end = -1;
+    if (i < t)
+        return -1;
+    for (;; ++t) {
+        end = x + (int)strlen(tabName(p, t, buf)) + 2;
         if (t == i)
             return x;
         x = end + 1;
@@ -74,8 +85,31 @@ void App::place()
     layout_.place(r);
 }
 
+/* The text, inside the frame of the editor */
+Rect App::textRect() const
+{
+    Rect r = panelRect(P_EDIT);
+    r.set(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    return r;
+}
+
+/* The tab of the current file must be seen */
+void App::showTab()
+{
+    int end;
+    if (firstTab_ > doc_)
+        firstTab_ = doc_;
+    while (firstTab_ < doc_ && (tabAt(P_EDIT, doc_, end),
+                                end >= panelRect(P_EDIT).right() - 6))
+        ++firstTab_;
+}
+
 void App::drawPanel(int p)
 {
+    char buf[40];
+    if (p == P_EDIT)
+        showTab();
+    int cur = p == P_EDIT ? doc_ : tab_;
     Rect r = panelRect(p);
     bool on = inPanel_ && p == panel_;
     int attr = on ? A_FRAME_ON : A_FRAME, n = tabCount(p), i;
@@ -89,16 +123,27 @@ void App::drawPanel(int p)
     }
     for (i = 0; i < n; ++i) {
         int end, x = tabAt(p, i, end);
-        if (end >= r.right() - 6)
+        if (x < 0)
+            continue;
+        if (end >= r.right() - 6) {
+            s_.put(x, r.y, 0xAF, attr); /* there are others */
             break;
-        int a = i == tab_ ? (on ? A_SELECT : A_TAB_ON) : attr;
+        }
+        int a = i == cur ? (on ? A_SELECT : A_TAB_ON) : attr;
         s_.put(x, r.y, ' ', a);
-        s_.text(x + 1, r.y, a, tabName(p, i));
+        s_.text(x + 1, r.y, a, tabName(p, i, buf));
         s_.put(end - 1, r.y, ' ', a);
         s_.put(end, r.y, i < n - 1 ? 0xB3 : 0xC4, attr);
     }
-    if (p != P_EDIT)
+    if (p == P_EDIT && firstTab_)
+        s_.put(r.x + 1, r.y, 0xAE, attr);
+    if (p != P_EDIT || docs_)
         s_.text(r.right() - 5, r.y, attr, closeBox);
+    if (p == P_EDIT && docs_) {
+        s_.noClip();
+        docList_[doc_]->draw(s_, textRect(), on, numbers_);
+        return;
+    }
     s_.text(r.x + 2, r.y + 1, A_WEAK,
             p == P_BOTTOM ? emptyTab[tab_] : emptyText[p], r.w - 4);
     s_.noClip();
@@ -219,8 +264,13 @@ void App::drawMenu()
 
 void App::drawStatus()
 {
-    static const int hints[] = { C_NEXTWIN, C_SIZE, C_ZOOM };
-    static const char *const words[] = { "Next panel", "Size", "Zoom" };
+    static const int panel[] = { C_NEXTWIN, C_SIZE, C_ZOOM };
+    static const int text[] = { C_SAVE, C_AGAIN, C_NEXTTAB };
+    const int *hints = editing() ? text : panel;
+    static const char *const panelWords[] = { "Next panel", "Size", "Zoom" };
+    static const char *const textWords[] = { "Save", "Find again",
+                                             "Next file" };
+    const char *const *words = editing() ? textWords : panelWords;
     char k[KEY_NAME];
     Rect r;
     int cols = s_.cols(), y = s_.rows() - 1, x = 1;
@@ -234,8 +284,11 @@ void App::drawStatus()
     } else if (!t && w) {
         t = w->hint();
     }
+    if (!t && editing() && docList_[doc_]->pending())
+        t = "Ctrl+Q ...   S D Line   E X Window   R C File   Y Delete   "
+            "F Find   A Change";
     if (t) {
-        s_.text(x, y, A_BAR, t, cols - 14);
+        s_.text(x, y, A_BAR, t, cols - 24);
     } else {
         s_.text(x, y, A_BAR, "Alt Menus");
         x += 12;
@@ -246,8 +299,14 @@ void App::drawStatus()
             }
     }
     int l = script.on() ? script.locks : d_->locks();
-    s_.text(cols - 12, y, A_BAR, l & Display::NUM ? "NUM" : "   ");
-    s_.text(cols - 7, y, A_BAR, l & Display::CAPS ? "CAPS" : "    ");
+    s_.text(cols - 22, y, A_BAR, l & Display::NUM ? "NUM" : "   ");
+    s_.text(cols - 17, y, A_BAR, l & Display::CAPS ? "CAPS" : "    ");
+    if (docs_) {
+        const Editor *e = docList_[doc_];
+        char pos[24];
+        sprintf(pos, "%d:%d", e->cur.line + 1, e->column());
+        s_.text(cols - 2 - (int)strlen(pos), y, A_BAR, pos);
+    }
 }
 
 void App::draw()

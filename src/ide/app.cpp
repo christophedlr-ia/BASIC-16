@@ -4,17 +4,24 @@
 #include "app.h"
 #include "theme.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 namespace b16 {
 
 App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
-    panel_(P_EDIT), inPanel_(true), zoomed_(false), tab_(0), windows_(0),
+    panel_(P_EDIT), inPanel_(true), zoomed_(false), tab_(0), docs_(0),
+    doc_(0), firstTab_(0), clip_(0), clipSize_(0), numbers_(true), windows_(0),
     lastWindow_(0), menu_(-1), item_(0), message_(0), dirty_(true), quit_(false),
     mouseX_(-1), mouseY_(-1), drag_(D_NONE), dragX_(0), dragY_(0), border_(-1)
 {
     options_[0] = '\0';
+    currentDirectory(start_);
+    if (!fullPath(start_, ".", dir_))
+        strcpy(dir_, start_);
+    strcpy(start_, dir_);
+    memset(&finder_, 0, sizeof finder_);
     memset(kept_, 0, sizeof kept_);
 }
 
@@ -22,6 +29,9 @@ App::~App()
 {
     while (windows_)
         delete win_[--windows_];
+    while (docs_)
+        delete docList_[--docs_];
+    free(clip_);
     delete d_;
 }
 
@@ -50,6 +60,17 @@ const char *App::end()
     keepLayout();
     d_->close();
     return save() ? 0 : "Cannot write the options";
+}
+
+void App::open(const char *name)
+{
+    char path[PATH_SIZE];
+    if (!fullPath(start_, name, path))
+        return;
+    if (!strchr(fileName(path), '.') && !fileExists(path) &&
+        strlen(path) + 5 < PATH_SIZE)
+        strcat(path, ".BAS");
+    openFile(path);
 }
 
 void App::run()
@@ -176,7 +197,8 @@ int App::exec(Window &w)
     return w.done ? w.result : 0;
 }
 
-int App::ask(const char *title, const char *text, const char *buttons)
+int App::ask(const char *title, const char *text, const char *buttons,
+             bool low)
 {
     static char names[4][24];
     int n = 0, w = 0, i, k;
@@ -200,6 +222,8 @@ int App::ask(const char *title, const char *text, const char *buttons)
         x += labelSize(names[i]) + 6;
     }
     d.center(s_.cols(), s_.rows());
+    if (low)                            /* what is asked about stays seen */
+        d.r.y = s_.rows() - 2 - d.r.h;
     return exec(d);
 }
 
@@ -317,10 +341,13 @@ void App::dispatch(const Event &e)
         for (int i = windows_ - 1; i >= 0; --i)
             if (win_[i]->r.has(e.x, e.y)) {
                 win_[i]->mouse(e);
-                break;
+                return;
             } else if (win_[i]->modal) {
-                break;
+                return;
             }
+        if (docs_ && panelShown(P_EDIT) &&
+            panelRect(P_EDIT).has(e.x, e.y))
+            docList_[doc_]->scroll(e.wheel);
         break;
     }
 }
@@ -328,9 +355,19 @@ void App::dispatch(const Event &e)
 void App::key(Key k)
 {
     Window *w = current();
+    int c;
     if (w) {
         if (w->key(k) || w->modal)
             return;
+    }
+    Editor *doc = editing() ? docList_[doc_] : 0;
+    if (doc && doc->pending()) {
+        doc->key(k);
+        c = doc->wanted;
+        doc->wanted = 0;
+        run(c);
+        checkFull();
+        return;
     }
     if (k == KEY_MENU || (k & ~KEY_CODE) == KEY_ALT) {
         for (int i = 0; i < menuCount; ++i)
@@ -344,9 +381,14 @@ void App::key(Key k)
         tab_ = (tab_ + (k == KEY_LEFT ? n - 1 : 1)) % n;
         return;
     }
-    int c = keys.find(k);
-    if (c && enabled(c))
+    /* a command comes before what the key does in the text */
+    c = keys.find(k);
+    if (c && enabled(c)) {
         run(c);
+    } else if (doc) {
+        doc->key(k);
+        checkFull();
+    }
 }
 
 void App::down(const Event &e)
@@ -396,14 +438,22 @@ void App::down(const Event &e)
         if (!r.has(e.x, e.y))
             continue;
         if (e.y == r.y) {
-            if (i != P_EDIT && e.x >= r.right() - 5 && e.x < r.right() - 2) {
-                showPanel(i, false);
+            if (e.x >= r.right() - 5 && e.x < r.right() - 2 &&
+                (i != P_EDIT || docs_)) {
+                /* the box of the editor closes the file */
+                if (i == P_EDIT)
+                    closeDoc(doc_);
+                else
+                    showPanel(i, false);
                 return;
             }
             for (int t = 0; t < tabCount(i); ++t) {
                 int end, x = tabAt(i, t, end);
-                if (e.x >= x && e.x < end) {
-                    tab_ = t;
+                if (x >= 0 && e.x >= x && e.x < end) {
+                    if (i == P_EDIT)
+                        doc_ = t;
+                    else
+                        tab_ = t;
                     focusPanel(i);
                     return;
                 }
@@ -416,8 +466,16 @@ void App::down(const Event &e)
         }
         focusPanel(i);
         border_ = zoomed_ ? -1 : layout_.border(e.x, e.y);
-        if (border_ >= 0)
+        if (border_ >= 0) {
             drag_ = D_BORDER;
+        } else if (i == P_EDIT && docs_ && textRect().has(e.x, e.y)) {
+            drag_ = D_TEXT;
+            docList_[doc_]->mouse(e, textRect(), numbers_);
+        } else if (i == P_EDIT && docs_ && e.x == r.right() - 1 &&
+                   e.y > r.y && e.y < r.bottom() - 1) {
+            drag_ = D_SCROLL;
+            docList_[doc_]->scrollBar(e.y - r.y - 1);
+        }
         return;
     }
 }
@@ -439,6 +497,14 @@ void App::drag(const Event &e)
         break;
     case D_WINDOW:
         in = true;
+        break;
+    case D_TEXT:
+        if (e.type == EV_MOVE)
+            docList_[doc_]->mouse(e, textRect(), numbers_);
+        break;
+    case D_SCROLL:
+        if (e.type == EV_MOVE)
+            docList_[doc_]->scrollBar(e.y - panelRect(P_EDIT).y - 1);
         break;
     }
     if (e.type == EV_UP)
@@ -490,9 +556,12 @@ bool App::enabled(int c) const
     case C_MOVE: return w != 0;
     case C_SIZE: return w ? w->sizable : !zoomed_;
     case C_ZOOM: return !w;
-    case C_CLOSEWIN: return w || panel_ != P_EDIT;
+    case C_CLOSEWIN: return w || panel_ != P_EDIT || docs_;
     case C_NEXTTAB: return !w && tabCount(panel_) > 1;
     }
+    if (c >= C_NEW && c <= C_SAVEALL || c >= C_UNDO && c <= C_SELALL ||
+        c >= C_FIND && c <= C_GOTO)
+        return docEnabled(c);
     return true;
 }
 
@@ -503,6 +572,7 @@ bool App::checked(int c) const
     case C_STRUCT: return layout_.shown(P_STRUCT);
     case C_BOTTOM: return layout_.shown(P_BOTTOM);
     case C_ZOOM: return zoomed_;
+    case C_NUMBERS: return numbers_;
     }
     return false;
 }
@@ -513,7 +583,7 @@ void App::run(int c)
         return;
     switch (c) {
     case C_EXIT:
-        quit_ = true;
+        quit_ = leave() || quit_;
         break;
     case C_PROJECT:
         showPanel(P_PROJECT, !layout_.shown(P_PROJECT));
@@ -524,19 +594,27 @@ void App::run(int c)
     case C_BOTTOM:
         showPanel(P_BOTTOM, !layout_.shown(P_BOTTOM));
         break;
+    case C_NUMBERS: numbers_ = !numbers_; break;
     case C_RESET:
         layout_.parse(defaultLayout(s_.rows()));
         zoomed_ = false;
         break;
     case C_NEXTWIN: step(1); break;
     case C_PREVWIN: step(-1); break;
-    case C_NEXTTAB: tab_ = (tab_ + 1) % tabCount(P_BOTTOM); break;
+    case C_NEXTTAB:
+        if (panel_ == P_EDIT)
+            doc_ = (doc_ + 1) % docs_;
+        else
+            tab_ = (tab_ + 1) % tabCount(P_BOTTOM);
+        break;
     case C_MOVE: arrange(false); break;
     case C_SIZE: arrange(true); break;
     case C_ZOOM: zoom(!zoomed_); break;
     case C_CLOSEWIN:
         if (current())
             current()->close(0);
+        else if (panel_ == P_EDIT)
+            closeDoc(doc_);
         else
             showPanel(panel_, false);
         break;
@@ -545,6 +623,7 @@ void App::run(int c)
     case C_KEYS: keyDialog(); break;
     case C_HELPKEYS: helpKeys(); break;
     case C_ABOUT: about(); break;
+    default: docCommand(c);
     }
 }
 

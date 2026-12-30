@@ -752,19 +752,19 @@
 └────────────────────────┘│       │   Del               Clear                                ░                                 │
 ┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
 │ Nothing to show        ││       │ View                                                     ░                                 │
-│                        ││       │   F2      ┌─ Go to ──────────────────────[■]─┐           ░                                 │
-│                        ││       │   F4      │ Project                          │           ░                                 │
-│                        ││       │           │ Structure                        │           ░                                 │
-│                        ││       │ Search    │ Editor                           │           ░                                 │
-│                        ││       │   Ctrl+\  │ Watches                          │           ░                                 │
-│                        ││       │   F3      │ Locals                           │           ░                                 │
-│                        ││       │           │ Calls                            │           ░                                 │
-│                        ││       │ Debug     │ Breakpoints                      │           █                                 │
-│                        ││       │   Shift+F5│ Build                            │           ░                                 │
-│                        ││       │   F5      │ Errors                           │           ░                                 │
-│                        ││       │   F8      │ Keys (window)                    │           ░                                 │
-│                        ││       │   F10     │ Keys (window)                    │           ░                                 │
-│                        ││       │   F7      └──────────────────────────────────┘           ░                                 │
+│                        ││       │   F2    ┌─ Go to ──────────────────────────[■]─┐         ░                                 │
+│                        ││       │   F4    │ Project                              │         ░                                 │
+│                        ││       │         │ Structure                            │         ░                                 │
+│                        ││       │ Search  │ Editor                               │         ░                                 │
+│                        ││       │   Ctrl+\│ Watches                              │         ░                                 │
+│                        ││       │   F3    │ Locals                               │         ░                                 │
+│                        ││       │         │ Calls                                │         ░                                 │
+│                        ││       │ Debug   │ Breakpoints                          │         █                                 │
+│                        ││       │   Shift+│ Build                                │         ░                                 │
+│                        ││       │   F5    │ Errors                               │         ░                                 │
+│                        ││       │   F8    │ Keys (window)                        │         ░                                 │
+│                        ││       │   F10   │ Keys (window)                        │         ░                                 │
+│                        ││       │   F7    └──────────────────────────────────────┘         ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
 │                        ││       │   Shift+F9          Evaluate                             ░                                 │
 │                        ││       │                                                          ░                                 │

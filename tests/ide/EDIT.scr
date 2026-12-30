@@ -1,0 +1,1079 @@
+== the program
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 DEFINT A-Z                                                                                   ↑
+│                        ││     2 DECLARE SUB Show (text$, n AS INTEGER)                                                       █
+│                        ││     3 ' the colors of each kind of word                                                            ░
+│                        ││     4 TYPE Point                                                                                   ░
+│                        ││     5     x AS SINGLE                                                                              ░
+│                        ││     6     y AS SINGLE                                                                              ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     9 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││    10 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││    11 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    12     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+└────────────────────────┘│    13 NEXT i                                                                                       ░
+┌─ Structure ────────[■]─┐│    14 TRY                                                                                          ░
+│ Nothing to show        ││    15     THROW 5                                                                                  ░
+│                        ││    16 CATCH                                                                                        ░
+│                        ││    17         PRINT ERR, 'after a tab                                                              ░
+│                        ││    18 FINALLY                                                                                      ░
+│                        ││    19 END TRY                                                                                      ░
+│                        ││    20 END                                                                                          ░
+│                        ││    21                                                                                              ░
+│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    23     PRINT text$; n                                                                           ░
+│                        ││    24 END SUB                                                                                      ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                1:1
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+17*26 1F*2 3F*10 1F*90
+17*1 1F*1 17*10 1F*13 17*1 1F*3 18*4 1F*1 1E*6 1F*88
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*7 1F*1 1E*3 1F*16 1E*2 1F*1 1B*7 1F*57
+17*1 1F*24 17*1 1F*3 18*4 1F*1 17*33 1F*61
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*1 1E*5 1F*84
+17*1 1F*24 17*1 1F*3 18*4 1F*7 1E*2 1F*1 1B*6 1F*79
+17*1 1F*24 17*1 1F*3 18*4 1F*7 1E*2 1F*1 1B*6 1F*79
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*4 1F*86
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*5 1F*7 1D*4 1F*10 1D*6 1F*62
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*3 1D*1 1F*1 1E*2 1F*1 1D*2 1F*2 1E*2 1F*1 1E*5 1F*71
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*12 1A*5 1F*6 17*12 1F*55
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*5 1D*1 1F*1 1E*2 1F*5 1E*4 1F*1 1D*1 1F*71
+17*1 1F*24 17*1 1F*3 18*4 1F*5 1E*2 1F*3 1E*3 1F*1 1D*2 1F*3 1D*1 1F*1 1E*4 1F*1 1E*5 1F*1 1A*5 1F*4 1E*4 1F*6 1A*3 1F*41
+17*26 1F*3 18*4 1F*1 1E*4 1F*90
+17*26 1F*3 18*4 1F*1 1E*3 1F*91
+17*1 1F*1 17*15 1F*8 17*1 1F*3 18*4 1F*5 1E*5 1F*1 1D*1 1F*83
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*5 1F*89
+17*1 1F*24 17*1 1F*3 18*4 1F*9 1E*5 1F*1 1E*3 1F*2 17*12 1F*63
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*7 1F*87
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*3 1F*87
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*91
+17*1 1F*24 17*1 1F*3 18*4 1F*95
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*16 1E*2 1F*1 1B*7 1F*65
+17*1 1F*24 17*1 1F*3 18*4 1F*5 1E*5 1F*85
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*3 1F*87
+17*1 1F*24 17*1 1F*3 18*4 1F*95
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*26 1F*102
+17*2 70*9 17*117
+17*1 1F*1 17*10 1F*115 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== typed at the end of a line; the tab has a star
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 DEFINT A-Z                                                                                   ↑
+│                        ││     2 DECLARE SUB Show (text$, n AS INTEGER)                                                       █
+│                        ││     3 ' the colors of each kind of wordmore                                                        ░
+│                        ││     4 TYPE Point                                                                                   ░
+│                        ││     5     x AS SINGLE                                                                              ░
+│                        ││     6     y AS SINGLE                                                                              ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     9 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││    10 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││    11 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    12     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+└────────────────────────┘│    13 NEXT i                                                                                       ░
+┌─ Structure ────────[■]─┐│    14 TRY                                                                                          ░
+│ Nothing to show        ││    15     THROW 5                                                                                  ░
+│                        ││    16 CATCH                                                                                        ░
+│                        ││    17         PRINT ERR, 'after a tab                                                              ░
+│                        ││    18 FINALLY                                                                                      ░
+│                        ││    19 END TRY                                                                                      ░
+│                        ││    20 END                                                                                          ░
+│                        ││    21                                                                                              ░
+│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    23     PRINT text$; n                                                                           ░
+│                        ││    24 END SUB                                                                                      ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               3:38
+== a selection
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     2 DECLARE SUB Show (text$, n AS INTEGER)                                                       ↑
+│                        ││     3 ' the colors of each kind of wordmore                                                        ░
+│                        ││     4 TYPE Point                                                                                   █
+│                        ││     5     x AS SINGLE                                                                              ░
+│                        ││     6     y AS SINGLE                                                                              ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     9 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││    10 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││    11 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    12     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    13 NEXT i                                                                                       ░
+└────────────────────────┘│    14 TRY                                                                                          ░
+┌─ Structure ────────[■]─┐│    15     THROW 5                                                                                  ░
+│ Nothing to show        ││    16 CATCH                                                                                        ░
+│                        ││    17         PRINT ERR, 'after a tab                                                              ░
+│                        ││    18 FINALLY                                                                                      ░
+│                        ││    19 END TRY                                                                                      ░
+│                        ││    20 END                                                                                          ░
+│                        ││    21                                                                                              ░
+│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    23     PRINT text$; n                                                                           ░
+│                        ││    24 END SUB                                                                                      ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               3:38
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+17*26 1F*2 3F*12 1F*88
+17*1 1F*1 17*10 1F*13 17*1 1F*3 18*4 1F*1 1E*7 1F*1 1E*3 1F*16 1E*2 1F*1 1B*7 1F*57
+17*1 1F*24 17*1 1F*3 18*4 1F*1 3F*37 1F*57
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*1 1E*5 1F*84
+17*1 1F*24 17*1 1F*3 18*4 1F*7 1E*2 1F*1 1B*6 1F*79
+17*1 1F*24 17*1 1F*3 18*4 1F*7 1E*2 1F*1 1B*6 1F*79
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*4 1F*86
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*5 1F*7 1D*4 1F*10 1D*6 1F*62
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*3 1D*1 1F*1 1E*2 1F*1 1D*2 1F*2 1E*2 1F*1 1E*5 1F*71
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*12 1A*5 1F*6 17*12 1F*55
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*5 1D*1 1F*1 1E*2 1F*5 1E*4 1F*1 1D*1 1F*71
+17*1 1F*24 17*1 1F*3 18*4 1F*5 1E*2 1F*3 1E*3 1F*1 1D*2 1F*3 1D*1 1F*1 1E*4 1F*1 1E*5 1F*1 1A*5 1F*4 1E*4 1F*6 1A*3 1F*41
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*90
+17*26 1F*3 18*4 1F*1 1E*3 1F*91
+17*26 1F*3 18*4 1F*5 1E*5 1F*1 1D*1 1F*83
+17*1 1F*1 17*15 1F*8 17*1 1F*3 18*4 1F*1 1E*5 1F*89
+17*1 1F*24 17*1 1F*3 18*4 1F*9 1E*5 1F*1 1E*3 1F*2 17*12 1F*63
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*7 1F*87
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*3 1F*87
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*91
+17*1 1F*24 17*1 1F*3 18*4 1F*95
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*16 1E*2 1F*1 1B*7 1F*65
+17*1 1F*24 17*1 1F*3 18*4 1F*5 1E*5 1F*85
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*3 1F*87
+17*1 1F*24 17*1 1F*3 18*4 1F*95
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*26 1F*102
+17*2 70*9 17*117
+17*1 1F*1 17*10 1F*115 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== copied before the next line
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     2 DECLARE SUB Show (text$, n AS INTEGER)                                                       ↑
+│                        ││     3 ' the colors of each kind of wordmore                                                        ░
+│                        ││     4 TYPE Point' the colors of each kind of wordmore                                              █
+│                        ││     5     x AS SINGLE                                                                              ░
+│                        ││     6     y AS SINGLE                                                                              ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     9 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││    10 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││    11 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    12     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    13 NEXT i                                                                                       ░
+└────────────────────────┘│    14 TRY                                                                                          ░
+┌─ Structure ────────[■]─┐│    15     THROW 5                                                                                  ░
+│ Nothing to show        ││    16 CATCH                                                                                        ░
+│                        ││    17         PRINT ERR, 'after a tab                                                              ░
+│                        ││    18 FINALLY                                                                                      ░
+│                        ││    19 END TRY                                                                                      ░
+│                        ││    20 END                                                                                          ░
+│                        ││    21                                                                                              ░
+│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    23     PRINT text$; n                                                                           ░
+│                        ││    24 END SUB                                                                                      ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               4:48
+== two lines cut
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 ' the colors of each kind of wordmore                                                        ↑
+│                        ││     2 TYPE Point' the colors of each kind of wordmore                                              █
+│                        ││     3     x AS SINGLE                                                                              ░
+│                        ││     4     y AS SINGLE                                                                              ░
+│                        ││     5 END TYPE                                                                                     ░
+│                        ││     6 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     7 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     8 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     9 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    10     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    11 NEXT i                                                                                       ░
+│                        ││    12 TRY                                                                                          ░
+└────────────────────────┘│    13     THROW 5                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
+│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
+│                        ││    16 FINALLY                                                                                      ░
+│                        ││    17 END TRY                                                                                      ░
+│                        ││    18 END                                                                                          ░
+│                        ││    19                                                                                              ░
+│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    21     PRINT text$; n                                                                           ░
+│                        ││    22 END SUB                                                                                      ░
+│                        ││    23                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                1:1
+== put at the end
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 ' the colors of each kind of wordmore                                                        ↑
+│                        ││     2 TYPE Point' the colors of each kind of wordmore                                              █
+│                        ││     3     x AS SINGLE                                                                              ░
+│                        ││     4     y AS SINGLE                                                                              ░
+│                        ││     5 END TYPE                                                                                     ░
+│                        ││     6 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     7 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     8 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     9 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    10     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    11 NEXT i                                                                                       ░
+│                        ││    12 TRY                                                                                          ░
+└────────────────────────┘│    13     THROW 5                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
+│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
+│                        ││    16 FINALLY                                                                                      ░
+│                        ││    17 END TRY                                                                                      ░
+│                        ││    18 END                                                                                          ░
+│                        ││    19                                                                                              ░
+│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    21     PRINT text$; n                                                                           ░
+│                        ││    22 END SUB                                                                                      ░
+│                        ││    23 DEFINT A-Z                                                                                   ░
+│                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               25:1
+== waits for the second key
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     7 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     8 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││     9     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    10 NEXT i                                                                                       ░
+│                        ││    11 TRY                                                                                          ░
+│                        ││    12     THROW 5                                                                                  ░
+└────────────────────────┘│    13 CATCH                                                                                        ░
+┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
+│ Nothing to show        ││    15 FINALLY                                                                                      ░
+│                        ││    16 END TRY                                                                                      ░
+│                        ││    17 END                                                                                          ░
+│                        ││    18                                                                                              ░
+│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    20     PRINT text$; n                                                                           ░
+│                        ││    21 END SUB                                                                                      ░
+│                        ││    22 DEFINT A-Z                                                                                   ░
+│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    24                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Ctrl+Q ...   S D Line   E X Window   R C File   Y Delete   F Find   A Change                                              1:1
+== words
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     7 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     8 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││     9     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    10 NEXT i                                                                                       ░
+│                        ││    11 TRY                                                                                          ░
+│                        ││    12     THROW 5                                                                                  ░
+└────────────────────────┘│    13 CATCH                                                                                        ░
+┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
+│ Nothing to show        ││    15 FINALLY                                                                                      ░
+│                        ││    16 END TRY                                                                                      ░
+│                        ││    17 END                                                                                          ░
+│                        ││    18                                                                                              ░
+│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    20     PRINT text$; n                                                                           ░
+│                        ││    21 END SUB                                                                                      ░
+│                        ││    22 DEFINT A-Z                                                                                   ░
+│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    24                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               1:40
+== the margin
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 z AS LONG                                                                                    ░
+│                        ││     7 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     8 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     9 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    10     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    11 NEXT i                                                                                       ░
+│                        ││    12 TRY                                                                                          ░
+└────────────────────────┘│    13     THROW 5                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
+│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
+│                        ││    16 FINALLY                                                                                      ░
+│                        ││    17 END TRY                                                                                      ░
+│                        ││    18 END                                                                                          ░
+│                        ││    19                                                                                              ░
+│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    21     PRINT text$; n                                                                           ░
+│                        ││    22 END SUB                                                                                      ░
+│                        ││    23 DEFINT A-Z                                                                                   ░
+│                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               6:10
+== to the right
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4     END TYPE                                                                                 ░
+│                        ││     5     CONST Max = &H7F, Rate# = 1.5E-3                                                         ░
+│                        ││     6     z AS LONG                                                                                ░
+│                        ││     7 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     8 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     9 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    10     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    11 NEXT i                                                                                       ░
+│                        ││    12 TRY                                                                                          ░
+└────────────────────────┘│    13     THROW 5                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
+│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
+│                        ││    16 FINALLY                                                                                      ░
+│                        ││    17 END TRY                                                                                      ░
+│                        ││    18 END                                                                                          ░
+│                        ││    19                                                                                              ░
+│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    21     PRINT text$; n                                                                           ░
+│                        ││    22 END SUB                                                                                      ░
+│                        ││    23 DEFINT A-Z                                                                                   ░
+│                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               6:14
+== to the left
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 z AS LONG                                                                                    ░
+│                        ││     7 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     8 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     9 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    10     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    11 NEXT i                                                                                       ░
+│                        ││    12 TRY                                                                                          ░
+└────────────────────────┘│    13     THROW 5                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
+│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
+│                        ││    16 FINALLY                                                                                      ░
+│                        ││    17 END TRY                                                                                      ░
+│                        ││    18 END                                                                                          ░
+│                        ││    19                                                                                              ░
+│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    21     PRINT text$; n                                                                           ░
+│                        ││    22 END SUB                                                                                      ░
+│                        ││    23 DEFINT A-Z                                                                                   ░
+│                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               6:10
+== overtype
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 OVER LONG                                                                                    ░
+│                        ││     7 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     8 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     9 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    10     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    11 NEXT i                                                                                       ░
+│                        ││    12 TRY                                                                                          ░
+└────────────────────────┘│    13     THROW 5                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
+│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
+│                        ││    16 FINALLY                                                                                      ░
+│                        ││    17 END TRY                                                                                      ░
+│                        ││    18 END                                                                                          ░
+│                        ││    19                                                                                              ░
+│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    21     PRINT text$; n                                                                           ░
+│                        ││    22 END SUB                                                                                      ░
+│                        ││    23 DEFINT A-Z                                                                                   ░
+│                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                6:5
+== in one step
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 z AS LONG                                                                                    ░
+│                        ││     7 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     8 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     9 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││    10     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    11 NEXT i                                                                                       ░
+│                        ││    12 TRY                                                                                          ░
+└────────────────────────┘│    13     THROW 5                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
+│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
+│                        ││    16 FINALLY                                                                                      ░
+│                        ││    17 END TRY                                                                                      ░
+│                        ││    18 END                                                                                          ░
+│                        ││    19                                                                                              ░
+│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    21     PRINT text$; n                                                                           ░
+│                        ││    22 END SUB                                                                                      ░
+│                        ││    23 DEFINT A-Z                                                                                   ░
+│                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    25                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                6:5
+== some steps back
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     7 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     8 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││     9     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    10 NEXT i                                                                                       ░
+│                        ││    11 TRY                                                                                          ░
+│                        ││    12     THROW 5                                                                                  ░
+└────────────────────────┘│    13 CATCH                                                                                        ░
+┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
+│ Nothing to show        ││    15 FINALLY                                                                                      ░
+│                        ││    16 END TRY                                                                                      ░
+│                        ││    17 END                                                                                          ░
+│                        ││    18                                                                                              ░
+│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    20     PRINT text$; n                                                                           ░
+│                        ││    21 END SUB                                                                                      ░
+│                        ││    22 DEFINT A-Z                                                                                   ░
+│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    24                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                               1:48
+== the menu
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Proj┌───────────────────────────────────┐───────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No pr│  Undo               Alt+Backspace │' the colors of each kind of wordmore                                              ↑
+│      │  Redo              Ctrl+Backspace │INGLE                                                                              █
+│      ├───────────────────────────────────┤INGLE                                                                              ░
+│      │  Cut                    Shift+Del │                                                                                   ░
+│      │  Copy                    Ctrl+Ins │= &H7F, Rate# = 1.5E-3                                                             ░
+│      │  Paste                  Shift+Ins │ 10) AS Point, name$                                                               ░
+│      │  Clear                        Del │it's, "a:b", 12: REM a remark                                                      ░
+│      │  Select All                       │TO Max STEP 2                                                                      ░
+│      ├───────────────────────────────────┤OD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│      │  New SUB...                       │                                                                                   ░
+│      │  New FUNCTION...                  │                                                                                   ░
+│      └───────────────────────────────────┘5                                                                                  ░
+└────────────────────────┘│    13 CATCH                                                                                        ░
+┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
+│ Nothing to show        ││    15 FINALLY                                                                                      ░
+│                        ││    16 END TRY                                                                                      ░
+│                        ││    17 END                                                                                          ░
+│                        ││    18                                                                                              ░
+│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    20     PRINT text$; n                                                                           ░
+│                        ││    21 END SUB                                                                                      ░
+│                        ││    22 DEFINT A-Z                                                                                   ░
+│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    24                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Takes back the last change                                                                                               1:48
+== a word
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     7 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     8 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││     9     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    10 NEXT i                                                                                       ░
+│                        ││    11 TRY                                                                                          ░
+│                        ││    12     THROW 5                                                                                  ░
+└────────────────────────┘│    13 CATCH                                                                                        ░
+┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
+│ Nothing to show        ││    15 FINALLY                                                                                      ░
+│                        ││    16 END TRY                                                                                      ░
+│                        ││    17 END                                                                                          ░
+│                        ││    18                                                                                              ░
+│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    20     PRINT text$; n                                                                           ░
+│                        ││    21 END SUB                                                                                      ░
+│                        ││    22 DEFINT A-Z                                                                                   ░
+│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    24                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+== with the mouse
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│                        ││     2     x AS SINGLE                                                                              █
+│                        ││     3     y AS SINGLE                                                                              ░
+│                        ││     4 END TYPE                                                                                     ░
+│                        ││     5 CONST Max = &H7F, Rate# = 1.5E-3                                                             ░
+│                        ││     6 DIM p(1 TO 10) AS Point, name$                                                               ░
+│                        ││     7 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     8 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││     9     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    10 NEXT i                                                                                       ░
+│                        ││    11 TRY                                                                                          ░
+│                        ││    12     THROW 5                                                                                  ░
+└────────────────────────┘│    13 CATCH                                                                                        ░
+┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
+│ Nothing to show        ││    15 FINALLY                                                                                      ░
+│                        ││    16 END TRY                                                                                      ░
+│                        ││    17 END                                                                                          ░
+│                        ││    18                                                                                              ░
+│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│                        ││    20     PRINT text$; n                                                                           ░
+│                        ││    21 END SUB                                                                                      ░
+│                        ││    22 DEFINT A-Z                                                                                   ░
+│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    24                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+1F*26 17*2 70*12 17*88
+1F*2 17*10 1F*14 17*1 1F*2 18*4 1F*1 1E*4 1F*1 1E*5 17*37 1F*46 17*1
+1F*26 17*1 1F*2 18*4 1F*7 1E*2 1F*1 1B*6 1F*78 17*1
+1F*26 17*1 1F*2 18*4 1F*7 1E*2 1F*1 1B*6 1F*78 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*3 1F*1 1E*4 1F*85 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*5 1F*7 1D*4 1F*10 1D*6 1F*61 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*3 1F*3 1D*1 1F*1 1E*2 1F*1 1D*2 1F*2 1E*2 1F*1 1E*5 1F*70 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*4 1F*12 1A*5 1F*6 17*12 1F*54 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*3 1F*5 1D*1 1F*1 1E*2 1F*5 1E*4 1F*1 1D*1 1F*70 17*1
+1F*26 17*1 1F*2 18*4 1F*5 1E*2 1F*3 1E*3 1F*1 1D*2 1F*3 1D*1 1F*1 1E*4 1F*1 1E*5 1F*1 1A*5 1F*4 1E*4 1F*6 1A*3 1F*40 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*4 1F*89 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*3 1F*90 17*1
+1F*26 17*1 1F*2 18*4 1F*5 1E*5 1F*1 1D*1 1F*82 17*1
+1F*26 17*1 1F*2 18*4 1F*1 1E*5 1F*88 17*1
+17*27 1F*2 18*4 1F*9 1E*5 1F*1 1E*3 1F*2 17*12 1F*62 17*1
+17*1 1F*1 17*15 1F*8 17*2 1F*2 18*4 1F*1 1E*7 1F*86 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*3 1F*1 1E*3 1F*86 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*3 1F*90 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*94 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*3 1F*16 1E*2 1F*1 1B*7 1F*64 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*5 1E*5 1F*84 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*3 1F*1 1E*3 1F*86 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*6 1F*87 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*7 1F*1 1E*3 1F*16 1E*2 1F*1 1B*7 1F*56 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*94 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*1 1F*24 17*2 1F*100 17*1
+17*128
+17*2 70*9 17*117
+17*1 1F*1 17*10 1F*115 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== the wheel
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     6 DIM p(1 TO 10) AS Point, name$                                                               ↑
+│                        ││     7 DATA red, it's, "a:b", 12: REM a remark                                                      ░
+│                        ││     8 FOR i = 1 TO Max STEP 2                                                                      ░
+│                        ││     9     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
+│                        ││    10 NEXT i                                                                                       ░
+│                        ││    11 TRY                                                                                          ░
+│                        ││    12     THROW 5                                                                                  ░
+│                        ││    13 CATCH                                                                                        █
+│                        ││    14         PRINT ERR, 'after a tab                                                              ░
+│                        ││    15 FINALLY                                                                                      ░
+│                        ││    16 END TRY                                                                                      ░
+│                        ││    17 END                                                                                          ░
+└────────────────────────┘│    18                                                                                              ░
+┌─ Structure ────────[■]─┐│    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│ Nothing to show        ││    20     PRINT text$; n                                                                           ░
+│                        ││    21 END SUB                                                                                      ░
+│                        ││    22 DEFINT A-Z                                                                                   ░
+│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│                        ││    24                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+== without numbers
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││  DIM p(1 TO 10) AS Point, name$                                                                    ↑
+│                        ││  DATA red, it's, "a:b", 12: REM a remark                                                           ░
+│                        ││  FOR i = 1 TO Max STEP 2                                                                           ░
+│                        ││      IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                          ░
+│                        ││  NEXT i                                                                                            ░
+│                        ││  TRY                                                                                               ░
+│                        ││      THROW 5                                                                                       ░
+│                        ││  CATCH                                                                                             █
+│                        ││          PRINT ERR, 'after a tab                                                                   ░
+│                        ││  FINALLY                                                                                           ░
+│                        ││  END TRY                                                                                           ░
+│                        ││  END                                                                                               ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│  SUB Show (text$, n AS INTEGER)                                                                    ░
+│ Nothing to show        ││      PRINT text$; n                                                                                ░
+│                        ││  END SUB                                                                                           ░
+│                        ││  DEFINT A-Z                                                                                        ░
+│                        ││  DECLARE SUB Show (text$, n AS INTEGER)                                                            ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+== check: 0 wrong

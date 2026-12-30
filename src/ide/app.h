@@ -5,6 +5,7 @@
 #define B16_IDE_APP_H
 
 #include "commands.h"
+#include "edit.h"
 #include "layout.h"
 #include "screen.h"
 #include "window.h"
@@ -43,6 +44,8 @@ public:
        best one */
     const char *begin(DisplayKind kind, bool test, bool banks,
                       const char *options);
+    /* A file of the command line */
+    void open(const char *name);
     void run();
     /* 0, or an error message (the options could not be written) */
     const char *end();
@@ -53,7 +56,9 @@ public:
     /* A window that stays; the App deletes it */
     void show(Window *w);
     /* Buttons "&Yes|&No": 1, 2...; 0: Esc */
-    int ask(const char *title, const char *text, const char *buttons);
+    int ask(const char *title, const char *text, const char *buttons,
+            bool low = false);
+    void shownPath(const char *path, char *out) const;
 
     void run(int cmd);
     bool enabled(int cmd) const;
@@ -63,7 +68,7 @@ public:
 private:
     friend class SwitchList;
     friend class KeyDialog;
-    enum { WINDOWS = 16 };
+    enum { WINDOWS = 16, DOCS = 64 };
 
     /* app.cpp */
     bool next(Event &e);                /* false: leave */
@@ -87,18 +92,38 @@ private:
     void sizeWindow(Window *w, int cols, int rows);
     void fitWindows();
 
+    /* docs.cpp */
+    bool editing() const;               /* the keys go to a text */
+    void openAt(int i);
+    Editor *newDoc();
+    void dropDoc(int i);
+    bool openFile(const char *path);
+    bool saveDoc(int i, bool as);
+    bool closeDoc(int i);
+    bool leave();
+    int finderDialog(bool change);
+    void findNext();
+    void change();
+    void goToLine();
+    bool clip();
+    bool docEnabled(int cmd) const;
+    void docCommand(int cmd);
+    void checkFull();
+
     /* draw.cpp */
     void draw();
     void drawBar();
     void drawStatus();
     void drawPanel(int p);
+    void showTab();
+    Rect textRect() const;
     void drawWindow(Window *w, bool active);
     void drawMenu();
     void place();
     Rect panelRect(int p) const;
     bool panelShown(int p) const;
     int tabCount(int p) const;
-    const char *tabName(int p, int i) const;
+    const char *tabName(int p, int i, char *buf) const;
     /* The column of tab i of a panel; its end */
     int tabAt(int p, int i, int &end) const;
     int menuX(int m) const;
@@ -136,6 +161,15 @@ private:
     bool zoomed_;
     int tab_;                           /* of the bottom panel */
 
+    Editor *docList_[DOCS];
+    int docs_, doc_;
+    int firstTab_;                      /* the first file whose tab is seen */
+    char dir_[PATH_SIZE], start_[PATH_SIZE];
+    Finder finder_;
+    char *clip_;
+    int clipSize_;
+    bool numbers_;
+
     Window *win_[WINDOWS];              /* the last one is above */
     int windows_;
     int lastWindow_;                    /* the number given to it */
@@ -144,7 +178,8 @@ private:
     const char *message_;               /* in the status bar */
     bool dirty_, quit_;
     int mouseX_, mouseY_;
-    enum { D_NONE, D_MOVE, D_SIZE, D_BORDER, D_WINDOW } drag_;
+    enum { D_NONE, D_MOVE, D_SIZE, D_BORDER, D_WINDOW, D_TEXT,
+           D_SCROLL } drag_;
     int dragX_, dragY_, border_;
 };
 

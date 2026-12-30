@@ -6,7 +6,7 @@
 #   tests/ide/idecheck.sh [-r] [HOSTDIR [DOSDIR]]
 #
 # NAME.opt: switches of IDE16; NAME.ini: the options to begin with, NAME.ino:
-# those written at the end. -r writes NAME.scr and NAME.ino from the host (to
+# those written at the end; files/NAME: the test runs in a copy of it. -r writes NAME.scr and NAME.ino from the host (to
 # be checked by hand). B16_ONLY="NAME ..." runs only these.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -34,16 +34,24 @@ for f in "$here"/*.key; do
         sed 's/$/\r/' "$here/$n.ini" > "$work/DOS/$n.INI"
         opt="$opt -INI:$n.INI"
     fi
-    (cd "$work/HOST" && timeout 20 "$host/ide16" $opt "-KEYS:$f" \
-        "-OUT:$n.SCR" > "$n.LOG" 2>&1) || echo "exit $?" >> "$work/HOST/$n.LOG"
+    up=
+    if [ -d "$here/files/$n" ]; then
+        cp -r "$here/files/$n" "$work/HOST/$n"
+        cp -r "$here/files/$n" "$work/DOS/$n"
+        up=../
+        printf 'CD %s\r\n' "$n" >> "$work/DOS/RUN.BAT"
+    fi
+    (cd "$work/HOST/${up:+$n}" && timeout 20 "$host/ide16" $opt "-KEYS:$f" \
+        "-OUT:$work/HOST/$n.SCR" > "$work/HOST/$n.LOG" 2>&1) || echo "exit $?" >> "$work/HOST/$n.LOG"
     if [ $record = 1 ]; then
         cp "$work/HOST/$n.SCR" "$here/$n.scr"
         [ ! -f "$here/$n.ini" ] || cp "$work/HOST/$n.INI" "$here/$n.ino"
     fi
     sed 's/$/\r/' "$f" > "$work/DOS/$n.KEY"
-    printf 'E:\\IDE16 %s /KEYS:%s.KEY /OUT:%s.SCR > %s.LOG\r\n' \
+    printf 'E:\\IDE16 %s /KEYS:C:\\%s.KEY /OUT:C:\\%s.SCR > C:\\%s.LOG\r\n' \
         "$(echo "$opt" | sed 's/-\([A-Z]\)/\/\1/g')" "$n" "$n" "$n" \
         >> "$work/DOS/RUN.BAT"
+    [ -z "$up" ] || printf 'CD ..\r\n' >> "$work/DOS/RUN.BAT"
 done
 printf 'EXIT\r\n' >> "$work/DOS/RUN.BAT"
 

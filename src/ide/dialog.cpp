@@ -99,7 +99,7 @@ int Dialog::button(int x, int y, const char *name, int res)
 void Dialog::setFocus(int i)
 {
     focus_ = i;
-    if (c_[i].type == CT_INPUT) {
+    if (c_[i].type == CT_INPUT && c_[i].text) {
         c_[i].fresh = true;
         c_[i].pos = strlen(c_[i].text);
     }

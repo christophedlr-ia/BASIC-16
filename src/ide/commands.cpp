@@ -25,9 +25,9 @@ typedef signed char S8;
 static const S8 mFile[] = { C_NEW, C_OPEN, C_CLOSE, 0, C_SAVE, C_SAVEAS,
                             C_SAVEALL, 0, C_EXIT, -1 };
 static const S8 mEdit[] = { C_UNDO, C_REDO, 0, C_CUT, C_COPY, C_PASTE,
-                            C_CLEAR, 0, C_NEWSUB, C_NEWFN, -1 };
+                            C_CLEAR, C_SELALL, 0, C_NEWSUB, C_NEWFN, -1 };
 static const S8 mView[] = { C_SUBS, C_OUTPUT, 0, C_PROJECT, C_STRUCT,
-                            C_BOTTOM, 0, C_RESET, -1 };
+                            C_BOTTOM, 0, C_NUMBERS, C_RESET, -1 };
 static const S8 mSearch[] = { C_FIND, C_FINDSEL, C_AGAIN, C_CHANGE, 0, C_GOTO,
                               -1 };
 static const S8 mProject[] = { C_PRJNEW, C_PRJADD, C_PRJDEL, 0, C_PRJCLOSE,
