@@ -43,7 +43,7 @@ static const S8 mOptions[] = { C_DISPLAY, C_KEYS, C_COLORS, C_EDITOR,
                                C_COMPILER, -1 };
 static const S8 mWindow[] = { C_NEXTWIN, C_PREVWIN, C_NEXTTAB, 0, C_MOVE,
                               C_SIZE, C_ZOOM, C_CLOSEWIN, 0, C_LIST, -1 };
-static const S8 mHelp[] = { C_TOPIC, C_HELPKEYS, 0, C_ABOUT, -1 };
+static const S8 mHelp[] = { C_CONTENTS, C_INDEX, C_TOPIC, C_HELPKEYS, 0, C_ABOUT, -1 };
 
 const MenuDef menus[] = {
     { "&File", mFile }, { "&Edit", mEdit }, { "&View", mView },

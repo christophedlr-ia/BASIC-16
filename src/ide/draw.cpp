@@ -306,7 +306,7 @@ void App::drawStatus()
     if (menu_ >= 0) {
         int c = item_ >= 0 ? menus[menu_].items[item_] : 0;
         t = command(c).help;
-    } else if (!t && w) {
+    } else if (!t && w && (w != helpWin_ || !note_[0])) {
         t = w->hint();
     }
     if (!t && note_[0])

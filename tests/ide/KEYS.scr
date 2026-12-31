@@ -108,9 +108,7 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  Debug     Toggle Breakpoint       F9                        ↑ │                              │
-│                            │││  Debug     Breakpoint Condition...                           ░ │                              │
-│                            │││  Debug     Clear All Breakpoints                             ░ │                              │
+│                            │││  Debug     Clear All Breakpoints                             ↑ │                              │
 │                            │││  Debug     Stop at All Errors                                ░ │                              │
 │                            │││  Debug     Add Watch...                                      ░ │                              │
 │                            │││  Debug     Evaluate                Shift+F9                  ░ │                              │
@@ -129,6 +127,8 @@
 │                            │││  Window    Zoom                    Ctrl+F10                  ░ │                              │
 │                            │││  Window    Close                   Ctrl+F4                   ░ │                              │
 │                            │││  Window    List...                                           ░ │                              │
+│                            │││  Help      Contents                                          ░ │                              │
+│                            │││  Help      Index...                                          ░ │                              │
 │                            │││  Help      Topic                   F1                        ░ │                              │
 │                            │││  Help      Keys                                              █ │                              │
 └────────────────────────────┘└│  Help      About...                                          ↓ │──────────────────────────────┘

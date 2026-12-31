@@ -1,0 +1,390 @@
+== the first page
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
+│ No project             ││ No file is open                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ││                                                                                                    │
+│                        ┌─ Help: BASIC-16 Help ──────────────────────────────────────────────────[■]─┐                        │
+│                        │                                                                            │                        │
+│                        │ Press F1 on a word of a program to read about it. In this window, Tab      │                        │
+│                        │ goes to the next link, Enter follows it, Backspace comes back.             │                        │
+│                        │                                                                            │                        │
+│                        │ The language                                                               │                        │
+│                        │ Program flow            conditions, loops, jumps                           │                        │
+└────────────────────────│ Procedures              SUB, FUNCTION, arguments                           │                        │
+┌─ Structure ────────[■]─│ Data types              numbers, strings, records, conversions             │                        │
+│ Nothing to show        │ Operators               arithmetic, comparison, logic                      │                        │
+│                        │ Arrays                  DIM, REDIM, bounds                                 │                        │
+│                        │ Strings                 functions on texts                                 │                        │
+│                        │ Mathematics             functions on numbers                               │                        │
+│                        │ Classes                 objects, inheritance                               │                        │
+│                        │ Errors                  TRY, ON ERROR, error numbers                       │                        │
+│                        │                                                                            │                        │
+│                        │ What programs do                                                           │                        │
+│                        │ Screen and keyboard     PRINT, INPUT, colors                               │                        │
+│                        │ Files                   reading, writing, directories                      │                        │
+│                        │ Graphics                SCREEN, LINE, CIRCLE                               │                        │
+│                        │ Sound                   BEEP, SOUND, PLAY                                  │                        │
+│                        │ Events                  ON TIMER, ON KEY                                   │                        │
+│                        │ ISAM                    tables with indexes                                │                        │
+│                        │ System                  memory, DOS, other programs                        │                        │
+│                        │                                                                            │                        │
+│                        │ The environment                                                            │                        │
+│                        │ Editing                 the editor and its keys                            │                        │
+└────────────────────────│ Projects                programs of several files                          │────────────────────────┘
+┌─ Watches │ Locals │ Cal│ Building                from the source to the .EXE                        │────────────────────[■]─┐
+│ No watches             │ Debugging               breakpoints, steps, watches                        │                        │
+│                        │ Options                 screen, keys, colors, switches                     │                        │
+│                        │ QBX                     what comes from QBX, and what differs              │                        │
+│                        │                                                                            │                        │
+│                        └────────────────────────────────────────────────────────────────────────────■                        │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next link   Enter Follow   Esc Close
+== procedures
+│                        ││                                                                                                    │
+│                        ┌─ Help: Procedures ─────────────────────────────────────────────────────[■]─┐                        │
+│                        │                                                                            │                        │
+│                        │ SUB                   does something                                       │                        │
+│                        │ FUNCTION              gives a value                                        │                        │
+│                        │ CALL                  calls a SUB                                          │                        │
+│                        │ DECLARE               tells its name and parameters                        │                        │
+│                        │ BYVAL, SEG            how an argument is passed                            │                        │
+└────────────────────────│ SHARED, STATIC        variables                                            │                        │
+┌─ Structure ────────[■]─│ DEF FN                small functions, as in older programs                │                        │
+│ Nothing to show        │ COMMON                variables of several modules                         │                        │
+│                        │ EXIT                  leaves a procedure                                   │                        │
+│                        │                                                                            │                        │
+│                        │ An argument is passed by reference: what the procedure stores in its       │                        │
+== the page about SUB
+│                        ││                                                                                                    │
+│                        ┌─ Help: SUB statement ──────────────────────────────────────────────────[■]─┐                        │
+│                        │                                                                            │                        │
+│                        │ SUB name [(parameters)] [STATIC]                                           │                        │
+│                        │     statements                                                             │                        │
+│                        │ END SUB                                                                    │                        │
+│                        │                                                                            │                        │
+│                        │ parameter: [BYVAL] name [()] [AS type]                                     │                        │
+└────────────────────────│                                                                            │                        │
+┌─ Structure ────────[■]─│ A procedure that gives no value. Its variables are its own and are lost    │                        │
+│ Nothing to show        │ at the end, except those of STATIC; SHARED gives those of the              │                        │
+│                        │ module. An array has empty parentheses.                                    │                        │
+│                        │                                                                            │                        │
+│                        │ It is called by its name, or by CALL. Before its definition, a call        │                        │
+│                        │ without CALL needs a DECLARE.                                              │                        │
+│                        │                                                                            │                        │
+│                        │  DECLARE SUB Greet (who$, times%)                                          │                        │
+│                        │  Greet "Ann", 2                                                            │                        │
+│                        │                                                                            │                        │
+│                        │  SUB Greet (who$, times%)                                                  │                        │
+│                        │      FOR i% = 1 TO times%                                                  │                        │
+│                        │          PRINT "Hello "; who$                                              │                        │
+│                        │      NEXT                                                                  │                        │
+│                        │  END SUB                                                                   │                        │
+│                        │ │ Hello Ann                                                                │                        │
+│                        │ │ Hello Ann                                                                │                        │
+│                        │                                                                            │                        │
+│                        │ See also: FUNCTION Procedures                                              │                        │
+└────────────────────────│                                                                            │────────────────────────┘
+┌─ Watches │ Locals │ Cal│                                                                            │────────────────────[■]─┐
+│ No watches             │                                                                            │                        │
+│                        │                                                                            │                        │
+│                        │                                                                            │                        │
+│                        │                                                                            │                        │
+== its end
+│                        ││                                                                                                    │
+│                        ┌─ Help: SUB statement ──────────────────────────────────────────────────[■]─┐                        │
+│                        │                                                                            │                        │
+│                        │ SUB name [(parameters)] [STATIC]                                           │                        │
+│                        │     statements                                                             │                        │
+│                        │ END SUB                                                                    │                        │
+│                        │                                                                            │                        │
+│                        │ parameter: [BYVAL] name [()] [AS type]                                     │                        │
+└────────────────────────│                                                                            │                        │
+┌─ Structure ────────[■]─│ A procedure that gives no value. Its variables are its own and are lost    │                        │
+│ Nothing to show        │ at the end, except those of STATIC; SHARED gives those of the              │                        │
+│                        │ module. An array has empty parentheses.                                    │                        │
+│                        │                                                                            │                        │
+│                        │ It is called by its name, or by CALL. Before its definition, a call        │                        │
+│                        │ without CALL needs a DECLARE.                                              │                        │
+│                        │                                                                            │                        │
+│                        │  DECLARE SUB Greet (who$, times%)                                          │                        │
+│                        │  Greet "Ann", 2                                                            │                        │
+│                        │                                                                            │                        │
+│                        │  SUB Greet (who$, times%)                                                  │                        │
+│                        │      FOR i% = 1 TO times%                                                  │                        │
+│                        │          PRINT "Hello "; who$                                              │                        │
+│                        │      NEXT                                                                  │                        │
+│                        │  END SUB                                                                   │                        │
+│                        │ │ Hello Ann                                                                │                        │
+│                        │ │ Hello Ann                                                                │                        │
+│                        │                                                                            │                        │
+│                        │ See also: FUNCTION Procedures                                              │                        │
+└────────────────────────│                                                                            │────────────────────────┘
+┌─ Watches │ Locals │ Cal│                                                                            │────────────────────[■]─┐
+│ No watches             │                                                                            │                        │
+│                        │                                                                            │                        │
+│                        │                                                                            │                        │
+│                        │                                                                            │                        │
+== back at the first page
+│                        ││                                                                                                    │
+│                        ┌─ Help: BASIC-16 Help ──────────────────────────────────────────────────[■]─┐                        │
+│                        │                                                                            │                        │
+│                        │ Press F1 on a word of a program to read about it. In this window, Tab      │                        │
+│                        │ goes to the next link, Enter follows it, Backspace comes back.             │                        │
+│                        │                                                                            │                        │
+│                        │ The language                                                               │                        │
+│                        │ Program flow            conditions, loops, jumps                           │                        │
+└────────────────────────│ Procedures              SUB, FUNCTION, arguments                           │                        │
+┌─ Structure ────────[■]─│ Data types              numbers, strings, records, conversions             │                        │
+│ Nothing to show        │ Operators               arithmetic, comparison, logic                      │                        │
+│                        │ Arrays                  DIM, REDIM, bounds                                 │                        │
+== help about the help
+│                        ││                                                                                                    │
+│                        ┌─ Help: Using the help ─────────────────────────────────────────────────[■]─┐                        │
+│                        │                                                                            │                        │
+│                        │ F1                  about the word at the cursor, or about the panel       │                        │
+│                        │ Tab, Shift+Tab      next link, previous link                               │                        │
+│                        │ Enter, or a click   follows the link                                       │                        │
+│                        │ Backspace           back to the page before                                │                        │
+│                        │ Ctrl+Ins (Copy)     copies the examples of the page                        │                        │
+└────────────────────────│ Esc                 closes the window                                      │                        │
+┌─ Structure ────────[■]─│                                                                            │                        │
+│ Nothing to show        │ The window can stay open beside the program: F6 goes from one to the       │                        │
+│                        │ other. Help > Index lists all the names; typing the beginning of one       │                        │
+== LINE INPUT, from its first word
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: LINE INPUT statement ───────────────────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ LINE INPUT [;] ["question" ;] variable$                                    │                        ░
+== GET, a picture
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: GET and PUT statements (graphics) ──────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ GET [STEP] (x1, y1)-[STEP] (x2, y2), array[(subscript)]                    │                        ░
+== LEFT$
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: LEFT$ and RIGHT$ functions ─────────────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ LEFT$(string$, n)                                                          │                        ░
+== SCREEN, the function
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: SCREEN function ────────────────────────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ SCREEN(row, column [, colorflag])                                          │                        ░
+== ON ERROR
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: ON ERROR and RESUME statements ─────────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ ON [LOCAL] ERROR GOTO line                                                 │                        ░
+== $INCLUDE
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: $INCLUDE metacommand ───────────────────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ '$INCLUDE: 'file'                                                          │                        ░
+== END SUB
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: SUB statement ──────────────────────────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ SUB name [(parameters)] [STATIC]                                           │                        ░
+== a name of the program: the index
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ UNTITLED.BAS * ───────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 LINE INPUT #1, a$                                                                            ↑
+│                        ││     2 GET(1, 2)-(3, 4), b                                                                          █
+│                        ││     3 a$ = LEFT$(b$, 3): x = SCREEN(1, 2)                                                          ░
+│                        ││     4 ON LOCAL ERROR GOTO 5                                                                        ░
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ││     6 nothere = 1: END SUB                                                                         ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││              ┌─ Index ────────────────────────────────[■]─┐                                        ░
+│                        ││              │                                            │                                        ░
+└────────────────────────┘│              │   Name: nothere                            │                                        ░
+┌─ Structure ────────[■]─┐│              │                                            │                                        ░
+│ Nothing to show        ││              │   NOTHING                               ↑  │                                        ░
+│                        ││              │   OCT$                                  ░  │                                        ░
+│                        ││              │   OFF                                   ░  │                                        ░
+│                        ││              │   ON                                    ░  │                                        ░
+│                        ││              │   ON COM                                ░  │                                        ░
+│                        ││              │   ON ERROR                              ░  │                                        ░
+│                        ││              │   ON event GOSUB                        ░  │                                        ░
+│                        ││              │   ON GOSUB                              ░  │                                        ░
+│                        ││              │   ON GOTO                               █  │                                        ░
+│                        ││              │   ON KEY                                ░  │                                        ░
+│                        ││              │   ON LOCAL ERROR                        ░  │                                        ░
+│                        ││              │   ON PEN                                ░  │                                        ░
+│                        ││              │   ON PLAY                               ░  │                                        ░
+│                        ││              │   ON SIGNAL                             ░  │                                        ░
+│                        ││              │   ON STRIG                              ↓  │                                        ░
+│                        ││              │                                            │                                        ░
+│                        ││              │                                            │                                        ░
+│                        ││              │           OK            Cancel             │                                        ↓
+└────────────────────────┘└──────────────│                                            │────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints└────────────────────────────────────────────┘────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                                6:1
+== the name after it
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ┌─ Help: HEX$ and OCT$ functions ────────────────────────────────────────[■]─┐                        ░
+│                        │                                                                            │                        ░
+│                        │ HEX$(number)                                                               │                        ░
+== the index follows what is typed
+│                        │                                                                            │                        ░
+│                        │ The number in ┌─ Index ────────────────────────────────[■]─┐again.         │                        ░
+│                        │               │                                            │               │                        ░
+└────────────────────────│  PRINT HEX$(25│   Name: instr                              │               │                        ░
+┌─ Structure ────────[■]─│ │ FF 10 FFFF  │                                            │               │                        ░
+│ Nothing to show        │               │   Graphics                              ↑  │               │                        ░
+│                        │ See also: VAL │   Help                                  ░  │               │                        ░
+│                        │               │   HEX$                                  ░  │               │                        ░
+│                        │               │   IF                                    ░  │               │                        ░
+│                        │               │   IMP                                   ░  │               │                        ░
+│                        │               │   Inheritance                           █  │               │                        ░
+│                        │               │   INHERITS                              ░  │               │                        ░
+│                        │               │   INKEY$                                ░  │               │                        ░
+│                        │               │   INP                                   ░  │               │                        ░
+│                        │               │   INPUT                                 ░  │               │                        ░
+│                        │               │   INPUT #                               ░  │               │                        ░
+│                        │               │   INPUT mode                            ░  │               │                        ░
+│                        │               │   INPUT$                                ░  │               │                        ░
+│                        │               │   INSERT                                ░  │               │                        ░
+│                        │               │   INSTR                                 ↓  │               │                        ░
+│                        │               │                                            │               │                        ░
+│                        │               │                                            │               │                        ░
+│                        │               │           OK            Cancel             │               │                        ↓
+└────────────────────────│               │                                            │               │────────────────────────┘
+┌─ Watches │ Locals │ Cal│               └────────────────────────────────────────────┘               │────────────────────[■]─┐
+│ No watches             │                                                                            │                        │
+== copied
+ The examples are copied: Shift+Ins puts them in a file                                                                    6:1
+== in the program
+┌─ Project ──────────[■]─┐┌─ UNTITLED.BAS * ───────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 LINE INPUT #1, a$                                                                            ↑
+│                        ││     2 GET(1, 2)-(3, 4), b                                                                          █
+│                        ││     3 a$ = LEFT$(b$, 3): x = SCREEN(1, 2)                                                          ░
+│                        ││     4 ON LOCAL ERROR GOTO 5                                                                        ░
+│                        ││     5 '$include: 'x.bi'                                                                            ░
+│                        ││     6 nothere = 1: END SUB                                                                         ░
+│                        ││     7 PRINT INSTR("a-b-c", "-"); INSTR(3, "a-b-c", "-"); INSTR("abc", "B")                         ░
+│                        ││     8                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+└────────────────────────┘│                                                                                                    ░
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+17*26 1F*2 3F*16 1F*84
+17*1 1F*1 17*10 1F*13 17*1 1F*3 18*4 1F*1 1E*4 1F*1 1E*5 1F*2 1D*1 1F*81
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1D*1 1F*2 1D*1 1F*3 1D*1 1F*2 1D*1 1F*79
+17*1 1F*24 17*1 1F*3 18*4 1F*6 1E*5 1F*5 1D*1 1F*7 1E*6 1F*1 1D*1 1F*2 1D*1 1F*60
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*2 1F*1 1E*5 1F*1 1E*5 1F*1 1E*4 1F*1 1D*1 1F*73
+17*1 1F*24 17*1 1F*3 18*4 1F*1 17*17 1F*77
+17*1 1F*24 17*1 1F*3 18*4 1F*11 1D*1 1F*2 1E*3 1F*1 1E*3 1F*74
+17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*5 1F*1 1E*5 1F*1 1A*7 1F*2 1A*3 1F*3 1E*5 1F*1 1D*1 1F*2 1A*7 1F*2 1A*3 1F*3 1E*5 1F*1 1A*5 1F*2 1A*3 1F*27
+17*1 1F*24 17*1 1F*3 18*4 1F*95
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*26 1F*102
+17*26 1F*102
+17*1 1F*1 17*15 1F*8 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*1 1F*24 17*1 1F*102
+17*26 1F*102
+17*2 70*9 17*117
+17*1 1F*1 17*10 1F*115 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== in 80 x 25
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ Project ──────[■]─┐┌─ UNTITLED.BAS * ───────────────────────────────────[■]─┐
+│ No project         ││     1 LINE INPUT #1, a$                                ↑
+│┌─ Help: BASIC-16 Help ──────────────────────────────────────────────────[■]─┐█
+││                                                                            ↑░
+││ Press F1 on a word of a program to read about it. In this window, Tab      █░
+││ goes to the next link, Enter follows it, Backspace comes back.             ░░
+││                                                                            ░░
+└│ The language                                                               ░░
+┌│ Program flow            conditions, loops, jumps                           ░░
+││ Procedures              SUB, FUNCTION, arguments                           ░░
+││ Data types              numbers, strings, records, conversions             ░░
+││ Operators               arithmetic, comparison, logic                      ░░
+││ Arrays                  DIM, REDIM, bounds                                 ░░
+││ Strings                 functions on texts                                 ░░
+││ Mathematics             functions on numbers                               ░↓
+└│ Classes                 objects, inheritance                               ░┘
+┌│ Errors                  TRY, ON ERROR, error numbers                       ░┐
+││                                                                            ░│
+││ What programs do                                                           ░│
+││ Screen and keyboard     PRINT, INPUT, colors                               ↓│
+│└────────────────────────────────────────────────────────────────────────────■│
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tab Next link   Enter Follow   Esc Close                                  8:1
+== a link
+┌─ Project ──────[■]─┐┌─ UNTITLED.BAS * ───────────────────────────────────[■]─┐
+│ No project         ││     1 LINE INPUT #1, a$                                ↑
+│┌─ Help: Conditions, loops, jumps ───────────────────────────────────────[■]─┐█
+││                                                                            │░
+││ IF                    one thing or another                                 │░
+││ SELECT CASE           one among several                                    │░
+== further
+┌─ Project ──────[■]─┐┌─ UNTITLED.BAS * ───────────────────────────────────[■]─┐
+│ No project         ││     1 LINE INPUT #1, a$                                ↑
+│┌─ Help: Conditions, loops, jumps ───────────────────────────────────────[■]─┐█
+││                                                                            │░
+││ IF                    one thing or another                                 │░
+││ SELECT CASE           one among several                                    │░
+== about a panel
+┌─ Project ──────[■]─┐┌─ UNTITLED.BAS * ───────────────────────────────────[■]─┐
+│ No project         ││     1 LINE INPUT #1, a$                                ↑
+│┌─ Help: Projects ───────────────────────────────────────────────────────[■]─┐█
+││                                                                            │░
+││ A program of several files needs a project, a .PRJ file: Project > New     │░
+││ Project. A single .BAS needs none. A .MAK file of QBX can be opened: a     │░
+== check: 0 wrong

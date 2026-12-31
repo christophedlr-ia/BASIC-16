@@ -8,6 +8,7 @@
 #include "debug.h"
 #include "outline.h"
 #include "edit.h"
+#include "help.h"
 #include "layout.h"
 #include "messages.h"
 #include "screen.h"
@@ -189,6 +190,14 @@ private:
     void newProcedure(bool function);
     void sourceCommand(int cmd);
 
+    /* helpcmd.cpp */
+    bool readHelp();
+    void showHelp(int page, const char *text = 0);
+    void helpIndex(const char *name);
+    void helpTopic();
+    void helpCommand(int cmd);
+    void copyHelp();
+
     /* projects.cpp */
     bool openProject(const char *path);
     bool closeProject();
@@ -316,6 +325,8 @@ private:
     const Editor *outlined_;            /* whose outline it is */
     long version_;                      /* ... Text::version() */
     List outlineList_;
+    Help help_;
+    HelpWindow *helpWin_;               /* 0: not open */
 
     bool hasPrj_;
     Project prj_, alone_;               /* alone_: without project */

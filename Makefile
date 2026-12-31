@@ -64,7 +64,7 @@ DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
 # The development environment: 32 bits only
 IDE16_LIB_SRC := src/ide/marks.cpp src/ide/commands.cpp src/ide/dialog.cpp src/ide/keys.cpp \
              src/ide/layout.cpp src/ide/messages.cpp src/ide/screen.cpp src/ide/syntax.cpp \
-             src/ide/text.cpp src/ide/window.cpp src/ide/format.cpp src/ide/outline.cpp src/ide/theme.cpp
+             src/ide/text.cpp src/ide/window.cpp src/ide/format.cpp src/ide/outline.cpp src/ide/theme.cpp src/ide/help.cpp
 # (the parser of the compiler checks the lines)
 IDE16_BC_SRC := src/bc16/ast.cpp src/bc16/diag.cpp src/bc16/keywords.cpp src/bc16/lexer.cpp \
              src/bc16/parsecls.cpp src/bc16/parser.cpp src/bc16/source.cpp
@@ -72,7 +72,7 @@ FMTTOOL_SRC := tests/ide/fmttool.cpp $(IDE16_LIB_SRC) $(IDE16_BC_SRC)
 IDE16_SRC := src/ide/main.cpp src/common/spawn.cpp src/ide/app.cpp src/ide/dosdisp.cpp \
              src/ide/docs.cpp src/ide/draw.cpp src/ide/edit.cpp src/ide/disk.cpp \
              src/ide/menu.cpp src/ide/options.cpp \
-             src/ide/projects.cpp src/ide/build.cpp src/ide/debug.cpp src/ide/stops.cpp src/ide/source.cpp src/make16/project.cpp \
+             src/ide/projects.cpp src/ide/build.cpp src/ide/debug.cpp src/ide/stops.cpp src/ide/source.cpp src/ide/helpcmd.cpp src/make16/project.cpp \
              src/ide/script.cpp src/ide/ttydisp.cpp $(IDE16_LIB_SRC)
 # Projects: the builder; the IDE shares project.cpp
 MAKE16_LIB_SRC := src/make16/project.cpp src/make16/scan.cpp
@@ -83,7 +83,7 @@ OMFTOOL_SRC := tests/omf/omftool.cpp src/bc16/types.cpp
 # not leave enough memory: UNITTEST (the compiler) and UNITTES2 (the rest)
 UNIT2_TESTS := $(addprefix tests/unit/t_,cmdl.cpp dbg.cpp link.cpp num.cpp omf.cpp)
 # (the IDE: 32 bits only)
-UNIT3_TESTS := tests/unit/t_ide.cpp tests/unit/t_make.cpp tests/unit/t_text.cpp tests/unit/t_format.cpp
+UNIT3_TESTS := tests/unit/t_ide.cpp tests/unit/t_make.cpp tests/unit/t_text.cpp tests/unit/t_format.cpp tests/unit/t_help.cpp
 UNIT2_LIB  := src/link16/linkcmd.cpp src/link16/link.cpp src/link16/link2.cpp src/link16/quick.cpp \
               src/dbg16/srcmap.cpp src/dbg16/number.cpp
 UNIT1_SRC  := tests/unit/runner.cpp \
@@ -102,9 +102,9 @@ HOST_COMMON := $(call objs,$(HOSTDIR),$(COMMON_SRC))
 
 all: dos dos16 host rt
 
-dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/MAKE16.EXE $(DOSDIR)/DBG16.EXE $(DOSDIR)/IDE16.EXE $(DOSDIR)/UNITTEST.EXE
+dos: $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/MAKE16.EXE $(DOSDIR)/DBG16.EXE $(DOSDIR)/IDE16.EXE $(DOSDIR)/IDE16.HLP $(DOSDIR)/UNITTEST.EXE
 dos16: $(DOS16DIR)/BC16.EXE $(DOS16DIR)/LINK16.EXE $(DOS16DIR)/UNITTEST.EXE $(DOS16DIR)/UNITTES2.EXE
-host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/make16 $(HOSTDIR)/ide16 $(HOSTDIR)/unittest $(HOSTDIR)/omftool $(HOSTDIR)/fmttool
+host: $(HOSTDIR)/bc16 $(HOSTDIR)/link16 $(HOSTDIR)/make16 $(HOSTDIR)/ide16 $(HOSTDIR)/IDE16.HLP $(HOSTDIR)/unittest $(HOSTDIR)/omftool $(HOSTDIR)/fmttool
 
 # One compile rule per source, for each target. The literals of the unit
 # tests are kept out of DGROUP (-zc), which they would fill.
@@ -154,6 +154,11 @@ $(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) \
 $(DOSDIR)/IDE16.EXE: $(call objs,$(DOSDIR),$(IDE16_SRC) $(filter-out src/dbg16/main.cpp src/dbg16/commands.cpp,$(DBG16_SRC)) \
                       src/common/dbginfo.cpp src/common/platform.cpp src/common/path.cpp $(IDE16_BC_SRC))
 	$(DOS32_LINK)
+# the help, a text beside the program
+$(DOSDIR)/IDE16.HLP: src/ide/ide16.hlp | $(DOSDIR)
+	sed 's/$$/\r/' $< > $@
+$(HOSTDIR)/IDE16.HLP: src/ide/ide16.hlp | $(HOSTDIR)
+	cp $< $@
 $(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
 
@@ -235,7 +240,7 @@ makecheck: host $(DOSDIR)/BC16.EXE $(DOSDIR)/LINK16.EXE $(DOSDIR)/MAKE16.EXE rt
 	tests/make/makecheck.sh
 
 idecheck: host dos rt
-	tests/ide/fmtcheck.sh $(HOSTDIR)
+	tests/ide/fmtcheck.sh $(HOSTDIR) & p=$$!; tests/ide/hlpcheck.sh $(HOSTDIR); r=$$?; wait $$p && exit $$r
 	tests/ide/idecheck.sh $(HOSTDIR) $(DOSDIR)
 
 # The same, the debugger having a screen of its own

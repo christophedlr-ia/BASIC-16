@@ -8,6 +8,7 @@
  */
 #include "../../src/bc16/keywords.h"
 #include "../../src/ide/format.h"
+#include "../../src/ide/help.h"
 #include "../../src/ide/outline.h"
 #include "../../src/ide/syntax.h"
 
@@ -80,12 +81,108 @@ static int squeeze(const char *s, int n, char *out)
     return k;
 }
 
+/* help FILE DIR: every reserved word has its page, every link leads to one,
+   the programs are in order; they are written as DIR/H001.BAS..., and what
+   they print as DIR/H001.WANT */
+static int help(const char *path, const char *dir)
+{
+    static const char *const words[] = {
+#define KW(id, text) text,
+#include "../../src/bc16/kwlist.h"
+#undef KW
+        "CLASS", "NEW", "ME", "NOTHING", "SET", "FINALIZE", "PUBLIC",
+        "PRIVATE", "PROTECTED", "PROPERTY", "READONLY", "WRITEONLY",
+        "INHERITS", "MUSTINHERIT", "MUSTOVERRIDE", "OVERRIDABLE",
+        "OVERRIDES", "MYBASE", "TYPEOF", "TRY", "CATCH", "FINALLY", "THROW",
+        "WHEN", "CURRENCY"
+    };
+    static char out[LINE_ROOM];
+    Help h;
+    FILE *f = fopen(path, "rb"), *w = 0;
+    int bad = 0, made = 0, i, k, n;
+    if (!f || !h.load(f))
+        return 2;
+    fclose(f);
+    for (i = 0; i < sizeof words / sizeof words[0]; ++i)
+        if (h.find(words[i], strlen(words[i]), true) < 0) {
+            printf("no page about %s\n", words[i]);
+            ++bad;
+        }
+    for (i = 1; i < h.count(); ++i)
+        if (strcmp(h.name(i), h.name(i - 1)) == 0) {
+            printf("two pages about %s\n", h.name(i));
+            ++bad;
+        }
+    for (i = 0; i < h.pages(); ++i) {
+        const HelpPage &g = h.page(i);
+        char last = 0;
+        for (k = 0; k < g.count; ++k) {
+            const char *s = h.line(g.first + k), *q;
+            char name[100];
+            if (strlen(s) > 72) {
+                printf("%s: too long: %s\n", g.title, s);
+                ++bad;
+            }
+            if (*s == '|') {
+                if (last != '|') {
+                    if (w)
+                        fclose(w);
+                    sprintf(name, "%s/H%03d.BAS", dir, ++made);
+                    if ((w = fopen(name, "w")) == 0)
+                        return 2;
+                }
+                s += s[1] ? 2 : 1;
+                fprintf(w, "%s\n", s);
+                Text t;
+                Pos a, e;
+                int at, col;
+                a.set(0, 0);
+                t.replace(a, a, s, strlen(s), e);
+                q = checkLine(t, 0, at, col);
+                if (q || formatLine(t, 0, out, n)) {
+                    printf("%s: %s: %s\n", g.title,
+                           q ? q : "not in order", s);
+                    ++bad;
+                }
+                last = '|';
+                continue;
+            }
+            if (*s == '>') {
+                if (last == '|') {
+                    fclose(w);
+                    sprintf(name, "%s/H%03d.WANT", dir, made);
+                    if ((w = fopen(name, "w")) == 0)
+                        return 2;
+                }
+                fprintf(w, "%s\n", s + (s[1] ? 2 : 1));
+                last = '>';
+                continue;
+            }
+            last = 0;
+            for (; (s = strchr(s, '{')) != 0; s = q)
+                if ((q = strchr(s, '}')) == 0 ||
+                    h.find(s + 1, (int)(q - s) - 1) < 0) {
+                    printf("%s: no page: %s\n", g.title, s);
+                    ++bad;
+                    if (!q)
+                        break;
+                }
+        }
+    }
+    if (w)
+        fclose(w);
+    printf("%d pages, %d names, %d programs\n", h.pages(), h.count(), made);
+    return bad != 0;
+}
+
 int main(int argc, char **argv)
 {
     static char out[2048];
     int n, i, bad = 0;
     if (argc < 3)
         return 2;
+    if (strcmp(argv[1], "help") == 0 && argc == 4)
+        return help(argv[2], argv[3]);
     if (strcmp(argv[1], "check") == 0) {
         for (int a = 2; a < argc; ++a) {
             Text t;

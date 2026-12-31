@@ -1,0 +1,2983 @@
+= Contents
+# BASIC-16 Help
+
+Press F1 on a word of a program to read about it. In this window, Tab
+goes to the next link, Enter follows it, Backspace comes back.
+
+! The language
+{Program flow}          conditions, loops, jumps
+{Procedures}            SUB, FUNCTION, arguments
+{Data types}            numbers, strings, records, conversions
+{Operators}             arithmetic, comparison, logic
+{Arrays}                DIM, REDIM, bounds
+{Strings}               functions on texts
+{Mathematics}           functions on numbers
+{Classes}               objects, inheritance
+{Errors}                TRY, ON ERROR, error numbers
+
+! What programs do
+{Screen and keyboard}   PRINT, INPUT, colors
+{Files}                 reading, writing, directories
+{Graphics}              SCREEN, LINE, CIRCLE
+{Sound}                 BEEP, SOUND, PLAY
+{Events}                ON TIMER, ON KEY
+{ISAM}                  tables with indexes
+{System}                memory, DOS, other programs
+
+! The environment
+{Editing}               the editor and its keys
+{Projects}              programs of several files
+{Building}              from the source to the .EXE
+{Debugging}             breakpoints, steps, watches
+{Options}               screen, keys, colors, switches
+{QBX}                   what comes from QBX, and what differs
+
+= Help
+# Using the help
+
+F1                  about the word at the cursor, or about the panel
+Tab, Shift+Tab      next link, previous link
+Enter, or a click   follows the link
+Backspace           back to the page before
+Ctrl+Ins (Copy)     copies the examples of the page
+Esc                 closes the window
+
+The window can stay open beside the program: F6 goes from one to the
+other. Help > Index lists all the names; typing the beginning of one
+goes to it.
+
+In the syntax lines, [ ] is around what may be left out, and | between
+the choices. Every example is a whole program.
+
+= Editing, Editor
+# The editor
+
+Shift + a movement        selects
+Shift+Del, Ctrl+Ins       cuts, copies
+Shift+Ins, Del            pastes, clears
+Alt+Backspace             takes back the last change
+Ctrl+Backspace            makes it again
+Tab, Shift+Tab            moves the selected lines
+Ctrl+Y                    deletes the line
+F3, Ctrl+\                finds again, finds the selection
+Ctrl+Tab                  next file
+
+When the cursor leaves a line that was typed in, its words and blanks
+are put in order and its syntax is checked. The meaning of the line
+never changes. Options > Editor turns this off.
+
+F2 lists the procedures and classes of all the files, and the
+Structure panel those of the current one. Edit > New SUB and New
+FUNCTION write the first and last lines of a procedure.
+
+Help > Keys lists the keys of all commands; Options > Keyboard changes
+them.
+
+See also: {Building} {Projects} {Options}
+
+= Projects, .PRJ files, .MAK files
+# Projects
+
+A program of several files needs a project, a .PRJ file: Project > New
+Project. A single .BAS needs none. A .MAK file of QBX can be opened: a
+.PRJ is made from it.
+
+.BAS and .CLS files are compiled, .OBJ and .LIB files are linked. The
+first file is the main module, where the program begins; Set as Main
+Module changes it.
+
+For each .CLS file, a .BI file is written. It holds the declaration of
+the class: the modules that use the class only have to include it.
+
+The open files, breakpoints and watches are kept in a .SES file beside
+the project.
+
+See also: {Building} {$INCLUDE} {DECLARE CLASS} {COMMON}
+
+= Building, BC16, LINK16, MAKE16
+# From the source to the .EXE
+
+Build > Make EXE File compiles what has changed and links it. Rebuild
+All does everything again. Compile File only compiles the current file.
+
+Three programs do the work, and can be used without the environment:
+
+BC16 PROG;              makes PROG.OBJ
+LINK16 PROG,,,B16RT;    makes PROG.EXE
+MAKE16 PROG.PRJ         does all that a project needs
+
+The Build tab shows their command lines, the Errors tab what they
+found: Enter goes to the line, F1 explains.
+
+Options > Compiler and Linker gives the switches. The usual ones are:
+
+/D      checks subscripts and overflows, and Ctrl+Break
+/AH     arrays of numbers and records over 64 KB
+/R      arrays by rows
+/MBF    numbers in files as in old versions of BASIC
+
+/E, /X and /V (errors and events) are added when a source needs them.
+
+See also: {Projects} {Compiler errors} {Debugging}
+
+= Debugging, Watches, Locals, Calls, Breakpoints
+# The debugger
+
+Shift+F5     starts the program
+F5           goes on
+F8           one statement
+F10          one statement, without entering the procedures
+Shift+F8     up to the end of the procedure
+F7           up to the line of the cursor
+F9           puts a breakpoint, or takes it away
+Shift+F9     value of the word at the cursor, or of the selection
+F4           the screen of the program
+Alt+F5       ends the program
+
+Watches are expressions shown at each stop (Ins adds one). Locals has
+the variables of the procedure, Calls the procedures being run. In
+Breakpoints, Space puts one on or off.
+
+An error that the program does not take stops it on the statement.
+Debug > Stop at All Errors stops at the others too. The statement STOP
+is a breakpoint written in the program.
+
+The text can be changed while the program is stopped, but the program
+stays as it was built until it is started again.
+
+See also: {STOP} {Run-time errors} {Building}
+
+= Options, Colors, Keyboard, Display
+# Options
+
+Display       graphics of 128 x 48 characters, or VGA text
+Keyboard      the key of each command
+Colors        colors of the texts, the menus and the frames
+Editor        order and checking of the lines, width of Tab
+Compiler and Linker
+              switches, name of the .EXE, arguments, debugging
+
+They are kept in IDE16.INI, beside the program. Those of the last
+entry belong to the project.
+
+See also: {Building} {Editing}
+
+= Structure, SUBs and Classes
+# Structure panel
+
+The procedures, classes, types, constants and shared variables of the
+current file. Enter or a double click goes to the line. The members of
+a class or of a type are below it.
+
+F2 lists the procedures and classes of all the files.
+
+See also: {Procedures} {Classes} {Editing}
+
+= QBX, Differences with QBX
+# BASIC-16 and QBX
+
+Programs of QuickBASIC Extended (PDS 7.1) compile as they are: same
+statements, .BI and .LIB files, and same .OBJ files.
+
+! What is new
+{Classes}, {Inheritance}, {TRY}, FUNCTION with a type after AS (see
+{FUNCTION}), records as results, and strings and records passed
+{BYVAL}. No word is reserved for them: old programs can go on using
+names such as CLASS or NEW.
+
+! What differs
+A 387 coprocessor is needed. Far strings (/FS) only exist with the
+runtime library of QBX, and classes and TRY only with that of BASIC-16.
+ISAM tables have another format than .MDB files. Sources saved by QBX
+in its own format must first be saved as text.
+
+= Program flow
+# Conditions, loops, jumps
+
+{IF}                  one thing or another
+{SELECT CASE}         one among several
+{FOR}                 a loop that counts
+{DO}, {WHILE}         loops with a condition
+{EXIT}                leaves a loop or a procedure
+{GOTO}, {GOSUB}       jumps
+{ON GOTO}             jumps to one label among several
+{END}, {STOP}, {SYSTEM}
+                      end the program
+
+See also: {Procedures} {TRY} {Operators}
+
+= IF, THEN, ELSE, ELSEIF, END IF, ENDIF
+# IF statement
+
+IF condition THEN statements [ELSE statements]
+
+IF condition THEN
+    statements
+[ELSEIF condition THEN
+    statements]
+[ELSE
+    statements]
+END IF
+
+A condition is true when it is not 0. In the first form everything is
+on one line; a line number alone after THEN or ELSE is a {GOTO}. ENDIF
+is another way to write END IF.
+
+| FOR n = -1 TO 1
+|     IF n < 0 THEN
+|         PRINT "negative"
+|     ELSEIF n = 0 THEN
+|         PRINT "zero"
+|     ELSE
+|         PRINT "positive"
+|     END IF
+| NEXT
+> negative
+> zero
+> positive
+
+See also: {SELECT CASE} {Operators}
+
+= SELECT CASE, SELECT, CASE, CASE ELSE, IS, END SELECT
+# SELECT CASE statement
+
+SELECT CASE expression
+CASE value [, value] ...
+    statements
+[CASE ELSE
+    statements]
+END SELECT
+
+Only the statements of the first CASE that fits are run. A value can
+be an expression, a range (1 TO 5), or a comparison (IS > 10). Without
+a CASE that fits, the program goes on after END SELECT.
+
+| FOR n = 1 TO 12 STEP 5
+|     SELECT CASE n
+|     CASE 1, 3, 5
+|         PRINT n; "small and odd"
+|     CASE 6 TO 10
+|         PRINT n; "medium"
+|     CASE IS > 10
+|         PRINT n; "large"
+|     CASE ELSE
+|         PRINT n; "something else"
+|     END SELECT
+| NEXT
+>  1 small and odd
+>  6 medium
+>  11 large
+
+IS also compares two objects: see {Classes}.
+
+See also: {IF}
+
+= FOR, NEXT, STEP, TO
+# FOR ... NEXT statement
+
+FOR variable = first TO last [STEP increment]
+    statements
+NEXT [variable [, variable] ...]
+
+The statements are run with the first value, then the next ones, up to
+the last. STEP is 1 if it is not given; with a negative one, the loop
+counts down. If the first value is already past the last, nothing is
+run.
+
+| FOR i% = 10 TO 0 STEP -5
+|     PRINT i%;
+| NEXT i%
+| PRINT "after:"; i%
+>  10  5  0 after:-5
+
+TO is also in {DIM}, {SELECT CASE} and {LOCK}; STEP in the graphics
+statements makes the coordinates start from the last point.
+
+See also: {DO} {EXIT}
+
+= DO, LOOP, UNTIL
+# DO ... LOOP statement
+
+DO [WHILE condition | UNTIL condition]
+    statements
+LOOP
+
+DO
+    statements
+LOOP [WHILE condition | UNTIL condition]
+
+WHILE goes on as long as the condition is true, UNTIL as long as it is
+false. After LOOP, the statements are run at least once.
+
+| n& = 1
+| DO UNTIL n& > 100
+|     n& = n& * 3
+| LOOP
+| PRINT n&
+>  243
+
+See also: {WHILE} {FOR} {EXIT}
+
+= WHILE, WEND
+# WHILE ... WEND statement
+
+WHILE condition
+    statements
+WEND
+
+The same as DO WHILE ... LOOP, but EXIT cannot leave it.
+
+| WHILE a% < 3
+|     a% = a% + 1
+| WEND
+| PRINT a%
+>  3
+
+See also: {DO}
+
+= EXIT
+# EXIT statement
+
+EXIT FOR | DO | SUB | FUNCTION | DEF | PROPERTY | TRY
+
+Leaves the block of that kind that is around the statement: for FOR
+and DO, the program goes on after the loop; for the procedures, in the
+caller. EXIT TRY goes after END TRY, through FINALLY.
+
+| FOR i% = 1 TO 1000
+|     IF i% * i% > 50 THEN EXIT FOR
+| NEXT
+| PRINT i%
+>  8
+
+See also: {FOR} {DO} {SUB} {TRY}
+
+= GOTO
+# GOTO statement
+
+GOTO line
+
+Goes on at a line that begins with a number or a label. The line must
+be in the same procedure, or at the module level like the statement.
+
+| GOTO Later
+| PRINT "never"
+| Later:
+| PRINT "here"
+> here
+
+See also: {GOSUB} {ON GOTO}
+
+= GOSUB, RETURN
+# GOSUB and RETURN statements
+
+GOSUB line
+RETURN [line]
+
+GOSUB goes to a line; RETURN comes back after the GOSUB, or goes to
+the given line of the module level. The variables are the same on both
+sides: prefer a {SUB} for new programs.
+
+| GOSUB Grow
+| GOSUB Grow
+| PRINT n%
+| END
+| Grow:
+|     n% = n% * 2 + 1
+| RETURN
+>  3
+
+See also: {ON GOTO} {Events}
+
+= ON GOTO, ON GOSUB, ON
+# ON ... GOTO, ON ... GOSUB statements
+
+ON number GOTO line [, line] ...
+ON number GOSUB line [, line] ...
+
+Goes to the first line if the number is 1, to the second if it is 2...
+With 0, or more than there are lines, the program goes on after the
+statement. The number must be from 0 to 255.
+
+| n% = 2
+| ON n% GOSUB One, Two
+| END
+| One: PRINT "one": RETURN
+| Two: PRINT "two": RETURN
+> two
+
+ON is also in {ON ERROR} and in the {Events}.
+
+See also: {SELECT CASE}
+
+= END
+# END statement
+
+END [SUB | FUNCTION | IF | SELECT | TYPE | DEF]
+
+Alone, ends the program: files are closed. The other forms end a
+block. END CLASS, END PROPERTY, END GET, END SET and END TRY are those
+of {Classes} and {TRY}.
+
+| PRINT "last"
+| END
+| PRINT "never"
+> last
+
+See also: {STOP} {SYSTEM} {EXIT}
+
+= STOP
+# STOP statement
+
+STOP
+
+Stops the program. Under the debugger it can go on (F5), so that it is
+a breakpoint written in the source. Alone, the program ends.
+
+| PRINT "before"
+| STOP
+
+See also: {END} {Debugging}
+
+= SYSTEM
+# SYSTEM statement
+
+SYSTEM
+
+Closes the files and goes back to DOS, as {END} does.
+
+| SYSTEM
+
+= Procedures
+# Procedures
+
+{SUB}                 does something
+{FUNCTION}            gives a value
+{CALL}                calls a SUB
+{DECLARE}             tells its name and parameters
+{BYVAL}, {SEG}        how an argument is passed
+{SHARED}, {STATIC}    variables
+{DEF FN}              small functions, as in older programs
+{COMMON}              variables of several modules
+{EXIT}                leaves a procedure
+
+An argument is passed by reference: what the procedure stores in its
+parameter goes to the variable of the caller. An expression, or an
+argument between parentheses, is passed as a copy.
+
+| DECLARE SUB Twice (n%)
+| a% = 4
+| Twice a%
+| PRINT a%
+| Twice (a%)
+| PRINT a%
+|
+| SUB Twice (n%)
+|     n% = n% * 2
+| END SUB
+>  8
+>  8
+
+See also: {Classes} {Arrays}
+
+= SUB, END SUB, EXIT SUB
+# SUB statement
+
+SUB name [(parameters)] [STATIC]
+    statements
+END SUB
+
+parameter: [BYVAL] name [()] [AS type]
+
+A procedure that gives no value. Its variables are its own and are lost
+at the end, except those of {STATIC}; {SHARED} gives those of the
+module. An array has empty parentheses.
+
+It is called by its name, or by {CALL}. Before its definition, a call
+without CALL needs a {DECLARE}.
+
+| DECLARE SUB Greet (who$, times%)
+| Greet "Ann", 2
+|
+| SUB Greet (who$, times%)
+|     FOR i% = 1 TO times%
+|         PRINT "Hello "; who$
+|     NEXT
+| END SUB
+> Hello Ann
+> Hello Ann
+
+See also: {FUNCTION} {Procedures}
+
+= FUNCTION, END FUNCTION, EXIT FUNCTION
+# FUNCTION statement
+
+FUNCTION name [(parameters)] [AS type] [STATIC]
+    statements
+    name = expression
+END FUNCTION
+
+A procedure that gives a value, to be used in expressions. The type of
+the value is given by the suffix of the name (Total&) or by AS, with
+any type, also a TYPE or a class. The value is 0 or empty until it is
+set. A function may call itself.
+
+| DECLARE FUNCTION Fact (n AS INTEGER) AS LONG
+| PRINT Fact(10)
+|
+| FUNCTION Fact (n AS INTEGER) AS LONG
+|     IF n < 2 THEN Fact = 1 ELSE Fact = n * Fact(n - 1)
+| END FUNCTION
+>  3628800
+
+! A record as the result
+
+| TYPE Spot
+|     X AS INTEGER
+|     Y AS INTEGER
+| END TYPE
+| DECLARE FUNCTION Middle (a AS Spot, b AS Spot) AS Spot
+| DIM p AS Spot, q AS Spot, m AS Spot
+| q.X = 10: q.Y = 4
+| m = Middle(p, q)
+| PRINT m.X; m.Y
+|
+| FUNCTION Middle (a AS Spot, b AS Spot) AS Spot
+|     Middle.X = (a.X + b.X) \ 2
+|     Middle.Y = (a.Y + b.Y) \ 2
+| END FUNCTION
+>  5  2
+
+See also: {SUB} {DECLARE} {TYPE}
+
+= CALL, CALLS
+# CALL statement
+
+CALL name [(arguments)]
+name arguments
+CALLS name [(arguments)]
+
+Calls a {SUB}. Without CALL, the arguments have no parentheses.
+CALLS is for procedures in other languages: it passes the segment and
+the offset of each argument.
+
+| CALL Show("by CALL")
+|
+| SUB Show (t$)
+|     PRINT t$
+| END SUB
+> by CALL
+
+See also: {DECLARE} {Procedures}
+
+= DECLARE, CDECL, ALIAS, ANY
+# DECLARE statement
+
+DECLARE SUB name [CDECL] [ALIAS "name"] [([parameters])]
+DECLARE FUNCTION name [CDECL] [ALIAS "name"] [([parameters])]
+        [AS type]
+
+Gives the parameters of a procedure that is further down, in another
+module or in a library: the arguments are then checked. CDECL is for C
+functions, ALIAS gives the name in the library. The type ANY takes any
+argument.
+
+| DECLARE FUNCTION Half% (n%)
+| PRINT Half%(9)
+|
+| FUNCTION Half% (n%)
+|     Half% = n% \ 2
+| END FUNCTION
+>  4
+
+For a class of another module, see {DECLARE CLASS}.
+
+See also: {BYVAL} {CALL} {$INCLUDE}
+
+= BYVAL
+# BYVAL keyword
+
+[BYVAL] parameter
+
+The procedure gets the value itself, not the variable of the caller,
+which it cannot change. C functions often want it. In a definition,
+BYVAL also passes strings and records, as copies.
+
+| DECLARE SUB Try1 (BYVAL s AS STRING)
+| a$ = "kept"
+| Try1 a$
+| PRINT a$
+|
+| SUB Try1 (BYVAL s AS STRING)
+|     s = s + "!"
+|     PRINT s
+| END SUB
+> kept!
+> kept
+
+See also: {SEG} {DECLARE}
+
+= SEG
+# SEG keyword
+
+DECLARE SUB name (SEG parameter)
+
+Passes a far address, segment and offset, to a procedure in another
+language.
+
+See also: {BYVAL} {CALL} {DEF SEG}
+
+= SHARED
+# SHARED statement
+
+SHARED variable [()] [AS type] [, ...]
+DIM SHARED ... | REDIM SHARED ... | COMMON SHARED ...
+
+In a procedure, gives the variables of the module level. DIM SHARED at
+the module level gives them to all the procedures of the module. For
+several modules, see {COMMON}. In {OPEN}, SHARED lets other programs
+use the file.
+
+| DECLARE SUB Count ()
+| DIM SHARED total%
+| Count
+| Count
+| PRINT total%
+|
+| SUB Count
+|     total% = total% + 1
+| END SUB
+>  2
+
+See also: {STATIC} {DIM}
+
+= STATIC, $STATIC, $DYNAMIC
+# STATIC statement, $STATIC and $DYNAMIC metacommands
+
+STATIC variable [()] [AS type] [, ...]
+SUB name [(parameters)] STATIC
+REM $STATIC
+REM $DYNAMIC
+
+A static variable of a procedure keeps its value from one call to the
+next. STATIC after the parameters does it for all of them.
+
+After $DYNAMIC, arrays are made when DIM is run, and {REDIM} can change
+them; after $STATIC, those with constant bounds have a fixed place.
+
+| DECLARE FUNCTION Ticket% ()
+| PRINT Ticket%; Ticket%; Ticket%
+|
+| FUNCTION Ticket%
+|     STATIC n%
+|     n% = n% + 1
+|     Ticket% = n%
+| END FUNCTION
+>  1  2  3
+
+See also: {SHARED} {DIM}
+
+= DEF FN, DEF, END DEF, EXIT DEF
+# DEF FN statement
+
+DEF FNname [(parameters)] = expression
+
+DEF FNname [(parameters)]
+    statements
+    FNname = expression
+END DEF
+
+A function as in older programs: it must be before its use, uses the
+variables of the module, and cannot call itself. Prefer {FUNCTION}.
+
+| DEF FNarea (r) = 3 * r * r
+| PRINT FNarea(2)
+>  12
+
+See also: {FUNCTION} {DEF SEG}
+
+= COMMON
+# COMMON statement
+
+COMMON [SHARED] [/block/] variable [()] [AS type] [, ...]
+
+Variables of several modules of a program, or given to the program
+that {CHAIN} runs. The statement must be the same in each module: the
+order and the types count, not the names. An include file avoids
+mistakes. It comes before the statements that are run.
+
+| COMMON SHARED count%, names$()
+| DIM names$(1 TO 5)
+| count% = 5
+
+See also: {SHARED} {$INCLUDE} {CHAIN}
+
+= $INCLUDE
+# $INCLUDE metacommand
+
+'$INCLUDE: 'file'
+REM $INCLUDE: 'file'
+
+The lines of the file are compiled at this place. They usually hold
+{DECLARE}, {TYPE}, {CONST} and {COMMON}. The file is looked for in the
+current directory, then in those of the variable INCLUDE of DOS.
+
+See also: {Projects} {DECLARE CLASS}
+
+= REM, '
+# REM statement
+
+REM text
+' text
+
+A remark. ' can follow a statement on its line; REM needs a colon.
+Remarks can hold metacommands: {$INCLUDE}, {$STATIC}, {$DYNAMIC}.
+
+| PRINT 1 ' one
+| PRINT 2: REM two
+>  1
+>  2
+
+= Data types, INTEGER, LONG, SINGLE, DOUBLE, CURRENCY, AS
+# Types of data
+
+INTEGER    %   2 bytes   -32768 to 32767
+LONG       &   4 bytes   -2147483648 to 2147483647
+SINGLE     !   4 bytes   7 digits, up to 3.4E+38
+DOUBLE     #   8 bytes   15 digits, up to 1.79D+308
+CURRENCY   @   8 bytes   4 decimals, up to 922337203685477.5807
+STRING     $   text, up to 32767 characters
+STRING * n     text of n characters
+TYPE           a record made of the others: see {TYPE}
+CLASS          an object: see {Classes}
+
+A variable has the type of its suffix, or the one given by AS in {DIM},
+or that of {DEFINT} and the like; otherwise it is a SINGLE.
+
+&HFF and &O17 are hexadecimal and octal numbers.
+
+| DIM price AS CURRENCY, n AS INTEGER
+| price = 19.99
+| n = 3
+| PRINT price * n; &HFF
+>  59.97  255
+
+See also: {Conversions} {Strings} {Operators}
+
+= Conversions, CINT, CLNG, CSNG, CDBL, CCUR
+# CINT, CLNG, CSNG, CDBL, CCUR functions
+
+CINT(number)     to INTEGER, rounded
+CLNG(number)     to LONG, rounded
+CSNG(number)     to SINGLE
+CDBL(number)     to DOUBLE
+CCUR(number)     to CURRENCY
+
+A number is also converted when it is stored in a variable. A half is
+rounded to the even number. Too large a number for INTEGER or LONG
+gives a wrong result, without an error.
+
+| PRINT CINT(2.5); CINT(3.5); CLNG(-70000.6)
+>  2  4 -70001
+
+See also: {INT} {STR$} {VAL} {MKI$}
+
+= TYPE, END TYPE
+# TYPE statement
+
+TYPE name
+    element AS type
+    ...
+END TYPE
+
+A record: several values under one name. An element is a number, a
+string of fixed length, or another record. The definition is at the
+module level.
+
+| TYPE Pet
+|     Nick AS STRING * 8
+|     Age AS INTEGER
+| END TYPE
+| DIM a AS Pet, b AS Pet
+| a.Nick = "Rex": a.Age = 3
+| b = a
+| PRINT b.Nick; b.Age; LEN(b)
+> Rex      3  10
+
+See also: {DIM} {GET #} {LSET} {Classes}
+
+= CONST
+# CONST statement
+
+CONST name = expression [, name = expression] ...
+
+A value that does not change. The expression may have numbers, strings,
+other constants and operators, but no function. In a procedure, the
+constant is only known there.
+
+| CONST Wide = 80, Half = Wide \ 2
+| PRINT Half
+>  40
+
+See also: {Data types} {Operators}
+
+= DIM, $
+# DIM statement
+
+DIM [SHARED] name [(bounds)] [AS [NEW] type] [, ...]
+
+bounds: [first TO] last [, [first TO] last] ...
+
+Declares variables and arrays. Without a first bound, it is 0, or that
+of {OPTION BASE}. An array with constant bounds has a fixed place; the
+others are made when DIM is run. All elements are 0 or empty. An array
+that is used without DIM goes up to 10.
+
+| DIM t(1 TO 3) AS LONG, name1 AS STRING, grid%(2, 2)
+| t(3) = 100000
+| PRINT t(3); LEN(name1); UBOUND(grid%, 2)
+>  100000  0  2
+
+AS NEW makes an object: see {Classes}.
+
+See also: {REDIM} {SHARED} {Arrays} {Data types}
+
+= DEFINT, DEFLNG, DEFSNG, DEFDBL, DEFCUR, DEFSTR
+# DEFINT, DEFLNG, DEFSNG, DEFDBL, DEFCUR, DEFSTR statements
+
+DEFINT letter[-letter] [, letter[-letter]] ...
+
+Gives the type of the names that begin with these letters and have
+neither a suffix nor AS: INTEGER, LONG, SINGLE, DOUBLE, CURRENCY or
+STRING.
+
+| DEFINT I-N
+| i = 2.6
+| x = 2.6
+| PRINT i; x
+>  3  2.6
+
+See also: {Data types} {DIM}
+
+= LET
+# LET statement
+
+[LET] variable = expression
+
+Stores a value. The word LET is not needed.
+
+| LET a% = 5
+| a% = a% + 1
+| PRINT a%
+>  6
+
+See also: {Operators} {SWAP}
+
+= SWAP
+# SWAP statement
+
+SWAP variable, variable
+
+Exchanges two variables of the same type.
+
+| a$ = "left": b$ = "right"
+| SWAP a$, b$
+| PRINT a$; " "; b$
+> right left
+
+= DATA, READ, RESTORE
+# DATA, READ, RESTORE statements
+
+DATA value [, value] ...
+READ variable [, variable] ...
+RESTORE [line]
+
+READ takes the values of the DATA lines one after the other. RESTORE
+goes back to the first one, or to the DATA line after a label. A string
+needs quotes if it has a comma, a colon or blanks at its ends. DATA is
+at the module level.
+
+| FOR i% = 1 TO 2
+|     READ who$, age%
+|     PRINT who$; age%
+| NEXT
+| DATA Ann, 30, "Smith, J.", 41
+> Ann 30
+> Smith, J. 41
+
+After the last value: error 4, "Out of DATA".
+
+= Operators, AND, OR, XOR, NOT, EQV, IMP, MOD, \, ^
+# Operators
+
+From the first computed to the last:
+
+^                  power
+-                  negative
+* /                product, division
+\                  integer division
+MOD                remainder
++ -                sum, difference; + also joins strings
+= <> < > <= >=     comparison: -1 is true, 0 is false
+NOT
+AND
+OR
+XOR                one or the other, not both
+EQV                both the same
+IMP                false only if the first is true and not the second
+
+The last six work on each bit of integers; both sides are always
+computed.
+
+| PRINT 7 \ 2; 7 MOD 2; 2 ^ 10; -2 ^ 2
+| PRINT 3 > 2; NOT 0; 6 AND 3; 6 OR 3; 6 XOR 3
+>  3  1  1024 -4
+> -1 -1  2  7  5
+
+See also: {IF} {Data types} {Classes}
+
+= Arrays, LBOUND, UBOUND
+# Arrays, LBOUND and UBOUND functions
+
+LBOUND(array [, dimension])
+UBOUND(array [, dimension])
+
+The first and the last subscript. {DIM} makes an array, {REDIM} changes
+its size, {ERASE} empties it. A procedure gets one with empty
+parentheses.
+
+| DECLARE FUNCTION Sum& (v%())
+| DIM a%(1 TO 4)
+| FOR i% = 1 TO 4: a%(i%) = i% * i%: NEXT
+| PRINT Sum&(a%())
+|
+| FUNCTION Sum& (v%())
+|     FOR i% = LBOUND(v%) TO UBOUND(v%)
+|         s& = s& + v%(i%)
+|     NEXT
+|     Sum& = s&
+| END FUNCTION
+>  30
+
+See also: {OPTION BASE} {$DYNAMIC}
+
+= REDIM, PRESERVE
+# REDIM statement
+
+REDIM [PRESERVE] [SHARED] name (bounds) [AS type] [, ...]
+
+Makes a dynamic array again with other bounds. Its elements are
+cleared, unless PRESERVE is given: then only the last bound may change.
+
+| REDIM a%(1 TO 2)
+| a%(2) = 7
+| REDIM PRESERVE a%(1 TO 5)
+| PRINT a%(2); a%(5); UBOUND(a%)
+>  7  0  5
+
+See also: {DIM} {ERASE} {$DYNAMIC}
+
+= ERASE
+# ERASE statement
+
+ERASE array [, array] ...
+
+A static array is filled with 0 or empty strings; the memory of a
+dynamic one is given back, and it needs {REDIM} before it is used
+again.
+
+| DIM a%(5)
+| a%(1) = 9
+| ERASE a%
+| PRINT a%(1)
+>  0
+
+= OPTION BASE, OPTION, BASE
+# OPTION BASE statement
+
+OPTION BASE 0 | 1
+
+The first subscript of the arrays declared without TO. It comes before
+any array of the module.
+
+| OPTION BASE 1
+| DIM a%(3)
+| PRINT LBOUND(a%)
+>  1
+
+See also: {DIM}
+
+= Classes, CLASS, END CLASS, NEW, ME, NOTHING, SET, FINALIZE, PUBLIC, PRIVATE, ISNOT
+# Classes
+
+CLASS name
+    PUBLIC | PRIVATE | DIM field AS type
+    SUB NEW [(parameters)]
+    [PUBLIC | PRIVATE] SUB | FUNCTION ...
+    PROPERTY ...
+    SUB FINALIZE
+END CLASS
+
+An object holds variables, its fields, and the procedures that work on
+them, its methods. DIM fields are private: only the class uses them.
+
+NEW class [(arguments)] makes an object, and calls SUB NEW. A variable
+of a class refers to an object: after b = a, both are the same one, and
+b IS a is true. NOTHING refers to none. In a method, ME is the object.
+
+An object is freed as soon as nothing refers to it any more; SUB
+FINALIZE, if there is one, is called then.
+
+| CLASS Account
+|     PRIVATE total AS CURRENCY
+|     PUBLIC Owner AS STRING
+|     SUB NEW (who AS STRING)
+|         Owner = who
+|     END SUB
+|     SUB Deposit (x AS CURRENCY)
+|         total = total + x
+|     END SUB
+|     FUNCTION Balance AS CURRENCY
+|         Balance = total
+|     END FUNCTION
+| END CLASS
+|
+| DIM a AS NEW Account("Ann"), b AS Account
+| a.Deposit 5
+| b = a
+| b.Deposit 2.5
+| PRINT a.Owner; a.Balance; b IS a
+> Ann 7.5 -1
+
+Using a variable that refers to nothing is the error 91, "Object
+variable not set".
+
+See also: {PROPERTY} {Inheritance} {TRY} {DECLARE CLASS}
+
+= PROPERTY, END PROPERTY, READONLY, WRITEONLY, END GET, END SET
+# PROPERTY
+
+[READONLY | WRITEONLY] PROPERTY name [(parameters)] AS type
+    GET
+        name = expression
+    END GET
+    SET [(parameter AS type)]
+        statements
+    END SET
+END PROPERTY
+
+Used like a field, but runs statements. GET gives the value; SET takes
+the new one, named VALUE if it has no parameter. Without one of the two
+parts, the property can only be read, or only be set.
+
+| CLASS Room
+|     PRIVATE c AS SINGLE
+|     PROPERTY Fahrenheit AS SINGLE
+|         GET
+|             Fahrenheit = c * 9 / 5 + 32
+|         END GET
+|         SET
+|             c = (value - 32) * 5 / 9
+|         END SET
+|     END PROPERTY
+|     READONLY PROPERTY Celsius AS SINGLE
+|         GET
+|             Celsius = c
+|         END GET
+|     END PROPERTY
+| END CLASS
+| DIM r AS NEW Room
+| r.Fahrenheit = 212
+| PRINT r.Celsius
+>  100
+
+See also: {Classes}
+
+= Inheritance, INHERITS, OVERRIDABLE, OVERRIDES, MUSTINHERIT, MUSTOVERRIDE, PROTECTED, MYBASE, TYPEOF
+# Inheritance
+
+INHERITS class          first line of a class: it has all the members
+                        of the other one, its base
+PROTECTED               a member for the class and its heirs
+OVERRIDABLE             a method that an heir may write again
+OVERRIDES               ... and the new one
+MUSTOVERRIDE            only its first line: the heirs write it
+MUSTINHERIT CLASS       has no objects of its own
+MYBASE.name             the method of the base
+TYPEOF a IS class       is the object of this class, or of an heir?
+
+The method of the object is called, whatever the type of the variable.
+
+| MUSTINHERIT CLASS Animal
+|     PROTECTED Nick AS STRING
+|     MUSTOVERRIDE FUNCTION Noise AS STRING
+|     SUB Speak
+|         PRINT Nick; " says "; Noise
+|     END SUB
+| END CLASS
+| CLASS Dog
+|     INHERITS Animal
+|     SUB NEW (n AS STRING)
+|         Nick = n
+|     END SUB
+|     OVERRIDES FUNCTION Noise AS STRING
+|         Noise = "woof"
+|     END FUNCTION
+| END CLASS
+| DIM a AS Animal
+| a = NEW Dog("Rex")
+| a.Speak
+| PRINT TYPEOF a IS Dog
+> Rex says woof
+> -1
+
+An object can be stored in a variable of its base. The other way is
+checked when the program runs: error 13, "Type mismatch".
+
+See also: {Classes}
+
+= DECLARE CLASS
+# DECLARE CLASS
+
+DECLARE CLASS name
+    fields, first lines of the methods and properties
+END CLASS
+
+Describes a class of another module. It need not be written by hand:
+for each .CLS file of a project, a .BI is made, to be included.
+
+See also: {Projects} {$INCLUDE} {Classes}
+
+= Errors
+# When something goes wrong
+
+{TRY}                 takes the errors of a block
+{THROW}               makes one
+{ON ERROR}            the way of older programs
+{ERR}, {ERL}          which error, and where
+{Run-time errors}     the list
+{Compiler errors}     those found before the program runs
+
+An error that nothing takes ends the program with a message; under the
+debugger, the program stops on the statement.
+
+= TRY, CATCH, FINALLY, END TRY, EXIT TRY, WHEN
+# TRY statement
+
+TRY
+    statements
+[CATCH [variable AS class] [WHEN condition]
+    statements] ...
+[FINALLY
+    statements]
+END TRY
+
+An error in the first statements goes to the first CATCH that fits:
+CATCH alone takes any error, WHEN adds a condition, and a variable
+takes an object of its class. {ERR} is the number of the error. FINALLY
+is run in all cases, also when the block is left by EXIT.
+
+An error in a procedure without TRY goes to its caller.
+
+| TRY
+|     OPEN "NOFILE.TXT" FOR INPUT AS #1
+|     PRINT "never"
+| CATCH WHEN ERR = 53
+|     PRINT "no such file"
+| CATCH
+|     PRINT "error"; ERR
+| FINALLY
+|     PRINT "done"
+| END TRY
+> no such file
+> done
+
+See also: {THROW} {ON ERROR} {Run-time errors}
+
+= THROW
+# THROW statement
+
+THROW number
+THROW object
+THROW
+
+Makes an error: a number, as {ERROR}, or an object of any class, which
+can say more. Alone, in a CATCH, it throws the same error again.
+
+| CLASS Failure
+|     PUBLIC Text AS STRING
+|     SUB NEW (t AS STRING)
+|         Text = t
+|     END SUB
+| END CLASS
+| TRY
+|     THROW NEW Failure("bad header")
+| CATCH e AS Failure
+|     PRINT e.Text
+| END TRY
+> bad header
+
+See also: {TRY} {Classes}
+
+= ON ERROR, ON LOCAL ERROR, LOCAL ERROR, LOCAL, RESUME
+# ON ERROR and RESUME statements
+
+ON [LOCAL] ERROR GOTO line
+ON [LOCAL] ERROR GOTO 0
+ON [LOCAL] ERROR RESUME NEXT
+RESUME [0 | NEXT | line]
+
+After ON ERROR GOTO, an error goes to the line, at the module level.
+RESUME ends its handling: it runs the statement again, NEXT goes on
+after it, or at a line. GOTO 0 takes the handling away. With LOCAL, the
+line is in the procedure, and holds until its end. RESUME NEXT, after
+ON ERROR, goes on after each error: {ERR} then tells what happened.
+
+| ON ERROR GOTO Trouble
+| ERROR 53
+| PRINT "going on"
+| END
+| Trouble:
+|     PRINT "error"; ERR
+|     RESUME NEXT
+> error 53
+> going on
+
+See also: {TRY} {ERROR}
+
+= ERROR
+# ERROR statement
+
+ERROR number
+
+Makes an error happen, from 1 to 255. Numbers that BASIC does not use
+can be those of the program.
+
+| ON ERROR RESUME NEXT
+| ERROR 200
+| PRINT ERR
+>  200
+
+See also: {ON ERROR} {THROW} {Run-time errors}
+
+= ERR, ERL, ERDEV, ERDEV$
+# ERR, ERL, ERDEV, ERDEV$ functions, ERR statement
+
+ERR             number of the last error
+ERL             the last line number (not a label) before it
+ERDEV           code of the last error of a device
+ERDEV$          name of the device
+ERR = number    changes ERR
+
+See also: {TRY} {ON ERROR} {Run-time errors}
+
+= Run-time errors, Error numbers
+# Run-time errors
+
+  2  Syntax error (a value of DATA that does not fit)
+  3  RETURN without GOSUB
+  4  Out of DATA
+  5  Illegal function call (an argument out of its limits)
+  6  Overflow (a number too large for its type)
+  7  Out of memory
+  9  Subscript out of range
+ 10  Duplicate definition (an array made twice)
+ 11  Division by zero
+ 13  Type mismatch
+ 14  Out of string space
+ 16  String formula too complex
+ 19  No RESUME
+ 20  RESUME without error
+ 24  Device timeout
+ 25  Device fault
+ 27  Out of paper
+ 40  Variable required
+ 50  FIELD overflow
+ 51  Internal error
+ 52  Bad file name or number
+ 53  File not found
+ 54  Bad file mode
+ 55  File already open
+ 56  FIELD statement active
+ 57  Device I/O error
+ 58  File already exists
+ 59  Bad record length
+ 61  Disk full
+ 62  Input past end of file
+ 63  Bad record number
+ 64  Bad file name
+ 67  Too many files
+ 68  Device unavailable
+ 69  Communication-buffer overflow
+ 70  Permission denied
+ 71  Disk not ready
+ 72  Disk-media error
+ 73  Feature unavailable
+ 74  Rename across disks
+ 75  Path/File access error
+ 76  Path not found
+ 81  Invalid name
+ 82  Table not found
+ 83  Index not found
+ 84  Invalid column
+ 85  No current record
+ 86  Duplicate value for unique index
+ 87  Invalid operation on NULL index
+ 88  Database needs repair
+ 89  Insufficient ISAM buffers
+ 91  Object variable not set
+ 95  Object thrown and not caught
+
+Overflows of integers and subscripts are only checked with the switch
+/D (see {Building}). A division by zero is only an error between whole
+numbers: others give an infinite number, written 1.#INF.
+
+See also: {TRY} {ON ERROR} {ERR}
+
+= Compiler errors
+# Errors of the compiler
+
+The usual ones, and what they often mean:
+
+Syntax error              a word is missing, or not in its place
+Statement unrecognizable  the line does not begin with a statement
+Equal sign missing        a call without {DECLARE}, or a name that is
+                          not a statement
+Variable required         something that cannot be assigned
+Type mismatch             a string where a number is wanted, or the
+                          other way
+Duplicate definition      two things with the same name
+Argument-count mismatch   not as many arguments as parameters
+Parameter type mismatch   an argument passed by reference must have
+                          the very type of the parameter
+Subprogram not defined    no such SUB, or not declared
+Label not defined         a {GOTO} to a line that is not there
+Array not defined         an array without {DIM} or {REDIM}
+FOR without NEXT, IF without END IF, ...
+                          a block is not ended: look above
+Not supported yet ...     a limit of this version of BASIC-16
+
+"Unresolved external" comes from the linker: a procedure is declared,
+but is in none of the files of the project.
+
+See also: {Building} {Run-time errors}
+
+= Screen and keyboard
+# Screen and keyboard
+
+{PRINT}, {PRINT USING}   texts and numbers
+{CLS}, {LOCATE}          clears, moves the cursor
+{COLOR}, {WIDTH}         colors, lines and columns
+{VIEW PRINT}             lines used by PRINT
+{INPUT}, {LINE INPUT}    asks for a value
+{INKEY$}, {INPUT$}       reads keys
+{CSRLIN}, {SCREEN function}
+                         what is on the screen
+{LPRINT}                 the printer
+
+See also: {Graphics} {Events}
+
+= PRINT, ?, SPC, TAB, PRINT #
+# PRINT statement, SPC and TAB functions
+
+PRINT [#file,] [expression] [; | ,] [expression] ...
+
+Writes on the screen, or in a file. After ; the next value follows at
+once; after , it goes to the next column of 14 characters. At the end,
+both keep the cursor on the line. A number has a blank after it, and
+one before it instead of the sign +.
+
+SPC(n) writes n blanks; TAB(n) goes to the column n. ? is a short way
+to type PRINT.
+
+| PRINT "a"; "b"; 5; -5
+| PRINT "one", "two"
+| PRINT "x"; TAB(6); "y"; SPC(2); "z"
+> ab 5 -5
+> one           two
+> x    y  z
+
+See also: {PRINT USING} {WRITE} {LOCATE} {LPRINT}
+
+= PRINT USING, USING, LPRINT USING, PRINT # USING
+# PRINT USING statement
+
+PRINT [#file,] USING format$; expression [; expression] ...
+
+In the format, for a number:
+
+#      a digit               .      the decimal point
+,      before the point: thousands
++      the sign              -      at the end: only if negative
+$$     a dollar before       **     stars instead of blanks
+^^^^   with an exponent
+
+For a string: ! its first character, \  \ as many as the two \ and the
+blanks between them, & all of it. _ before a character writes it as it
+is.
+
+| PRINT USING "##.## "; 3.14159; 2
+| PRINT USING "$$#,###.##"; 1234.5
+| PRINT USING "\  \ & !"; "abcdef"; "ghi"; "jkl"
+>  3.14  2.00
+>  $1,234.50
+> abcd ghi j
+
+A number that does not fit is written with % before it.
+
+See also: {PRINT} {FORMAT$}
+
+= FORMAT$
+# FORMAT$ function
+
+FORMAT$ and the dates of PDS 7.1 are not part of the language: they are
+in add-on libraries of QBX, with an include file (FORMAT.BI). Without
+them, {PRINT USING} writes numbers in columns.
+
+See also: {STR$} {$INCLUDE}
+
+= LPRINT, LPOS
+# LPRINT statement, LPOS function
+
+LPRINT [USING format$;] [expression] [; | ,] ...
+LPOS(printer)
+
+Writes on the printer LPT1, as {PRINT} does on the screen. LPOS gives
+the column reached; the printer is from 1 to 3.
+
+| LPRINT "Report"; TAB(20); DATE$
+
+See also: {PRINT USING} {WIDTH}
+
+= WRITE, WRITE #
+# WRITE statement
+
+WRITE [#file,] [expression [, expression] ...]
+
+Writes the values with commas between them and quotes around the
+strings: {INPUT #} reads them again.
+
+| WRITE "Smith, J.", 41, 2.5
+> "Smith, J.",41,2.5
+
+See also: {PRINT} {OPEN}
+
+= CLS
+# CLS statement
+
+CLS [0 | 1 | 2]
+
+Clears the screen. 0: all of it; 1: the graphics viewport ({VIEW}), in
+a graphics mode only; 2: the lines of text ({VIEW PRINT}).
+
+| CLS
+
+See also: {LOCATE}
+
+= LOCATE
+# LOCATE statement
+
+LOCATE [row] [, [column] [, [cursor] [, start [, stop]]]]
+
+Moves the cursor: the first row and the first column are 1. With 0 or
+1 for cursor, hides it or shows it; start and stop give its height, in
+lines of a character.
+
+| CLS
+| LOCATE 12, 35
+| PRINT "center"
+
+See also: {CSRLIN} {PRINT} {COLOR}
+
+= CSRLIN, POS
+# CSRLIN and POS functions
+
+CSRLIN
+POS(0)
+
+The row and the column of the cursor.
+
+| row% = CSRLIN: column% = POS(0)
+| LOCATE 1, 1
+| PRINT "title"
+| LOCATE row%, column%
+
+See also: {LOCATE}
+
+= COLOR
+# COLOR statement
+
+COLOR [text] [, [background] [, border]]       screen 0
+COLOR [background] [, palette]                 screen 1
+COLOR [color] [, background]                   screens 7 to 10
+COLOR [color]                                  screens 12 and 13
+
+The colors of what is written from now on:
+
+0 black   4 red        8 gray          12 light red
+1 blue    5 magenta    9 light blue    13 light magenta
+2 green   6 brown     10 light green   14 yellow
+3 cyan    7 white     11 light cyan    15 bright white
+
+In screen 0, 16 is added to the color of the text to make it blink.
+
+| COLOR 14, 1
+| CLS
+| PRINT "yellow on blue"
+
+See also: {PALETTE} {SCREEN}
+
+= WIDTH
+# WIDTH statement
+
+WIDTH columns [, lines]
+WIDTH #file, columns
+WIDTH "device", columns
+WIDTH LPRINT columns
+
+40 or 80 columns; 25, 43 or 50 lines of text; 30 or 60 in the screens
+11 and 12. The other forms give the length of the lines of a file, of a
+device or of the printer.
+
+| WIDTH 80, 50
+| PRINT "small letters"
+
+See also: {SCREEN}
+
+= VIEW PRINT
+# VIEW PRINT statement
+
+VIEW PRINT [first TO last]
+
+The lines of the screen that PRINT uses and that move up. Without
+numbers, the whole screen again.
+
+| CLS
+| PRINT "a title that stays"
+| VIEW PRINT 3 TO 20
+| FOR i% = 1 TO 50: PRINT i%: NEXT
+| VIEW PRINT
+
+See also: {CLS} {VIEW}
+
+= INPUT, INPUT #
+# INPUT statement
+
+INPUT [;] ["question" ; | ,] variable [, variable] ...
+INPUT #file, variable [, variable] ...
+
+Waits for values, with commas between them if there are several. After
+the question, ; adds a question mark and , does not. If the answer
+does not fit, BASIC asks again: "Redo from start". A ; just after INPUT
+keeps the cursor on the line.
+
+INPUT # reads values from a file, as {WRITE #} writes them.
+
+| INPUT "Name, age"; who$, age%
+| PRINT who$; age%
+
+See also: {LINE INPUT} {INKEY$} {INPUT$}
+
+= LINE INPUT, LINE INPUT #
+# LINE INPUT statement
+
+LINE INPUT [;] ["question" ;] variable$
+LINE INPUT #file, variable$
+
+Reads a whole line, with its commas and quotes.
+
+| OPEN "LINES.TMP" FOR OUTPUT AS #1
+| PRINT #1, "one, two"
+| CLOSE #1
+| OPEN "LINES.TMP" FOR INPUT AS #1
+| DO UNTIL EOF(1)
+|     LINE INPUT #1, t$
+|     PRINT "["; t$; "]"
+| LOOP
+| CLOSE #1
+| KILL "LINES.TMP"
+> [one, two]
+
+See also: {INPUT} {EOF}
+
+= INKEY$
+# INKEY$ function
+
+INKEY$
+
+The key that was pressed, or an empty string if there is none: it does
+not wait. A special key gives two characters, the first being CHR$(0):
+CHR$(0) + "H" is the up arrow, "P" down, "K" left, "M" right.
+
+| PRINT "Press a key, Esc to end"
+| DO
+|     DO: k$ = INKEY$: LOOP WHILE k$ = ""
+|     PRINT LEN(k$); ASC(RIGHT$(k$, 1))
+| LOOP UNTIL k$ = CHR$(27)
+
+See also: {INPUT$} {KEY} {SLEEP}
+
+= INPUT$
+# INPUT$ function
+
+INPUT$(n [, [#]file])
+
+Reads n characters from the keyboard, without showing them, or from a
+file.
+
+| PRINT "Press a key to go on"
+| k$ = INPUT$(1)
+
+See also: {INKEY$} {GET #}
+
+= Strings, STRING
+# Strings
+
+{LEN}                       length
+{LEFT$}, {MID$}, {RIGHT$}   a part
+{INSTR}                     looks for a text
+{UCASE$}, {LCASE$}          capitals, small letters
+{LTRIM$}, {RTRIM$}          without blanks
+{SPACE$}, {STRING$}         repeats
+{CHR$}, {ASC}               character and code
+{STR$}, {VAL}, {HEX$}       number and text
+{MKI$}, {CVI}               the bytes of a number
+{LSET}                      to the left or to the right
+{TEXTCOMP}                  order of the dictionary
+
++ joins two strings, and = < > compare them by the codes of their
+characters. A string has up to 32767 characters; STRING * n has always
+n, with blanks at the end.
+
+| a$ = "BASIC" + "-16"
+| PRINT a$; LEN(a$); "abc" < "abd"
+> BASIC-16 8 -1
+
+See also: {Data types} {PRINT USING}
+
+= LEN
+# LEN function
+
+LEN(string$)
+LEN(variable)
+
+The number of characters of a string, or the number of bytes of a
+variable of another type, such as a record.
+
+| DIM n AS LONG
+| PRINT LEN("four"); LEN(n)
+>  4  4
+
+See also: {TYPE} {Strings}
+
+= LEFT$, RIGHT$
+# LEFT$ and RIGHT$ functions
+
+LEFT$(string$, n)
+RIGHT$(string$, n)
+
+The first, or the last, n characters; the whole string if it is
+shorter.
+
+| PRINT LEFT$("program", 3); " "; RIGHT$("program", 4)
+> pro gram
+
+See also: {MID$}
+
+= MID$
+# MID$ function and statement
+
+MID$(string$, start [, n])
+MID$(variable$, start [, n]) = string$
+
+n characters from the start (1 is the first), or all those that follow.
+The statement replaces characters of a variable; its length does not
+change.
+
+| a$ = "one two three"
+| PRINT MID$(a$, 5, 3)
+| MID$(a$, 5) = "TWO"
+| PRINT a$
+> two
+> one TWO three
+
+See also: {LEFT$} {INSTR}
+
+= INSTR
+# INSTR function
+
+INSTR([start,] string$, searched$)
+
+The place of a text in another, 0 if it is not there. The capitals
+count.
+
+| PRINT INSTR("a-b-c", "-"); INSTR(3, "a-b-c", "-"); INSTR("abc", "B")
+>  2  4  0
+
+See also: {MID$} {UCASE$}
+
+= UCASE$, LCASE$
+# UCASE$ and LCASE$ functions
+
+UCASE$(string$)
+LCASE$(string$)
+
+The string in capitals, or in small letters. Only the letters without
+accents are changed.
+
+| PRINT UCASE$("Basic 16"); " "; LCASE$("Basic 16")
+> BASIC 16 basic 16
+
+= LTRIM$, RTRIM$
+# LTRIM$ and RTRIM$ functions
+
+LTRIM$(string$)
+RTRIM$(string$)
+
+The string without its first blanks, or without its last ones. RTRIM$
+is useful with strings of fixed length.
+
+| PRINT "["; LTRIM$("  a  "); "]["; RTRIM$("  a  "); "]"
+> [a  ][  a]
+
+See also: {STR$} {Strings}
+
+= SPACE$, STRING$
+# SPACE$ and STRING$ functions
+
+SPACE$(n)
+STRING$(n, code | string$)
+
+n blanks, or n times a character: the one with this code, or the first
+of a string.
+
+| PRINT "["; SPACE$(3); "]"; STRING$(5, "*"); STRING$(3, 65)
+> [   ]*****AAA
+
+See also: {PRINT}
+
+= CHR$, ASC
+# CHR$ and ASC functions
+
+CHR$(code)
+ASC(string$)
+
+The character with this code, from 0 to 255, and the code of the first
+character of a string. Useful codes: 9 tab, 10 and 13 end of a line,
+27 Esc, 34 the quote.
+
+| PRINT ASC("A"); CHR$(66); CHR$(34); "quoted"; CHR$(34)
+>  65 B"quoted"
+
+ASC of an empty string is the error 5.
+
+See also: {INKEY$} {STRING$}
+
+= STR$, VAL
+# STR$ and VAL functions
+
+STR$(number)
+VAL(string$)
+
+A number as {PRINT} writes it, without the blank at the end; and the
+number at the beginning of a text, 0 if there is none.
+
+| PRINT "["; STR$(12); "]"; LTRIM$(STR$(12)); VAL("3.5 kg"); VAL("&HFF")
+> [ 12]12 3.5  255
+
+See also: {HEX$} {PRINT USING} {Conversions}
+
+= HEX$, OCT$
+# HEX$ and OCT$ functions
+
+HEX$(number)
+OCT$(number)
+
+The number in base 16 or in base 8. VAL("&H" + a$) reads it again.
+
+| PRINT HEX$(255); " "; OCT$(8); " "; HEX$(-1)
+> FF 10 FFFF
+
+See also: {VAL} {Data types}
+
+= MKI$, MKL$, MKS$, MKD$, MKC$, CVI, CVL, CVS, CVD, CVC, MKSMBF$, MKDMBF$, CVSMBF, CVDMBF
+# MKI$, CVI... functions
+
+MKI$(n)  MKL$(n)  MKS$(n)  MKD$(n)  MKC$(n)
+CVI(s$)  CVL(s$)  CVS(s$)  CVD(s$)  CVC(s$)
+
+The bytes of a number as a string, and back: I for INTEGER, L LONG, S
+SINGLE, D DOUBLE, C CURRENCY. They are for the fields of {FIELD};
+records ({TYPE}) are simpler.
+
+MKSMBF$, MKDMBF$, CVSMBF and CVDMBF use the numbers of BASICs without a
+coprocessor (Microsoft Binary Format).
+
+| a$ = MKL$(100000)
+| PRINT LEN(a$); CVL(a$); CVI(MKI$(-7))
+>  4  100000 -7
+
+See also: {GET #}
+
+= LSET, RSET
+# LSET and RSET statements
+
+LSET variable$ = string$
+RSET variable$ = string$
+LSET record = record
+
+Puts a string at the left or at the right of a variable of fixed
+length, or of a field of {FIELD}, with blanks in the rest. LSET also
+copies the bytes of a record to one of another type.
+
+| DIM a AS STRING * 6
+| RSET a = "42"
+| PRINT "["; a; "]"
+> [    42]
+
+See also: {TYPE} {Strings}
+
+= TEXTCOMP
+# TEXTCOMP function
+
+TEXTCOMP(a$, b$)
+
+Compares as a dictionary does, without the capitals: -1 if a$ comes
+before, 0 if they are the same, 1 if it comes after. It is the order of
+the indexes of {ISAM}.
+
+| PRINT TEXTCOMP("apple", "Banana"); TEXTCOMP("Apple", "APPLE")
+> -1  0
+
+See also: {Strings}
+
+= Mathematics
+# Mathematics
+
+{ABS}, {SGN}          without its sign; its sign
+{INT}, {FIX}          whole numbers
+{SQR}                 square root
+{SIN}, {COS}, {TAN}, {ATN}
+                      angles
+{EXP}, {LOG}          exponential, logarithm
+{RND}, {RANDOMIZE}    chance
+{Conversions}         from a type to another
+
+See also: {Operators} {Data types}
+
+= ABS, SGN
+# ABS and SGN functions
+
+ABS(number)
+SGN(number)
+
+The number without its sign; and -1, 0 or 1 for a number that is
+negative, null or positive.
+
+| PRINT ABS(-3.5); SGN(-3.5); SGN(0); SGN(9)
+>  3.5 -1  0  1
+
+= INT, FIX
+# INT and FIX functions
+
+INT(number)
+FIX(number)
+
+INT gives the whole number just below, FIX takes the decimals away.
+They only differ for negative numbers. {CINT} rounds.
+
+| PRINT INT(2.7); FIX(2.7); INT(-2.7); FIX(-2.7)
+>  2  2 -3 -2
+
+= SQR
+# SQR function
+
+SQR(number)
+
+The square root. The number must not be negative: the result would be
+written -1.#IND.
+
+| PRINT SQR(144)
+>  12
+
+= SIN, COS, TAN, ATN
+# SIN, COS, TAN and ATN functions
+
+SIN(angle)  COS(angle)  TAN(angle)
+ATN(number)
+
+Angles are in radians: 180 degrees are pi. ATN gives the angle whose
+tangent is the number, and 4 * ATN(1) is pi.
+
+| pi# = 4 * ATN(1#)
+| PRINT pi#
+| PRINT USING "#.##"; SIN(30 * pi# / 180)
+>  3.14159265358979
+> 0.50
+
+= EXP, LOG
+# EXP and LOG functions
+
+EXP(number)
+LOG(number)
+
+The power of e, 2.718282, and the logarithm in this base. The logarithm
+in base 10 is LOG(x) / LOG(10). LOG of 0 or less is the error 5.
+
+| PRINT EXP(1); LOG(1)
+>  2.718282  0
+
+= RND, RANDOMIZE
+# RND function, RANDOMIZE statement
+
+RND[(number)]
+RANDOMIZE [number]
+
+RND gives a number from 0 to 1, 1 excluded. INT(RND * n) + 1 is a whole
+number from 1 to n. The numbers are the same at each run, unless
+RANDOMIZE gives another beginning; TIMER is a good one. RND(0) gives
+the last number again.
+
+| RANDOMIZE TIMER
+| dice% = INT(RND * 6) + 1
+| PRINT dice% >= 1 AND dice% <= 6
+> -1
+
+See also: {TIMER}
+
+= Files
+# Files
+
+{OPEN}, {CLOSE}             begins and ends the use of a file
+{PRINT #}, {WRITE #}        writes texts
+{INPUT #}, {LINE INPUT #}   reads texts
+{GET #}, {PUT #}            reads and writes records, bytes
+{EOF}, {LOF}, {LOC}, {SEEK} where the program is in the file
+{FIELD}                     records of older programs
+{LOCK}                      several programs, one file
+{KILL}, {NAME}              deletes, renames
+{DIR$}, {FILES}             the names in a directory
+{CHDIR}, {MKDIR}, {RMDIR}   directories
+{BLOAD}, {BSAVE}            a piece of memory
+
+| OPEN "DEMO.TMP" FOR OUTPUT AS #1
+| WRITE #1, "Ann", 30
+| WRITE #1, "Bob", 25
+| CLOSE #1
+| OPEN "DEMO.TMP" FOR INPUT AS #1
+| DO UNTIL EOF(1)
+|     INPUT #1, who$, age%
+|     PRINT who$; age%
+| LOOP
+| CLOSE #1
+| KILL "DEMO.TMP"
+> Ann 30
+> Bob 25
+
+See also: {ISAM} {TRY}
+
+= OPEN, INPUT mode, OUTPUT, APPEND, RANDOM, BINARY, ACCESS
+# OPEN statement
+
+OPEN name$ [FOR mode] [ACCESS access] [lock] AS [#]file [LEN = n]
+OPEN mode$, [#]file, name$ [, n]
+
+mode      INPUT    reads a text
+          OUTPUT   writes a text; an old file is lost
+          APPEND   writes at the end of a text
+          RANDOM   records of n bytes, 128 if LEN is not given; it is
+                   the mode without FOR
+          BINARY   bytes
+access    READ, WRITE, READ WRITE
+lock      SHARED, LOCK READ, LOCK WRITE, LOCK READ WRITE
+mode$     "I", "O", "A", "R", "B"
+
+The number of the file, from 1 to 255, is used by the other
+statements: {FREEFILE} gives a free one. RANDOM, BINARY, OUTPUT and
+APPEND make the file if it is not there. For INPUT, OUTPUT and APPEND,
+LEN is the size of the buffer, 512 at first.
+
+Devices can be opened too: "CON", "SCRN:", "KYBD:", "LPT1:",
+"COM1:9600,N,8,1".
+
+| f% = FREEFILE
+| OPEN "LOG.TMP" FOR OUTPUT AS #f%
+| PRINT #f%, "first"
+| CLOSE #f%
+| OPEN "LOG.TMP" FOR APPEND AS #f%
+| PRINT #f%, "second"
+| PRINT LOF(f%)
+| CLOSE #f%
+| KILL "LOG.TMP"
+>  15
+
+See also: {Files} {GET #} {CLOSE} {ISAM}
+
+= CLOSE, RESET
+# CLOSE and RESET statements
+
+CLOSE [[#]file [, [#]file] ...]
+RESET
+
+Ends the use of these files, or of all of them. What was still in
+memory is written. The end of the program does it too.
+
+See also: {OPEN} {END}
+
+= GET #, PUT #, GET, PUT
+# GET and PUT statements (files)
+
+GET [#]file [, [record] [, variable]]
+PUT [#]file [, [record] [, variable]]
+
+Reads or writes a variable, often a record ({TYPE}). In a RANDOM file
+the second number is that of the record; in a BINARY file, that of the
+first byte. Both begin at 1. Without it, the next one is taken. Without
+a variable, the {FIELD} strings are used.
+
+| TYPE Pet
+|     Nick AS STRING * 6
+|     Age AS INTEGER
+| END TYPE
+| DIM p AS Pet
+| OPEN "PETS.TMP" FOR RANDOM AS #1 LEN = LEN(p)
+| p.Nick = "Rex": p.Age = 3: PUT #1, 1, p
+| p.Nick = "Tom": p.Age = 5: PUT #1, 2, p
+| GET #1, 1, p
+| PRINT p.Nick; p.Age; LOF(1) \ LEN(p)
+| CLOSE #1
+| KILL "PETS.TMP"
+> Rex    3  2
+
+For pictures, see {GET graphics}.
+
+See also: {OPEN} {SEEK} {LOF}
+
+= EOF, LOF, LOC, FREEFILE, FILEATTR
+# EOF, LOF, LOC, FREEFILE, FILEATTR functions
+
+EOF(file)            true (-1) at the end of the file
+LOF(file)            its length in bytes
+LOC(file)            RANDOM: last record; BINARY: last byte; others:
+                     last byte / 128
+FREEFILE             a number that no open file has
+FILEATTR(file, 1)    its mode: 1 INPUT, 2 OUTPUT, 4 RANDOM, 8 APPEND,
+                     32 BINARY, 64 ISAM
+FILEATTR(file, 2)    its number for DOS
+
+Test EOF before reading: after the end, reading is the error 62. For a
+"COM" device, LOC is the number of characters that wait. For {ISAM},
+LOF is the number of records.
+
+See also: {OPEN} {SEEK}
+
+= SEEK
+# SEEK statement and function
+
+SEEK [#]file, position
+SEEK(file)
+
+Goes to a place in the file: a record in RANDOM, a byte otherwise. The
+function gives the place of the next reading or writing. The first is
+1.
+
+| OPEN "SEEK.TMP" FOR BINARY AS #1
+| a$ = "abcdef"
+| PUT #1, , a$
+| SEEK #1, 3
+| b$ = SPACE$(2)
+| GET #1, , b$
+| PRINT b$; SEEK(1)
+| CLOSE #1
+| KILL "SEEK.TMP"
+> cd 5
+
+See also: {GET #} {EOF}
+
+= FIELD
+# FIELD statement
+
+FIELD [#]file, n AS variable$ [, n AS variable$] ...
+
+In older programs, gives names to the parts of the record of a RANDOM
+file. {LSET} and {RSET} fill them, {MKI$} and {CVI} convert numbers.
+Prefer {TYPE}.
+
+| OPEN "FIELD.TMP" FOR RANDOM AS #1 LEN = 12
+| FIELD #1, 10 AS n$, 2 AS a$
+| LSET n$ = "Ann": LSET a$ = MKI$(30)
+| PUT #1, 1
+| GET #1, 1
+| PRINT RTRIM$(n$); CVI(a$)
+| CLOSE #1
+| KILL "FIELD.TMP"
+> Ann 30
+
+See also: {GET #}
+
+= LOCK, UNLOCK
+# LOCK and UNLOCK statements
+
+LOCK [#]file [, record | [first] TO last]
+UNLOCK [#]file [, record | [first] TO last]
+
+Keeps other programs away from records or bytes of a file on a
+network (or with SHARE). UNLOCK has the same numbers as LOCK, and comes
+before CLOSE.
+
+See also: {OPEN}
+
+= KILL, NAME
+# KILL and NAME statements
+
+KILL name$
+NAME old$ AS new$
+
+KILL deletes files; the name can have * and ?. NAME renames a file, or
+moves it to another directory of the same disk.
+
+See also: {DIR$} {RMDIR}
+
+= DIR$, FILES
+# DIR$ function, FILES statement
+
+DIR$[(pattern$)]
+FILES [pattern$]
+
+DIR$ gives the first name that fits, then, without an argument, the
+next ones, and an empty string at the end. FILES writes them on the
+screen.
+
+| OPEN "ONLYONE.TMP" FOR OUTPUT AS #1: CLOSE
+| n$ = DIR$("ONLY*.TMP")
+| DO WHILE n$ <> ""
+|     PRINT n$
+|     n$ = DIR$
+| LOOP
+| KILL "ONLYONE.TMP"
+> ONLYONE.TMP
+
+See also: {CURDIR$} {KILL}
+
+= CHDIR, MKDIR, RMDIR, CHDRIVE, CURDIR$
+# Directories
+
+CHDIR path$          changes the current directory of a drive
+CHDRIVE drive$       changes the current drive
+MKDIR path$          makes a directory
+RMDIR path$          removes one, which must be empty
+CURDIR$[(drive$)]    the current directory
+
+CHDIR does not change the drive.
+
+| here$ = CURDIR$
+| MKDIR "TEMPDIR"
+| CHDIR "TEMPDIR"
+| PRINT RIGHT$(CURDIR$, 7)
+| CHDIR here$
+| RMDIR "TEMPDIR"
+> TEMPDIR
+
+See also: {DIR$}
+
+= BLOAD, BSAVE
+# BLOAD and BSAVE statements
+
+BSAVE name$, offset, length
+BLOAD name$ [, offset]
+
+Writes a piece of memory in a file, and reads it back. {DEF SEG} gives
+the segment. They are often used for a screen.
+
+| DEF SEG = &HB800
+| BSAVE "SCREEN.TMP", 0, 4000
+| CLS
+| BLOAD "SCREEN.TMP", 0
+| DEF SEG
+| KILL "SCREEN.TMP"
+
+See also: {DEF SEG} {GET graphics}
+
+= IOCTL, IOCTL$
+# IOCTL statement, IOCTL$ function
+
+IOCTL [#]file, string$
+IOCTL$([#]file)
+
+Sends a control string to the driver of a device that was opened, and
+reads its answer. The driver says what they mean.
+
+See also: {OPEN}
+
+= Graphics
+# Graphics
+
+{SCREEN}                  chooses a graphics mode
+{PSET}, {PRESET}          points
+{LINE}                    lines and boxes
+{CIRCLE}                  circles, arcs, ellipses
+{PAINT}                   fills
+{DRAW}                    draws from a text
+{GET graphics}            keeps and puts pictures
+{COLOR}, {PALETTE}        colors
+{VIEW}, {WINDOW}          part of the screen, own coordinates
+{POINT}, {PMAP}           reads a color, converts coordinates
+{PCOPY}                   pages
+
+The point (0, 0) is at the top left. STEP before a point counts from
+the last one that was drawn.
+
+| SCREEN 12
+| LINE (100, 100)-(300, 200), 1, BF
+| CIRCLE (200, 150), 40, 14
+| PAINT (200, 150), 4, 14
+| a$ = INPUT$(1)
+| SCREEN 0
+
+= SCREEN
+# SCREEN statement
+
+SCREEN [mode] [, [color] [, [active] [, visible]]]
+
+  0   text
+  1   320 x 200,  4 colors          9   640 x 350, 16 colors
+  2   640 x 200,  2 colors         10   640 x 350, black and white
+  7   320 x 200, 16 colors         11   640 x 480,  2 colors
+  8   640 x 200, 16 colors         12   640 x 480, 16 colors
+                                   13   320 x 200, 256 colors
+
+1 and 2 work on all color cards, 7 to 10 on EGA, 11 to 13 on VGA. The
+modes 3 (Hercules) and 4 (Olivetti) need the runtime library of QBX.
+Some modes have several pages: the one that is drawn in, and the one
+that is seen.
+
+| SCREEN 13
+| FOR i% = 0 TO 255
+|     LINE (i%, 0)-(i%, 199), i%
+| NEXT
+| a$ = INPUT$(1)
+| SCREEN 0: WIDTH 80
+
+See also: {Graphics} {COLOR} {WIDTH} {SCREEN function}
+
+= SCREEN function
+# SCREEN function
+
+SCREEN(row, column [, colorflag])
+
+The code of the character at this place of the screen or, if the flag
+is not 0, its color: text + 16 * background.
+
+| CLS
+| COLOR 14, 1
+| PRINT "A"
+| c% = SCREEN(1, 1): a% = SCREEN(1, 1, 1)
+| COLOR 7, 0
+| PRINT CHR$(c%); a%
+
+See also: {LOCATE} {POINT}
+
+= PSET, PRESET
+# PSET and PRESET statements
+
+PSET [STEP] (x, y) [, color]
+PRESET [STEP] (x, y) [, color]
+
+Draws a point. Without a color, PSET takes that of the text and PRESET
+that of the background.
+
+| SCREEN 12
+| FOR x% = 0 TO 639
+|     PSET (x%, 240 - 100 * SIN(x% / 50)), 10
+| NEXT
+
+See also: {LINE} {POINT}
+
+= LINE
+# LINE statement
+
+LINE [[STEP] (x1, y1)]-[STEP] (x2, y2) [, [color] [, [B | BF]
+     [, style]]]
+
+A line between two points, or from the last point. B draws a box, BF
+fills it. The style is a number of 16 bits: a point is drawn for each
+bit that is 1 (&HF0F0 for dashes).
+
+| SCREEN 12
+| LINE (10, 10)-(200, 100), 14
+| LINE -(300, 50), 14
+| LINE (320, 10)-(500, 100), 2, BF
+| LINE (320, 10)-(500, 100), 15, B
+| LINE (10, 200)-(600, 200), 7, , &HF0F0
+
+For a line of text, see {LINE INPUT}.
+
+See also: {Graphics} {CIRCLE} {DRAW}
+
+= CIRCLE
+# CIRCLE statement
+
+CIRCLE [STEP] (x, y), radius [, [color] [, [start] [, [end]
+       [, aspect]]]]
+
+start and end are angles in radians, for an arc; negative, they also
+draw the line to the center. The aspect is the height divided by the
+width: other than the usual one of the mode, it gives an ellipse.
+
+| SCREEN 12
+| CIRCLE (320, 240), 100, 14
+| CIRCLE (320, 240), 200, 11, , , .3
+| CIRCLE (100, 100), 60, 12, -1, -5
+
+See also: {PAINT} {Graphics}
+
+= PAINT
+# PAINT statement
+
+PAINT [STEP] (x, y) [, [color | tile$] [, [border] [, background$]]]
+
+Fills the area around the point, up to the color of the border, which
+is that of the paint if it is not given. A string gives a pattern: each
+character is 8 points of a line.
+
+| SCREEN 12
+| CIRCLE (320, 240), 100, 14
+| PAINT (320, 240), 1, 14
+
+See also: {CIRCLE} {LINE}
+
+= DRAW
+# DRAW statement
+
+DRAW commands$
+
+U n  D n  L n  R n     up, down, left, right by n points
+E n  F n  G n  H n     up right, down right, down left, up left
+M x,y                  to a point; with a sign, from the last one
+B  N                   before a movement: without drawing; then back
+C n                    color
+A n  TA n              turns by n quarters, by n degrees
+S n                    scale: 4 is the normal one
+P color,border         paints
+"X" + VARPTR$(a$)      the commands of another string
+= name                 "= " + VARPTR$(v): the value of a variable
+
+| SCREEN 12
+| PSET (320, 240)
+| DRAW "C14 R50 D50 L50 U50 BF10 P1,14"
+
+See also: {LINE} {VARPTR$} {PLAY}
+
+= GET graphics, PUT graphics
+# GET and PUT statements (graphics)
+
+GET [STEP] (x1, y1)-[STEP] (x2, y2), array[(subscript)]
+PUT [STEP] (x, y), array[(subscript)] [, action]
+
+GET keeps a rectangle of the screen in an array of numbers, PUT draws
+it. The action is PSET (as it is), PRESET (reversed), AND, OR, or XOR,
+which is the usual one: a second PUT at the same place takes the
+picture away.
+
+The array needs 4 + height * planes * INT((width * bits + 7) / 8)
+bytes. In screen 12: 4 planes, 1 bit; in screen 13: 1 and 8.
+
+| DIM pic%(1 TO 200)
+| SCREEN 13
+| CIRCLE (10, 10), 8, 14
+| GET (0, 0)-(19, 19), pic%
+| FOR x% = 20 TO 280 STEP 20
+|     PUT (x%, 100), pic%, PSET
+| NEXT
+
+For files, see {GET #}.
+
+See also: {Graphics} {PCOPY}
+
+= PALETTE, PALETTE USING
+# PALETTE statement
+
+PALETTE [attribute, color]
+PALETTE USING array[(subscript)]
+
+Changes the color shown for an attribute, at once and everywhere.
+Alone, puts back the first ones. In screens 11 to 13, the color is
+red + 256 * green + 65536 * blue, each from 0 to 63. In the EGA modes,
+it is from 0 to 63.
+
+| SCREEN 12
+| PRINT "white, then orange"
+| a$ = INPUT$(1)
+| PALETTE 15, 63 + 256 * 32
+| a$ = INPUT$(1)
+| PALETTE
+
+See also: {COLOR}
+
+= POINT, PMAP
+# POINT and PMAP functions
+
+POINT(x, y)
+POINT(n)
+PMAP(coordinate, n)
+
+POINT(x, y) is the color of a point, -1 outside. POINT(n) is the last
+point: 0 its x and 1 its y on the screen, 2 and 3 in the coordinates of
+{WINDOW}. PMAP converts: 0 and 1, x and y to the screen; 2 and 3, from
+the screen.
+
+| SCREEN 13
+| PSET (10, 20), 5
+| c% = POINT(10, 20)
+| SCREEN 0: WIDTH 80
+| PRINT c%
+
+See also: {PSET} {WINDOW}
+
+= VIEW, VIEW SCREEN
+# VIEW statement
+
+VIEW [[SCREEN] (x1, y1)-(x2, y2) [, [color] [, border]]]
+
+Graphics only go in this rectangle, and count from its corner; with
+SCREEN, they still count from that of the screen. Alone, the whole
+screen again. For the text, see {VIEW PRINT}.
+
+| SCREEN 12
+| VIEW (100, 100)-(300, 250), 1, 15
+| CIRCLE (100, 75), 120, 14
+
+See also: {WINDOW} {CLS}
+
+= WINDOW, WINDOW SCREEN
+# WINDOW statement
+
+WINDOW [[SCREEN] (x1, y1)-(x2, y2)]
+
+Gives the coordinates of the corners: any numbers. y then goes up, as
+in mathematics; with SCREEN, it goes down.
+
+| SCREEN 12
+| WINDOW (-4, -1.5)-(4, 1.5)
+| FOR x = -4 TO 4 STEP .01
+|     PSET (x, SIN(x))
+| NEXT
+
+See also: {VIEW} {PMAP}
+
+= PCOPY
+# PCOPY statement
+
+PCOPY from, to
+
+Copies a page of the screen into another. The modes 0, 7, 8, 9 and 10
+have several pages. Drawing in one that is not seen, then copying it,
+avoids flickering.
+
+| SCREEN 7, , 1, 0
+| FOR x% = 0 TO 300
+|     CLS
+|     CIRCLE (x%, 100), 15
+|     PCOPY 1, 0
+| NEXT
+
+See also: {SCREEN}
+
+= Sound, BEEP
+# Sound
+
+BEEP
+
+{SOUND} makes a sound of a given height and length, {PLAY} plays a
+tune. BEEP is a short sound, as PRINT CHR$(7).
+
+| BEEP
+
+= SOUND
+# SOUND statement
+
+SOUND frequency, duration
+
+The frequency is in hertz, from 37 to 32767; the duration in ticks of
+the clock, 18.2 in a second. A sound of duration 0 stops the others.
+
+| FOR f% = 200 TO 1000 STEP 100
+|     SOUND f%, 2
+| NEXT
+
+See also: {PLAY}
+
+= PLAY, PLAY function
+# PLAY statement and function
+
+PLAY commands$
+PLAY(0)
+
+A to G                 notes; + or # is sharp, - is flat
+O n  > <               octave, 0 to 6; the next one, the one before
+N n                    note 1 to 84; 0 is a silence
+L n                    length: 1 whole, 4 quarter...; C8 for one note
+.                      after a note: half as long again
+P n                    silence
+T n                    speed: 32 to 255 quarters in a minute
+MN ML MS               normal, tied, detached
+MF MB                  the program waits, or goes on
+"X" + VARPTR$(a$)      the commands of another string
+
+PLAY(0) is the number of notes that still wait, with MB.
+
+| PLAY "T160 L8 O3 C D E F G4 G4 A A A A G2"
+
+See also: {SOUND} {ON PLAY}
+
+= Events, EVENT, OFF, ON event GOSUB
+# Events
+
+ON event GOSUB line
+event ON | OFF | STOP
+EVENT ON | OFF
+
+When the event comes, the program does a {GOSUB} to the line, then goes
+on where it was. ON begins to watch it; OFF forgets it; STOP keeps it
+for the next ON.
+
+KEY(n)      a key: {ON KEY}
+TIMER       time that passes: {ON TIMER}
+PLAY        few notes left to play: {ON PLAY}
+COM(n)      characters from a serial port: {ON COM}
+PEN         the light pen: {PEN}
+STRIG(n)    a button of a joystick: {STRIG}
+UEVENT      an event of the program's own: {ON UEVENT}
+
+EVENT OFF and EVENT ON are around the statements that must not be
+interrupted; programs are smaller and faster there. Events need the
+switch /V or /W, which is added when a project is built.
+
+| ON TIMER(1) GOSUB Tick
+| TIMER ON
+| DO WHILE n% < 2: LOOP
+| PRINT "two seconds"
+| END
+| Tick:
+|     n% = n% + 1
+| RETURN
+> two seconds
+
+= ON KEY, KEY(n)
+# ON KEY statement, KEY(n)
+
+ON KEY(n) GOSUB line
+KEY(n) ON | OFF | STOP
+
+1 to 10     F1 to F10
+11 to 14    up, left, right, down
+15 to 25    keys defined by {KEY}
+30, 31      F11, F12
+0           all of them (KEY(0) ON...)
+
+| ON KEY(1) GOSUB Help
+| KEY(1) ON
+| PRINT "F1: help, Esc: end"
+| DO: LOOP UNTIL INKEY$ = CHR$(27)
+| END
+| Help:
+|     PRINT "some help"
+| RETURN
+
+See also: {Events} {KEY}
+
+= KEY
+# KEY statement
+
+KEY n, text$
+KEY ON | OFF | LIST
+
+Gives a text to a function key: 1 to 10, or 30 and 31 for F11 and F12.
+KEY ON shows these texts at the bottom of the screen, LIST writes them.
+For n from 15 to 25, the string is CHR$(shifts) + CHR$(scan code), for
+{ON KEY}: the shifts are 1 to 3 for Shift, 4 for Ctrl, 8 for Alt.
+
+| KEY 15, CHR$(4) + CHR$(&H1F)
+| ON KEY(15) GOSUB Save
+| KEY(15) ON
+| PRINT "Ctrl+S, or Esc"
+| DO: LOOP UNTIL INKEY$ = CHR$(27)
+| END
+| Save: PRINT "saved": RETURN
+
+See also: {INKEY$}
+
+= ON TIMER, TIMER
+# ON TIMER statement, TIMER function
+
+ON TIMER(seconds) GOSUB line
+TIMER ON | OFF | STOP
+TIMER
+
+The event comes each time these seconds have passed: from 1 to 86400.
+The function gives the seconds since midnight, with decimals; it
+changes 18 times in a second.
+
+| start! = TIMER
+| FOR i& = 1 TO 1000: NEXT
+| PRINT TIMER - start! < 5
+> -1
+
+See also: {Events} {TIME$} {SLEEP}
+
+= ON PLAY
+# ON PLAY statement
+
+ON PLAY(n) GOSUB line
+PLAY ON | OFF | STOP
+
+The event comes when fewer than n notes (1 to 32) are left to play: the
+line can add others. The music must be in the background: "MB".
+
+See also: {PLAY} {Events}
+
+= ON COM, COM
+# ON COM statement, COM(n)
+
+ON COM(n) GOSUB line
+COM(n) ON | OFF | STOP
+
+The event comes when characters arrive at the serial port n, 1 or 2,
+which is opened with {OPEN} "COM1:...".
+
+See also: {Events} {OPEN}
+
+= ON UEVENT, UEVENT, SIGNAL, ON SIGNAL
+# ON UEVENT statement, UEVENT, SIGNAL
+
+ON UEVENT GOSUB line
+UEVENT ON | OFF | STOP
+
+An event that a routine in C or in assembly language makes by calling
+SetUevent, for instance from an interrupt.
+
+ON SIGNAL is for OS/2: under DOS, "Feature unavailable".
+
+See also: {Events}
+
+= PEN, ON PEN
+# PEN function and statement
+
+PEN(n)
+PEN ON | OFF | STOP
+ON PEN GOSUB line
+
+The light pen, or a mouse driver that takes its place: PEN(0) tells if
+it was used since the last time; 1 and 2 give where, as x and y; 3 if
+it is down; 4 to 9 the last places, also by row and column. PEN ON
+comes first.
+
+See also: {Events}
+
+= STICK, STRIG, ON STRIG
+# STICK and STRIG functions, STRIG statement
+
+STICK(n)
+STRIG(n)
+STRIG(n) ON | OFF | STOP
+ON STRIG(n) GOSUB line
+
+STICK gives the place of the joysticks: 0 and 1, x and y of the first;
+2 and 3, of the second. STICK(0) reads all four. STRIG tells about the
+buttons: even numbers, if one was pressed since the last time; odd
+ones, if it is down.
+
+See also: {Events}
+
+= ISAM, OPEN FOR ISAM
+# ISAM: tables with indexes
+
+OPEN database$ FOR ISAM type table$ AS [#]file
+
+A table holds records of a {TYPE}, and stays sorted by its indexes. A
+file, the database, holds several tables.
+
+{CREATEINDEX}, {SETINDEX}   makes an index, uses it
+{INSERT}, {UPDATE}, {DELETE}
+                            changes the records
+{RETRIEVE}                  reads the current one
+{MOVEFIRST}, {MOVENEXT}...  goes through them
+{SEEKEQ}...                 looks for a value
+{BEGINTRANS}                all or nothing
+
+The names of the elements are those of the columns: up to 30
+characters, without a dot.
+
+| TYPE Client
+|     Code AS INTEGER
+|     Nick AS STRING * 10
+| END TYPE
+| DIM c AS Client
+| OPEN "CLIENTS.TMP" FOR ISAM Client "Clients" AS #1
+| CREATEINDEX #1, "ByNick", 0, "Nick"
+| c.Code = 1: c.Nick = "Zoe": INSERT #1, c
+| c.Code = 2: c.Nick = "Ann": INSERT #1, c
+| SETINDEX #1, "ByNick"
+| MOVEFIRST #1
+| DO UNTIL EOF(1)
+|     RETRIEVE #1, c
+|     PRINT c.Nick; c.Code
+|     MOVENEXT #1
+| LOOP
+| CLOSE #1
+| KILL "CLIENTS.TMP"
+> Ann        2
+> Zoe        1
+
+The files are not those of QBX (.MDB): export the tables as texts, and
+insert them again.
+
+= CREATEINDEX, DELETEINDEX, SETINDEX, GETINDEX$
+# Indexes of an ISAM table
+
+CREATEINDEX [#]file, index$, unique, column$ [, column$] ...
+DELETEINDEX [#]file, index$
+SETINDEX [#]file [, index$]
+GETINDEX$(file)
+
+An index sorts the table by one or more columns. If unique is not 0,
+two records cannot have the same value: error 86. SETINDEX chooses the
+order in which the records are seen, and goes to the first; without a
+name, it is the order in which they were inserted. GETINDEX$ is the
+name of the index in use.
+
+See also: {ISAM} {SEEKEQ}
+
+= INSERT, UPDATE, RETRIEVE, DELETE, DELETETABLE
+# Records of an ISAM table
+
+INSERT [#]file, record
+UPDATE [#]file, record
+RETRIEVE [#]file, record
+DELETE [#]file
+DELETETABLE database$, table$
+
+INSERT adds a record; its place comes from the indexes. The others work
+on the current record: RETRIEVE reads it, UPDATE replaces it, DELETE
+removes it, and the next one becomes the current one. DELETETABLE
+removes a whole table, which must be closed.
+
+Without a current record: error 85.
+
+See also: {ISAM} {MOVEFIRST}
+
+= MOVEFIRST, MOVELAST, MOVENEXT, MOVEPREVIOUS, BOF
+# Moving in an ISAM table
+
+MOVEFIRST [#]file      MOVELAST [#]file
+MOVENEXT [#]file       MOVEPREVIOUS [#]file
+BOF(file)
+
+The order is that of the index in use. After the last record, {EOF} is
+true; before the first one, BOF is.
+
+See also: {ISAM} {SEEKEQ}
+
+= SEEKEQ, SEEKGE, SEEKGT
+# Searching an ISAM table
+
+SEEKEQ [#]file, value [, value] ...
+SEEKGE [#]file, value [, value] ...
+SEEKGT [#]file, value [, value] ...
+
+Goes to the first record whose value in the index in use is equal,
+greater or equal, or greater. There is a value for each column of the
+index. If there is none, {EOF} is true.
+
+See also: {SETINDEX} {ISAM}
+
+= BEGINTRANS, COMMITTRANS, ROLLBACK, SAVEPOINT, CHECKPOINT
+# Transactions of ISAM
+
+BEGINTRANS
+COMMITTRANS
+ROLLBACK [savepoint | ALL]
+SAVEPOINT
+CHECKPOINT
+
+What is changed after BEGINTRANS is kept by COMMITTRANS, or taken back
+by ROLLBACK ALL. SAVEPOINT is a function: it marks a place and gives
+its number, to which ROLLBACK can go back. CHECKPOINT writes on the
+disk what is still in memory.
+
+See also: {ISAM}
+
+= System
+# The system
+
+{DATE$}, {TIME$}, {TIMER}   date and time
+{COMMAND$}, {ENVIRON$}      command line, variables of DOS
+{SHELL}, {RUN}, {CHAIN}     other programs
+{SLEEP}                     waits
+{FRE}, {CLEAR}, {SETMEM}, {STACK}
+                            memory of the program
+{PEEK}, {POKE}, {DEF SEG}   bytes of the memory
+{INP}, {OUT}, {WAIT}        ports
+{VARPTR}, {VARSEG}, {SADD}  addresses of variables
+{DECLARE}                   routines in C or assembly language
+
+= DATE$, TIME$
+# DATE$ and TIME$ functions and statements
+
+DATE$ [= "mm-dd-yyyy"]
+TIME$ [= "hh:mm:ss"]
+
+The date and the time of DOS, as strings: "12-31-1999", "23:59:59".
+Giving them a value changes them.
+
+| PRINT LEN(DATE$); LEN(TIME$)
+>  10  8
+
+See also: {TIMER}
+
+= COMMAND$
+# COMMAND$ function
+
+COMMAND$
+
+What follows the name of the program on the command line, in capitals.
+In the environment, Options > Compiler and Linker gives it.
+
+| IF COMMAND$ = "" THEN PRINT "no argument"
+> no argument
+
+See also: {ENVIRON$}
+
+= ENVIRON$, ENVIRON
+# ENVIRON$ function, ENVIRON statement
+
+ENVIRON$(name$ | n)
+ENVIRON "name=value"
+
+The value of a variable of DOS, or the line n of all of them:
+"NAME=value". The statement changes one for the program and for those
+that it runs.
+
+| PRINT ENVIRON$("NOTHERE") = ""
+> -1
+
+See also: {SHELL} {COMMAND$}
+
+= SHELL
+# SHELL statement
+
+SHELL [command$]
+
+Runs a command or a program of DOS, then goes on. Alone, it opens DOS:
+EXIT comes back.
+
+| SHELL "DIR *.BAS"
+
+See also: {RUN} {CHAIN}
+
+= RUN, CHAIN
+# RUN and CHAIN statements
+
+RUN [program$ | line]
+CHAIN program$
+
+Runs another program instead of this one. CHAIN gives it the variables
+of {COMMON}, and does not close the files. RUN alone begins the program
+again, or from a line of the module level.
+
+See also: {SHELL} {COMMON}
+
+= SLEEP
+# SLEEP statement
+
+SLEEP [seconds]
+
+Waits for these seconds, for a key or for an event. Alone or with 0, no
+limit. The key is not taken: read it with {INKEY$}.
+
+| SLEEP 1
+| PRINT "one second later"
+> one second later
+
+See also: {TIMER} {Events}
+
+= FRE, CLEAR, SETMEM, STACK
+# FRE, CLEAR, SETMEM, STACK
+
+FRE("")           free bytes for strings
+FRE(-1)           free bytes for arrays, far memory
+FRE(-2)           free bytes of the stack
+SETMEM(n)         gives n bytes of far memory back to DOS (negative),
+                  or takes them again; the size it has now
+STACK n           size of the stack
+STACK             the largest size that can be asked
+CLEAR [, , n]     all variables to 0, files closed; size of the stack
+
+| PRINT FRE(-1) > 0; FRE("") > 0
+> -1 -1
+
+See also: {ERASE} {REDIM}
+
+= PEEK, POKE, DEF SEG
+# PEEK function, POKE and DEF SEG statements
+
+PEEK(offset)
+POKE offset, byte
+DEF SEG [= segment]
+
+Reads or writes a byte of the memory, in the segment given by the last
+DEF SEG. DEF SEG alone comes back to that of the variables.
+
+| DIM n AS INTEGER
+| n = 258
+| DEF SEG = VARSEG(n)
+| PRINT PEEK(VARPTR(n)); PEEK(VARPTR(n) + 1)
+| DEF SEG
+>  2  1
+
+See also: {VARPTR} {BLOAD}
+
+= VARPTR, VARSEG, VARPTR$, SADD, SSEG, SSEGADD
+# Addresses of variables
+
+VARSEG(variable)     segment
+VARPTR(variable)     offset; of a string: that of its descriptor
+SADD(string$)        offset of the characters
+SSEG(string$)        their segment
+SSEGADD(string$)     both, as a LONG
+VARPTR$(variable)    for "X" and "=" in {DRAW} and {PLAY}
+
+A string or a dynamic array may move: ask for the address just before
+it is used.
+
+| a$ = "A"
+| DEF SEG = SSEG(a$)
+| PRINT PEEK(SADD(a$))
+>  65
+
+See also: {PEEK} {CALL}
+
+= INP, OUT, WAIT
+# INP function, OUT and WAIT statements
+
+INP(port)
+OUT port, byte
+WAIT port, and [, xor]
+
+Reads and writes the ports of the machine. WAIT stops until
+(INP(port) XOR xor) AND and is not 0.
+
+| WAIT &H3DA, 8
+
+See also: {PEEK}
+
+= TRON, TROFF
+# TRON and TROFF statements
+
+They showed the numbers of the lines being run in older BASICs. They
+are accepted and do nothing: see {Debugging}.
+
+= LIST
+# LIST
+
+LIST is only used in {KEY} LIST.

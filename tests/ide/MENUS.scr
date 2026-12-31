@@ -638,13 +638,13 @@
 == Help; Num Lock and Caps Lock
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ Editor ────────────────────────────────────────────────────────────────────────┌────────────────┐─┐
-│ No project             ││ No file is open                                                                 │  Topic      F1 │ │
+│ No project             ││ No file is open                                                                 │  Contents      │ │
+│                        ││                                                                                 │  Index...      │ │
+│                        ││                                                                                 │  Topic      F1 │ │
 │                        ││                                                                                 │  Keys          │ │
 │                        ││                                                                                 ├────────────────┤ │
 │                        ││                                                                                 │  About...      │ │
 │                        ││                                                                                 └────────────────┘ │
-│                        ││                                                                                                    │
-│                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │

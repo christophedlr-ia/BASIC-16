@@ -63,13 +63,11 @@
 │                        ││                                                    │
 │      ┌─ Keyboard ─────────────────────────────────────────────────[■]─┐      │
 │      │                                                                │      │
-│      │  Debug     Toggle Breakpoint       F9                        ↑ │      │
-│      │  Debug     Breakpoint Condition...                           ░ │      │
-└──────│  Debug     Clear All Breakpoints                             ░ │      │
-┌─ Stru│  Debug     Stop at All Errors                                ░ │      │
-│ Nothi│  Debug     Add Watch...                                      ░ │      │
-│      │  Debug     Evaluate                Shift+F9                  ░ │      │
-│      │  Debug     Set Value...                                      ░ │      │
+│      │  Debug     Clear All Breakpoints                             ↑ │      │
+│      │  Debug     Stop at All Errors                                ░ │      │
+└──────│  Debug     Add Watch...                                      ░ │      │
+┌─ Stru│  Debug     Evaluate                Shift+F9                  ░ │      │
+│ Nothi│  Debug     Set Value...                                      ░ │      │
 │      │  Debug     Show Current Statement                            ░ │      │
 │      │  Options   Display...                                        ░ │      │
 │      │  Options   Keyboard...                                       ░ │      │
@@ -84,6 +82,8 @@
 │      │  Window    Zoom                    Ctrl+F10                  ░ │      │
 │      │  Window    Close                   Ctrl+F4                   ░ │      │
 │      │  Window    List...                                           ░ │      │
+│      │  Help      Contents                                          ░ │      │
+│      │  Help      Index...                                          ░ │      │
 │      │  Help      Topic                   F1                        ░ │      │
 │      │  Help      Keys                                              █ │      │
 │      │  Help      About...                                          ↓ │      │

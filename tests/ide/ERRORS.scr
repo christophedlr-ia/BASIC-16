@@ -254,6 +254,26 @@
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
  Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                 4:14
+== help about building
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│┌─ Help: From the source to the .EXE ────────────────────────────────────[■]─┐░
+││                                                                            │░
+== help about the error
+│                        ││     5 Missing                                      ░
+│                        ││     6 FOR i = 1 TO 3                               ░
+│┌─ Help: Errors of the compiler ─────────────────────────────────────────[■]─┐░
+││                                                                            │░
+││ The usual ones, and what they often mean:                                  │░
+││                                                                            │░
+││ Syntax error              a word is missing, or not in its place           │░
+││ Statement unrecognizable  the line does not begin with a statement         │░
+└│ Equal sign missing        a call without DECLARE, or a name that is        │░
+┌│                           not a statement                                  │░
+││ Variable required         something that cannot be assigned                │░
+││ Type mismatch             a string where a number is wanted, or the        │░
+││                           other way                                        │░
+││ Duplicate definition      two things with the same name                    │░
 == from the build tab
   File Edit View Search Project Build Debug Options Window               Help
 ┌─ Project ──────────[■]─┐┌─ BAD.BAS ──────────────────────────────────────[■]─┐

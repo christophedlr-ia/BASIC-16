@@ -13,7 +13,7 @@ namespace b16 {
 App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
     panel_(P_EDIT), inPanel_(true), zoomed_(false), tab_(0), docs_(0),
     doc_(0), firstTab_(0), clip_(0), clipSize_(0), numbers_(true),
-    format_(true), check_(true), outlined_(0), version_(0), hasPrj_(false),
+    format_(true), check_(true), outlined_(0), version_(0), helpWin_(0), hasPrj_(false),
     prjItems_(prj_), errors_(lines_), moved_(0), catch_(false), fresh_(false), frame_(0),
     windows_(0),
     lastWindow_(0), menu_(-1), item_(0), message_(0), dirty_(true), quit_(false),
@@ -398,6 +398,10 @@ void App::key(Key k)
     int c;
     note_[0] = '\0';
     if (w) {
+        if (w == helpWin_ && k && keys.find(k) == C_COPY) {
+            copyHelp();
+            return;
+        }
         if (w->key(k) || w->modal)
             return;
     }
@@ -757,6 +761,7 @@ void App::run(int c)
     case C_NEWSUB: case C_NEWFN: case C_FORMAT: case C_SUBS:
         sourceCommand(c);
         break;
+    case C_CONTENTS: case C_INDEX: case C_TOPIC: helpCommand(c); break;
     case C_HELPKEYS: helpKeys(); break;
     case C_ABOUT: about(); break;
     case C_COMPILER: compilerDialog(); break;
