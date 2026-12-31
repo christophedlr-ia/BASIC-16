@@ -1,0 +1,455 @@
+== not running
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│   Sum&                                                                                                                       │
+│ • Sum& > 20                                                                                                                  │
+│   P(1).X * 2                                                                                                                 │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                1:1
+== stopped by a watch
+│                        ││    11 P(1).Title = "one"                                                                           ░
+│                        ││    12 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
+└────────────────────────┘│    13 FOR I% = 1 TO 20                                                                             ░
+┌─ Structure ────────[■]─┐│    14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││ ►  15 NEXT                                                                                         ░
+== the watches
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│   Sum&                          21                                                                                           │
+│ • Sum& > 20                     -1                                                                                           │
+│   P(1).X * 2                    10                                                                                           │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Sum& > 20 was 0, is -1                                                                                                   15:1
+== the condition
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 ┌─ Breakpoint Condition ───────────────────────────────[■]─┐                                 ░
+│                        ││    19 │                                                          │                                 ░
+│                        ││    20 │   Stop Only If: I% = 15                                  │                                 ░
+│                        ││    21 │                                                          │                                 ░
+│                        ││    22 │   [x] Active                                             │                                 ░
+│                        ││    23 │                                                          │                                 ░
+│                        ││    24 │                  OK            Cancel                    │                                 ░
+│                        ││    25 │                                                          │                                 ░
+│                        ││    26 └──────────────────────────────────────────────────────────┘                                 ░
+│                        ││    27     Count% = Count% + 1                                                                      ░
+│                        ││    28 END SUB                                                                                      ░
+== where it holds
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│   Sum&                          105                                                                                          │
+│ • Sum& > 20                     -1                                                                                           │
+│   P(1).X * 2                    10                                                                                           │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Breakpoint                                                                                                               14:1
+== I%
+┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
+│                        ││    25     Here% = │                                 │                                              ░
+│                        ││    26     IF Level│  I% = 15                        │                                              ░
+│                        ││    27     Count% =│                                 │                                              ░
+│                        ││    28 END SUB     └─────────────────────────────────■                                              ░
+│                        ││    29                                                                                              ░
+== P(1).X
+┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
+│                        ││    25     Here% = │                                 │                                              ░
+│                        ││    26     IF Level│  P(1) = {X = 5, TITLE = "one "} │                                              ░
+│                        ││    27     Count% =│                                 │                                              ░
+│                        ││    28 END SUB     └─────────────────────────────────■                                              ░
+│                        ││    29                                                                                              ░
+== from its field
+┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│               ┌─ Evaluate ──────────────────────────────────────────────────────────────────────────────[■]─┐                ░
+│               │                                                                                             │                ░
+│               │  P(0 TO 2) = {{X = 0, TITLE = STRING$(4, 0)}, {X = 5, TITLE = "one "}, {X = 0, TITLE = STRI │                ░
+│               │  NG$(4, 0)}}                                                                                │                ░
+│               │                                                                                             │                ░
+│               └─────────────────────────────────────────────────────────────────────────────────────────────■                ░
+== the selection: a comparison
+┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
+│                        ││    25     Here% = │                                 │                                              ░
+│                        ││    26     IF Level│  P(1).X = 5 = -1                │                                              ░
+│                        ││    27     Count% =│                                 │                                              ░
+│                        ││    28 END SUB     └─────────────────────────────────■                                              ░
+│                        ││    29                                                                                              ░
+== a long one
+┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│               ┌─ Evaluate ──────────────────────────────────────────────────────────────────────────────[■]─┐                ░
+│               │                                                                                             │                ░
+│               │  Long$ = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbb │                ░
+│               │  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"                                                   │                ░
+│               │                                                                                             │                ░
+│               └─────────────────────────────────────────────────────────────────────────────────────────────■                ░
+== a function of the program
+┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
+│                        ││    25     Here% = │                                 │                                              ░
+│                        ││    26     IF Level│  Twice%(7) + Count% = 15        │                                              ░
+│                        ││    27     Count% =│                                 │                                              ░
+│                        ││    28 END SUB     └─────────────────────────────────■                                              ░
+│                        ││    29                                                                                              ░
+== set
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 ┌─ Set Value ──────────────────────────────────────────[■]─┐                                 ░
+│                        ││    19 │                                                          │                                 ░
+│                        ││    20 │    Variable: I%                                          │                                 ░
+│                        ││    21 │                                                          │                                 ░
+│                        ││    22 │       Value: 19                                          │                                 ░
+│                        ││    23 │                                                          │                                 ░
+│                        ││    24 │                  OK            Cancel                    │                                 ░
+│                        ││    25 │                                                          │                                 ░
+│                        ││    26 └──────────────────────────────────────────────────────────┘                                 ░
+│                        ││    27     Count% = Count% + 1                                                                      ░
+│                        ││    28 END SUB                                                                                      ░
+== refused
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Su┌─ Set Value ──[■]─┐                                                     ░
+│                        ││    20 Sum& = Twice%(4)    │                  │                                                     ░
+│                        ││    21 LOCATE 5, 5: PRINT "│  Overflow        │                                                     ░
+│                        ││    22 END                 │                  │                                                     ░
+│                        ││    23                     │      ► OK ◄      │                                                     ░
+│                        ││    24 SUB Deep (Level%)   │                  │                                                     ░
+│                        ││    25     Here% = Level% *└──────────────────┘                                                     ░
+│                        ││    26     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    27     Count% = Count% + 1                                                                      ░
+│                        ││    28 END SUB                                                                                      ░
+== changed
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│   Sum&                          105                                                                                          │
+│ • Sum& > 20                     -1                                                                                           │
+│   P(1).X * 2                    10                                                                                           │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F8 Step   F10 Over   F5 Continue                                                                              4:1
+== calls
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ VALUES.BAS ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 ' values to look at and to change                                                            ↑
+│                        ││     2 TYPE Spot                                                                                    █
+│                        ││     3     X AS INTEGER                                                                             ░
+│                        ││     4     Title AS STRING * 4                                                                      ░
+│                        ││     5 END TYPE                                                                                     ░
+│                        ││     6 DECLARE FUNCTION Twice% (N%)                                                                 ░
+│                        ││     7 DECLARE SUB Deep (Level%)                                                                    ░
+│                        ││     8 DIM SHARED Count%                                                                            ░
+│                        ││     9 DIM P(2) AS Spot                                                                             ░
+│                        ││    10 P(1).X = 5                                                                                   ░
+│                        ││    11 P(1).Title = "one"                                                                           ░
+│                        ││    12 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
+└────────────────────────┘│    13 FOR I% = 1 TO 20                                                                             ░
+┌─ Structure ────────[■]─┐│•   14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│                        ││    24 SUB Deep (Level%)                                                                            ░
+│                        ││•►  25     Here% = Level% * 100                                                                     ░
+│                        ││    26     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    27     Count% = Count% + 1                                                                      ░
+│                        ││    28 END SUB                                                                                      ░
+│                        ││    29                                                                                              ░
+│                        ││    30 FUNCTION Twice% (N%)                                                                         ░
+│                        ││    31     Count% = Count% + 1                                                                      ░
+│                        ││    32     Twice% = N% * 2                                                                          ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ SUB DEEP (LEVEL% = 0)                     VALUES.BAS:25                                                                      │
+│ SUB DEEP (LEVEL% = 1)                     VALUES.BAS:26                                                                      │
+│ SUB DEEP (LEVEL% = 2)                     VALUES.BAS:26                                                                      │
+│ Module level                              VALUES.BAS:16                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Go to it, and show its variables   F8 Step   F10 Over   F5 Continue                                                25:1
+== the one before
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ Project ──────────[■]─┐┌─ VALUES.BAS ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ No project             ││     1 ' values to look at and to change                                                            ↑
+│                        ││     2 TYPE Spot                                                                                    █
+│                        ││     3     X AS INTEGER                                                                             ░
+│                        ││     4     Title AS STRING * 4                                                                      ░
+│                        ││     5 END TYPE                                                                                     ░
+│                        ││     6 DECLARE FUNCTION Twice% (N%)                                                                 ░
+│                        ││     7 DECLARE SUB Deep (Level%)                                                                    ░
+│                        ││     8 DIM SHARED Count%                                                                            ░
+│                        ││     9 DIM P(2) AS Spot                                                                             ░
+│                        ││    10 P(1).X = 5                                                                                   ░
+│                        ││    11 P(1).Title = "one"                                                                           ░
+│                        ││    12 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
+└────────────────────────┘│    13 FOR I% = 1 TO 20                                                                             ░
+┌─ Structure ────────[■]─┐│•   14     Sum& = Sum& + I%                                                                         ░
+│ Nothing to show        ││    15 NEXT                                                                                         ░
+│                        ││    16 Deep 2                                                                                       ░
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│                        ││    24 SUB Deep (Level%)                                                                            ░
+│                        ││•►  25     Here% = Level% * 100                                                                     ░
+│                        ││ →  26     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    27     Count% = Count% + 1                                                                      ░
+│                        ││    28 END SUB                                                                                      ░
+│                        ││    29                                                                                              ░
+│                        ││    30 FUNCTION Twice% (N%)                                                                         ░
+│                        ││    31     Count% = Count% + 1                                                                      ░
+│                        ││    32     Twice% = N% * 2                                                                          ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ SUB DEEP (LEVEL% = 0)                     VALUES.BAS:25                                                                      │
+│ SUB DEEP (LEVEL% = 1)                     VALUES.BAS:26                                                                      │
+│ SUB DEEP (LEVEL% = 2)                     VALUES.BAS:26                                                                      │
+│ Module level                              VALUES.BAS:16                                                                      │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Go to it, and show its variables   F8 Step   F10 Over   F5 Continue                                               26:20
+== its variables
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ HERE% = 100                                                                                                                  │
+│ LEVEL% = 1                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Change   F8 Step   F10 Over   F5 Continue                                                                         26:20
+== the marks have moved
+│                        ││    19 SCREEN 12                                                                                    ░
+│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    22 Sum& = Twice%(4)                                                                             ░
+│                        ││    23 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    24 END                                                                                          ░
+│                        ││    25                                                                                              ░
+│                        ││    26 SUB Deep (Level%)                                                                            ░
+│                        ││•►  27     Here% = Level% * 100                                                                     ░
+│                        ││    28     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    29     Count% = Count% + 1                                                                      ░
+│                        ││    30 END SUB                                                                                      ░
+== a step
+│                        ││    19 SCREEN 12                                                                                    ░
+│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    22 Sum& = Twice%(4)                                                                             ░
+│                        ││    23 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    24 END                                                                                          ░
+│                        ││    25                                                                                              ░
+│                        ││    26 SUB Deep (Level%)                                                                            ░
+│                        ││•   27     Here% = Level% * 100                                                                     ░
+│                        ││ ►  28     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    29     Count% = Count% + 1                                                                      ░
+│                        ││    30 END SUB                                                                                      ░
+│                        ││    31                                                                                              ░
+│                        ││    32 FUNCTION Twice% (N%)                                                                         ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ HERE% = 0                                                                                                                    │
+│ LEVEL% = 0                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F8 Step   F10 Over   F5 Continue                                                                             28:1
+== to a line of the new text
+│                        ││    17 NEXT                                                                                         ░
+│                        ││    18 Deep 2                                                                                       ░
+│                        ││    19 SCREEN 12                                                                                    ░
+│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    22 Sum& = Twice%(4)                                                                             ░
+│                        ││ ►  23 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││    24 END                                                                                          ░
+│                        ││    25                                                                                              ░
+│                        ││    26 SUB Deep (Level%)                                                                            ░
+│                        ││    27     Here% = Level% * 100                                                                     ░
+│                        ││    28     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    29     Count% = Count% + 1                                                                      ░
+│                        ││    30 END SUB                                                                                      ░
+== check: 0 wrong
+== output: mode 18
+== another step
+│                        ││    19 SCREEN 12                                                                                    ░
+│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    22 Sum& = Twice%(4)                                                                             ░
+│                        ││    23 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││ ►  24 END                                                                                          ░
+│                        ││    25                                                                                              ░
+│                        ││    26 SUB Deep (Level%)                                                                            ░
+│                        ││    27     Here% = Level% * 100                                                                     ░
+│                        ││    28     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    29     Count% = Count% + 1                                                                      ░
+│                        ││    30 END SUB                                                                                      ░
+│                        ││    31                                                                                              ░
+│                        ││    32 FUNCTION Twice% (N%)                                                                         ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ COUNT% = 5                                                                                                                   │
+│ I% = 21                                                                                                                      │
+│ LONG$ = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb │
+│ P(0 TO 2) = {{X = 0, TITLE = STRING$(4, 0)}, {X = 5, TITLE = "one "}, {X = 0, TITLE = STRING$(4, 0)}}                        │
+│ SUM& = 8                                                                                                                     │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F8 Step   F10 Over   F5 Continue                                                                             24:1
+== a new line
+┌─ Structure ────────[■]─┐│    14 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
+│ Nothing to show        ││    15 FOR I% = 1 TO 20                                                                             ░
+│                        ││    16     Sum& = Sum& + I%                                                                         ░
+│                        ││    17 NEXT                                                                                         ░
+│                        ││    18 Deep 2                                                                                       ░
+│                        ││    19 SCREEN┌─ Run to Cursor ──────────────────────────[■]─┐                                       ░
+│                        ││    20 CIRCLE│                                              │                                       ░
+│                        ││    21 PRINT │  This line is not in the program: it is new  │                                       ░
+│                        ││    22 Sum& =│                                              │                                       ░
+│                        ││    23 LOCATE│                    ► OK ◄                    │                                       ░
+│                        ││ ►  24 END   │                                              │                                       ░
+│                        ││    25       └──────────────────────────────────────────────┘                                       ░
+│                        ││    26 SUB Deep (Level%)                                                                            ░
+│                        ││    27     Here% = Level% * 100                                                                     ░
+== as before
+│                        ││    17 SCREEN 12                                                                                    ░
+│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
+│                        ││    20 Sum& = Twice%(4)                                                                             ░
+│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│                        ││ ►  22 END                                                                                          ░
+│                        ││    23                                                                                              ░
+│                        ││    24 SUB Deep (Level%)                                                                            ░
+│                        ││    25     Here% = Level% * 100                                                                     ░
+│                        ││    26     IF Level% THEN Deep Level% - 1                                                           ░
+│                        ││    27     Count% = Count% + 1                                                                      ░
+│                        ││    28 END SUB                                                                                      ░
+│                        ││    29                                                                                              ░
+│                        ││    30 FUNCTION Twice% (N%)                                                                         ░
+== ended
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ The program is not running                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ The program ended (exit code 0)                                                                                           8:1
+== output: mode 3
+== check: 0 wrong

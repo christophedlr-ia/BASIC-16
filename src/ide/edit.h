@@ -16,9 +16,31 @@ struct Finder {
     bool matchCase, whole;
 };
 
-class Editor {
+/* What the margin and the color of a line show */
+enum {
+    MK_BREAK = 1, MK_OFF = 2,           /* a breakpoint; not active */
+    MK_STOP = 4,                        /* the program is stopped there */
+    MK_CALL = 8,                        /* ... in a procedure called there */
+    MK_HERE = 16                        /* the whole line */
+};
+struct LineMark {
+    int line, kinds;
+    int col;                            /* MK_HERE: from this byte on */
+};
+
+class Editor;
+
+/* Told when the lines of a file move */
+class EditorWatcher {
+public:
+    virtual ~EditorWatcher() {}
+    virtual void moved(Editor &e, const LineMove &m) = 0;
+};
+
+class Editor : private LineWatcher {
 public:
     Editor();
+    static EditorWatcher *watcher;
     Text text;
     char path[PATH_SIZE];               /* "": never saved */
     FileMark mark;                      /* the file when it was read */
@@ -28,7 +50,8 @@ public:
     const char *name() const;
 
     /* r: inside the frame */
-    void draw(Screen &s, const Rect &r, bool active, bool numbers);
+    void draw(Screen &s, const Rect &r, bool active, bool numbers,
+              const LineMark *marks = 0, int count = 0);
     /* True: it was for the text. k: not a command of the menus */
     bool key(Key k);
     /* It waits for the second key of Ctrl+Q */
@@ -44,6 +67,11 @@ public:
     void select(Pos a, Pos b);
     void selectAll();
     void go(int line);                  /* from 0 */
+    /* The expression at the cursor, or the selection: "A(I).NAME$". False:
+       none, or too long */
+    bool expression(char *buf, int size) const;
+    /* Takes back all that is not in the file */
+    void giveUp();
     /* Instead of the selection, if there is one */
     void insert(const char *s, int n);
     void undo(bool again);
@@ -58,6 +86,11 @@ public:
     static bool over;                   /* overtype */
 
 private:
+    virtual void moved(const LineMove &m)
+    {
+        if (watcher)
+            watcher->moved(*this, m);
+    }
     int visual(int line, int col) const;
     int colAt(int line, int v) const;
     int gutter(bool numbers) const;

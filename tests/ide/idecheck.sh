@@ -8,9 +8,13 @@
 # NAME.opt: switches of IDE16; NAME.ini: the options to begin with, NAME.ino:
 # those written at the end; files/NAME: the test runs in a copy of it;
 # NAME.dos: the screens under DOS, if they are others (programs only run
-# there). -r writes NAME.scr and NAME.ino from the host, NAME.dos from DOS (to
-# be checked by hand). B16_ONLY="NAME ..." runs only these.
+# there); NAME.con: under DOS, the console is not redirected, so that what a
+# program prints is on its screen. -r writes NAME.scr and NAME.ino from the
+# host, NAME.dos from DOS (to be checked by hand). B16_ONLY="NAME ..." runs
+# only these. In B16_JOBS (4) parts at the same time (tests/shards.sh).
 set -eu
+B16_JOBS=${B16_JOBS:-4}
+. "$(dirname "$0")/../shards.sh"
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 record=0
@@ -25,9 +29,7 @@ names=
 printf '@ECHO OFF\r\nSET LIB=F:\\\r\n' > "$work/DOS/RUN.BAT"
 for f in "$here"/*.key; do
     n=$(basename "$f" .key)
-    if [ -n "${B16_ONLY:-}" ]; then
-        case " $B16_ONLY " in *" $n "*) ;; *) continue ;; esac
-    fi
+    ! shard_skip "$n" || continue
     names="$names $n"
     opt=
     [ ! -f "$here/$n.opt" ] || opt=$(cat "$here/$n.opt")
@@ -50,12 +52,15 @@ for f in "$here"/*.key; do
         [ ! -f "$here/$n.ini" ] || cp "$work/HOST/$n.INI" "$here/$n.ino"
     fi
     sed 's/$/\r/' "$f" > "$work/DOS/$n.KEY"
-    printf 'E:\\IDE16 %s /KEYS:C:\\%s.KEY /OUT:C:\\%s.SCR > C:\\%s.LOG\r\n' \
-        "$(echo "$opt" | sed 's/-\([A-Z]\)/\/\1/g')" "$n" "$n" "$n" \
+    log="> C:\\$n.LOG"
+    [ ! -f "$here/$n.con" ] || { log=; : > "$work/DOS/$n.LOG"; }
+    printf 'E:\\IDE16 %s /KEYS:C:\\%s.KEY /OUT:C:\\%s.SCR %s\r\n' \
+        "$(echo "$opt" | sed 's/-\([A-Z]\)/\/\1/g')" "$n" "$n" "$log" \
         >> "$work/DOS/RUN.BAT"
     [ -z "$up" ] || printf 'CD ..\r\n' >> "$work/DOS/RUN.BAT"
 done
 printf 'EXIT\r\n' >> "$work/DOS/RUN.BAT"
+[ -n "$names" ] || { echo "IDE: 0 passed"; exit 0; }
 
 # (DOSBox SVN's dynamic core crashes when a 32-bit program has run five others)
 sed 's/^core=.*/core=normal/' "$root/tests/dos/dosbox.conf" > "$work/dosbox.conf"
@@ -89,7 +94,7 @@ for n in $names; do
     if [ $ok = 1 ]; then pass=$((pass + 1)); else fail=1; fi
 done
 # in a terminal of Linux
-if [ -z "${B16_ONLY:-}" ] && command -v python3 > /dev/null; then
+if [ -z "${B16_ONLY:-}" ] && [ "${B16_SHARD%/*}" = 0 ] && command -v python3 > /dev/null; then
     timeout 30 python3 "$here/term.py" "$host/ide16" > "$work/term" 2>&1 ||
         echo "(failed or timed out)" >> "$work/term"
     [ $record = 0 ] || cp "$work/term" "$here/term.scr"

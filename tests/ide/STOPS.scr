@@ -1,0 +1,370 @@
+== begun
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•    6         Age% = Age% + Years%                 ░
+│                        ││     7     END SUB                                  ░
+│                        ││     8                                              ░
+│                        ││     9     FUNCTION Old% ()                         ░
+│                        ││    10         Old% = Age% > 5                      ░
+│                        ││    11     END FUNCTION                             ░
+│                        ││    12 END CLASS                                    ░
+└────────────────────────┘│    13                                              ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ BC16 /NOLOGO /ZI PET.CLS,PET.OBJ;                                            ↑
+│                                                                              ░
+│     0 Warning Error(s)                                                       ░
+│     0 Severe  Error(s)                                                       ░
+│ BC16 /NOLOGO /ZI TOOLS.BAS,TOOLS.OBJ;                                        ░
+│                                                                              ░
+│     0 Warning Error(s)                                                       ░
+│     0 Severe  Error(s)                                                       ░
+│ LINK16 /NOLOGO /BATCH /NOD /CO MAIN.OBJ+PET.OBJ+TOOLS.OBJ,ZOO.EXE,NUL,B16RT. █
+│ ZOO.EXE : made                                                               ↓
+└──────────────────────────────────────────────────────────────────────────────┘
+ Programs are debugged under DOS                                           6:1
+== check: 0 wrong
+== in a method
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•    6         Age% = Age% + Years%                 ░
+│                        ││     7     END SUB                                  ░
+│                        ││     8                                              ░
+│                        ││     9     FUNCTION Old% ()                         ░
+│                        ││    10         Old% = Age% > 5                      ░
+│                        ││    11     END FUNCTION                             ░
+│                        ││    12 END CLASS                                    ░
+└────────────────────────┘│    13                                              ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ ZOO.EXE : up to date                                                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Programs run under DOS                                                    6:1
+== check: 0 wrong
+== out of it
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•    6         Age% = Age% + Years%                 ░
+│                        ││     7     END SUB                                  ░
+│                        ││     8                                              ░
+│                        ││     9     FUNCTION Old% ()                         ░
+│                        ││    10         Old% = Age% > 5                      ░
+│                        ││    11     END FUNCTION                             ░
+│                        ││    12 END CLASS                                    ░
+└────────────────────────┘│    13                                              ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ ZOO.EXE : up to date                                                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save   Ctrl+Tab Next file                           6:1
+== in another module
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•    6         Age% = Age% + Years%                 ░
+│                        ││     7     END SUB                                  ░
+│                        ││     8                                              ░
+│                        ││     9     FUNCTION Old% ()                         ░
+│                        ││    10         Old% = Age% > 5                      ░
+│                        ││    11     END FUNCTION                             ░
+│                        ││    12 END CLASS                                    ░
+└────────────────────────┘│    13                                              ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ ZOO.EXE : up to date                                                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Programs are debugged under DOS                                           6:1
+== another value
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│   Rex                                                                        │
+│   Age%                                                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+== a file without a name
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS │ UNTITLED.BAS * ──────────[■]─┐
+│ ► MAIN.BAS             ││•    1 PRINT 1                                      │
+│   PET.CLS              ││                                                    │
+│   TOOLS.BAS            ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+== ZOO.SES
+' BASIC-16: what was open
+open = 1 1 MAIN.BAS
+current = 6 1 PET.CLS
+break = 6 1 PET.CLS
+watch = Rex
+watch = Age%
+<
+== found again
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•    6 .Nick   "Max"                                ░
+│                        ││     7         Age% = Age% + Years%                 ░
+│                        ││     8     END SUB                                  ░
+│                        ││     9                                              ░
+│                        ││    10     FUNCTION Old% ()                         ░
+│                        ││    11         Old% = Age% > 5                      ░
+│                        ││    12     END FUNCTION                             ░
+└────────────────────────┘│    13 END CLASS                                    ░
+┌─ Structure ────────[■]─┐│    14                                              ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ The program is not running                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                  6:1
+== moved
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ The program is not running                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+== back
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ The program is not running                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+== stopped again
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•    6 .Nick   "Max"                                ░
+│                        ││     7         Age% = Age% + Years%                 ░
+│                        ││     8     END SUB                                  ░
+│                        ││     9                                              ░
+│                        ││    10     FUNCTION Old% ()                         ░
+│                        ││    11         Old% = Age% > 5                      ░
+│                        ││    12     END FUNCTION                             ░
+└────────────────────────┘│    13 END CLASS                                    ░
+┌─ Structure ────────[■]─┐│    14                                              ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ PET.CLS(6,1) : error : Statement unrecognizable                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Statement unrecognizable                                                  6:1

@@ -104,7 +104,6 @@ public:
 
     /* "NAME = value" */
     void line(const Var &v, const char *name, Sink &out);
-    void show(const Var &v, Sink &out);
     /* All variables of the procedure, or of the module level */
     void list(const Frame &f, bool module, Sink &out);
     /* "(X = 1, S$ = "a")": the parameters */

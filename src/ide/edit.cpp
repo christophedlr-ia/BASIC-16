@@ -17,15 +17,17 @@ namespace b16 {
 enum { TAB = 8, STEP = 4 };             /* tabs in files; the Tab key */
 
 bool Editor::over = false;
+EditorWatcher *Editor::watcher = 0;
 
 Editor::Editor() : full(false), wanted(0), top_(0), left_(0),
-    want_(0), rows_(1), cols_(1), follow_(true), ctrlQ_(false)
+    want_(0), rows_(20), cols_(1), follow_(true), ctrlQ_(false)
 {
     path[0] = '\0';
     mark.time = 0;
     mark.size = -1;
     cur.set(0, 0);
     anchor_ = cur;
+    text.watcher = this;
 }
 
 const char *Editor::name() const
@@ -65,7 +67,8 @@ int Editor::gutter(bool numbers) const
 
 /* ------------------------------------------------------------------ */
 
-void Editor::draw(Screen &s, const Rect &r, bool active, bool numbers)
+void Editor::draw(Screen &s, const Rect &r, bool active, bool numbers,
+                  const LineMark *marks, int count)
 {
     static const U8 colors[TK_KINDS] = { A_TEXT, A_KEYWORD, A_TYPE, A_STRING,
                                          A_NUMBER, A_COMMENT };
@@ -95,16 +98,39 @@ void Editor::draw(Screen &s, const Rect &r, bool active, bool numbers)
             sprintf(num, "%*d", g - 3, line + 1);
             s.text(r.x + 2, r.y + y, A_FAINT, num);
         }
+        int kinds = 0, from = 0, back = 0;
+        for (int m = 0; m < count; ++m)
+            if (marks[m].line == line) {
+                kinds |= marks[m].kinds;
+                if (marks[m].kinds & MK_HERE)
+                    from = marks[m].col;
+            }
+        if (kinds & (MK_BREAK | MK_OFF))
+            s.put(r.x, r.y + y, kinds & MK_BREAK ? 0x07 : 0x09, A_BREAK);
+        if (kinds & (MK_STOP | MK_CALL))
+            s.put(r.x + 1, r.y + y, kinds & MK_STOP ? 0x10 : 0x1A, A_STOP);
         Rect c;
         c.set(r.x + g, r.y + y, cols_, 1);
         s.clip(c);
+        if (kinds & (MK_HERE | MK_BREAK)) {
+            back = kinds & MK_HERE ? A_STOP_LINE : A_BREAK_LINE;
+            Rect l = c;
+            l.x += visual(line, from < n ? from : 0) - left_;
+            if (l.x < c.x)
+                l.x = c.x;
+            l.w = c.right() - l.x;
+            s.fill(l, ' ', back);
+        }
         while (i < n && at < left_ + cols_) {
             TokenKind k;
             int end = i + nextToken(t, t + i, n - i, k, state);
             for (; i < end; ++i) {
                 Pos p;
                 p.set(line, i);
-                int attr = !(p < a) && p < b ? A_SELECT : colors[k];
+                int attr = !(p < a) && p < b ? (back ? A_SELECT_ON : A_SELECT)
+                         : !back || i < from ? colors[k]
+                         : k == TK_TYPE ? back
+                         : (back & 0xF0) | (colors[k] & 15);
                 int to = t[i] == '\t' ? (at / TAB + 1) * TAB : at + 1;
                 for (; at < to; ++at)
                     s.put(c.x + at - left_, c.y, t[i] == '\t' ? ' ' : (U8)t[i],
@@ -526,6 +552,69 @@ void Editor::mouse(const Event &e, const Rect &r, bool numbers)
         return;
     }
     move(p, e.type == EV_MOVE);
+}
+
+/* A name with its fields and subscripts, the cursor being in one of the
+   names; the closing parenthesis ends it */
+bool Editor::expression(char *buf, int size) const
+{
+    const char *s = text.line(cur.line);
+    int n = text.length(cur.line), i = cur.col, to;
+    if (selected()) {
+        Pos a, b;
+        range(a, b);
+        if (a.line != b.line)
+            return false;
+        i = a.col;
+        to = b.col;
+    } else {
+        for (;;) {
+            while (i > 0 && (isWordChar(s[i - 1]) || s[i - 1] == '.'))
+                --i;
+            if (i < 2 || s[i] != '.' || s[i - 1] != ')')
+                break;
+            int depth = 0;              /* the subscripts before a field */
+            do
+                depth += s[--i] == ')' ? 1 : s[i] == '(' ? -1 : 0;
+            while (i > 0 && depth);
+        }
+        if (i == n || !isalpha((U8)s[i]))
+            return false;
+        to = i;
+        while (to < n) {
+            while (to < n && (isWordChar(s[to]) || strchr("$%&!#@", s[to])))
+                ++to;
+            if (to < n && s[to] == '(' && to > cur.col - 1) {
+                int depth = 0, end = to;
+                bool quoted = false;
+                do {
+                    char c = s[end++];
+                    quoted = quoted != (c == '"');
+                    depth += quoted ? 0 : c == '(' ? 1 : c == ')' ? -1 : 0;
+                } while (end < n && depth);
+                if (depth)
+                    break;
+                to = end;
+            }
+            if (to + 1 < n && s[to] == '.' && isalpha((U8)s[to + 1]) &&
+                to < cur.col)
+                ++to;
+            else
+                break;
+        }
+    }
+    if (to <= i || to - i >= size)
+        return false;
+    memcpy(buf, s + i, to - i);
+    buf[to - i] = '\0';
+    return true;
+}
+
+void Editor::giveUp()
+{
+    Pos a, b;
+    while (text.modified() && text.canUndo() && text.undo(a, b))
+        ;
 }
 
 /* ------------------------------------------------------------------ */

@@ -138,7 +138,8 @@ void Screens::restore(const VideoState &s)
     setBios(s.bios);
 }
 
-Screens::Screens() : on_(false), always_(false), program_(true), shown_(0)
+Screens::Screens() : owner_(0), on_(false), always_(false), program_(true),
+    known_(false), shown_(0)
 {
     mine_.mem = its_.mem = 0;
 }
@@ -166,8 +167,38 @@ bool Screens::begin(bool always)
     return true;
 }
 
+bool Screens::begin(bool always, ScreenOwner *owner)
+{
+    if ((Target::bios(0x10, 0x1A00, 0, 0, 0) & 0xFF) != 0x1A)
+        return false;                   /* no VGA */
+    if (!its_.mem)
+        its_.mem = (U8 *)malloc(4UL * PLANE);
+    if (!its_.mem)
+        return false;
+    owner_ = owner;
+    always_ = always;
+    known_ = false;
+    Target::bios(0x10, 0x0003, 0, 0, 0);
+    program_ = on_ = true;
+    return true;
+}
+
+void Screens::look(void (*wait)(void *), void *arg)
+{
+    if (!known_ || !owner_)
+        return;
+    restore(its_);
+    wait(arg);
+    owner_->back();
+}
+
 void Screens::end()
 {
+    if (owner_) {
+        toDebugger();
+        on_ = false;
+        return;
+    }
     toProgram();
     on_ = false;
 }
@@ -176,7 +207,8 @@ void Screens::toProgram()
 {
     if (!on_ || program_)
         return;
-    save(mine_);
+    if (!owner_)
+        save(mine_);
     restore(its_);
     program_ = true;
     ++shown_;
@@ -187,7 +219,11 @@ void Screens::toDebugger()
     if (!on_ || !program_)
         return;
     save(its_);
-    restore(mine_);
+    known_ = true;
+    if (owner_)
+        owner_->back();
+    else
+        restore(mine_);
     program_ = false;
 }
 

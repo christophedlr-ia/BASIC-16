@@ -58,21 +58,21 @@
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │                                                          ↑                                 │
-│                        ││       │ Search                                                   ░                                 │
-│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ↑                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
-└────────────────────────┘│       │                                                          ░                                 │
-┌─ Structure ────────[■]─┐│       │ Build                                                    ░                                 │
-│ Nothing to show        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       ░                                 │
 │                        ││       │                                                          ░                                 │
+│                        ││       │ Build                                                    ░                                 │
+└────────────────────────┘│       │   Alt+F8            Next Error                           ░                                 │
+┌─ Structure ────────[■]─┐│       │   Alt+F7            Previous Error                       ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
 │                        ││       │   Shift+F9          Evaluate                             ░                                 │
 │                        ││       │                                                          ░                                 │
@@ -193,7 +193,7 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+ Ins Add   Enter Change   Del Remove   Space Stops   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
 == no such key: FE00
 == pointer: at 127 47
 == pointer: at 0 0

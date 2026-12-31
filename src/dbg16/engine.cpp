@@ -41,13 +41,18 @@ void Engine::end()
     target_.end();
 }
 
-const char *Engine::open(const char *path)
+void Engine::close()
 {
     kill();
     if (f_)
         fclose(f_);
     f_ = 0;
     map_.clear();
+}
+
+const char *Engine::open(const char *path)
+{
+    close();
     memset(points_, 0, sizeof points_);
     memset(pixels_, 0, sizeof pixels_);
     memset(&defSeg_, 0, sizeof defSeg_);
@@ -410,6 +415,7 @@ void Engine::ended()
         points_[i].orig = BP_OPCODE;
     for (int k = 0; k < PIXELS; ++k)
         pixels_[k].orig = BP_OPCODE;
+    screens().ended();
     screens().toDebugger();
     for (StmtRun *u = map_.runs(); u; u = u->next)
         for (unsigned k = 0; k < u->count; ++k)

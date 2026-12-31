@@ -13,7 +13,8 @@ namespace b16 {
 App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
     panel_(P_EDIT), inPanel_(true), zoomed_(false), tab_(0), docs_(0),
     doc_(0), firstTab_(0), clip_(0), clipSize_(0), numbers_(true), hasPrj_(false),
-    prjItems_(prj_), errors_(lines_), windows_(0),
+    prjItems_(prj_), errors_(lines_), moved_(0), catch_(false), fresh_(false), frame_(0),
+    windows_(0),
     lastWindow_(0), menu_(-1), item_(0), message_(0), dirty_(true), quit_(false),
     mouseX_(-1), mouseY_(-1), drag_(D_NONE), dragX_(0), dragY_(0), border_(-1)
 {
@@ -23,6 +24,12 @@ App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
     prjList_.items = &prjItems_;
     buildList_.items = &lines_;
     errorList_.items = &errors_;
+    breakList_.items = &breaks_;
+    watchList_.items = &watches_;
+    localList_.items = &locals_;
+    callList_.items = &calls_;
+    stopAt_.line = frameAt_.line = -1;
+    Editor::watcher = this;
     currentDirectory(start_);
     if (!fullPath(start_, ".", dir_))
         strcpy(dir_, start_);
@@ -33,6 +40,8 @@ App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
 
 App::~App()
 {
+    Editor::watcher = 0;
+    ended();
     while (windows_)
         delete win_[--windows_];
     while (docs_)
@@ -71,6 +80,7 @@ void App::tools(const char *program)
 
 const char *App::end()
 {
+    endDebug(0);
     saveSession();
     keepLayout();
     d_->close();
@@ -232,6 +242,8 @@ int App::ask(const char *title, const char *text, const char *buttons,
     int width = (int)strlen(text) + 6;
     if (width < w + 4)
         width = w + 4;
+    if (width < (int)strlen(title) + 11)
+        width = strlen(title) + 11;
     Dialog d(title, width, 7);
     d.label(2, 1, text);
     int x = (width - 2 - w + 2) / 2;
@@ -403,6 +415,8 @@ void App::key(Key k)
         tab_ = (tab_ + (k == KEY_LEFT ? n - 1 : 1)) % n;
         return;
     }
+    if (inPanel_ && panel_ == P_BOTTOM && bottomKey(k))
+        return;
     List *l = inPanel_ ? listOf(panel_) : 0;
     if (l && k == KEY_ENTER) {
         choose(panel_);
@@ -529,8 +543,9 @@ List *App::listOf(int p)
 {
     List *l = p == P_PROJECT && hasPrj_ ? &prjList_
             : p != P_BOTTOM ? 0
-            : tab_ == T_BUILD ? &buildList_
-            : tab_ == T_ERRORS ? &errorList_ : 0;
+            : tab_ == T_WATCHES ? &watchList_ : tab_ == T_LOCALS ? &localList_
+            : tab_ == T_CALLS ? &callList_ : tab_ == T_BREAKS ? &breakList_
+            : tab_ == T_BUILD ? &buildList_ : &errorList_;
     return l && l->items->count() ? l : 0;
 }
 
@@ -546,6 +561,8 @@ void App::choose(int p)
 {
     if (p == P_PROJECT)
         openSelected();
+    else if (tab_ < T_BUILD)
+        bottomKey(KEY_ENTER);
     else if (tab_ == T_ERRORS)
         goToError(errorList_.sel);
     else if (tab_ == T_BUILD) {
@@ -640,6 +657,8 @@ bool App::enabled(int c) const
     case C_ZOOM: return !w;
     case C_CLOSEWIN: return w || panel_ != P_EDIT || docs_;
     case C_NEXTTAB: return !w && tabCount(panel_) > 1;
+    case C_DISPLAY: return !debug_.on();
+    case C_OUTPUT: return debug_.hasScreen();
     }
     if (c >= C_NEW && c <= C_SAVEALL || c >= C_UNDO && c <= C_SELALL ||
         c >= C_FIND && c <= C_GOTO)
@@ -648,6 +667,8 @@ bool App::enabled(int c) const
         return projectEnabled(c);
     if (c >= C_COMPILE && c <= C_CONT)
         return buildEnabled(c);
+    if (c >= C_STEP && c <= C_WHERE)
+        return debugEnabled(c);
     return true;
 }
 
@@ -659,6 +680,7 @@ bool App::checked(int c) const
     case C_BOTTOM: return layout_.shown(P_BOTTOM);
     case C_ZOOM: return zoomed_;
     case C_NUMBERS: return numbers_;
+    case C_CATCH: return catch_;
     }
     return false;
 }
@@ -705,6 +727,7 @@ void App::run(int c)
             showPanel(panel_, false);
         break;
     case C_LIST: list(); break;
+    case C_OUTPUT: debug_.output(script.on() ? script.out() : 0); break;
     case C_DISPLAY: displayDialog(); break;
     case C_KEYS: keyDialog(); break;
     case C_HELPKEYS: helpKeys(); break;
@@ -715,6 +738,8 @@ void App::run(int c)
             projectCommand(c);
         else if (c >= C_COMPILE && c <= C_CONT)
             buildCommand(c);
+        else if (c >= C_STEP && c <= C_WHERE)
+            debugCommand(c);
         else
             docCommand(c);
     }

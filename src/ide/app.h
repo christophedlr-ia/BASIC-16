@@ -5,6 +5,7 @@
 #define B16_IDE_APP_H
 
 #include "commands.h"
+#include "debug.h"
 #include "edit.h"
 #include "layout.h"
 #include "messages.h"
@@ -26,8 +27,9 @@ public:
     /* The next event; EV_QUIT at the end */
     void next(Event &e, Screen &s, Display &d);
     int locks;
+    FILE *out() const { return out_; }
 private:
-    void shot(Screen &s, const char *name);
+    void shot(Screen &s, const char *name, int y0, int h);
     void colors(Screen &s);
     void check(Screen &s, Display &d);
     void speed(Screen &s, Display &d);
@@ -47,10 +49,57 @@ private:
     Project &p_;
 };
 
+struct Break {
+    char file[PATH_SIZE];               /* App::fileKey() */
+    int line;                           /* from 0 */
+    char condition[80];
+    bool on;
+    const char *trouble;                /* why the program does not have it */
+};
+
+class BreakItems : public Items {
+public:
+    enum { MAX = 32 };
+    BreakItems() : n(0) {}
+    Break at[MAX];
+    int n;
+    int find(const char *file, int line) const;     /* -1 */
+    bool add(const char *file, int line);
+    void remove(int i);
+    virtual int count() { return n; }
+    virtual void item(int i, char *buf, int size);
+};
+
+struct WatchItem {
+    char text[80];
+    bool stops;                         /* the program, when it changes */
+    int number;                         /* Debug::watch() */
+    char value[200];
+};
+
+class WatchItems : public Items {
+public:
+    enum { MAX = 32, STOPS = 6 };
+    WatchItems() : n(0) {}
+    WatchItem at[MAX];
+    int n;
+    WatchItem *add(const char *text, bool stops);
+    void remove(int i);
+    virtual int count() { return n; }
+    virtual void item(int i, char *buf, int size);
+};
+
+/* What has moved in a file since the program was built */
+struct MovedFile {
+    MovedFile *next;
+    LineLog log;
+    char file[PATH_SIZE];
+};
+
 /* The tabs of the bottom panel */
 enum { T_WATCHES, T_LOCALS, T_CALLS, T_BREAKS, T_BUILD, T_ERRORS };
 
-class App {
+class App : private EditorWatcher {
 public:
     App();
     ~App();
@@ -84,7 +133,7 @@ public:
 private:
     friend class SwitchList;
     friend class KeyDialog;
-    enum { WINDOWS = 16, DOCS = 64 };
+    enum { WINDOWS = 16, DOCS = 64, MARKS = BreakItems::MAX + 2 };
 
     /* app.cpp */
     bool next(Event &e);                /* false: leave */
@@ -155,6 +204,32 @@ private:
     void start();
     bool buildEnabled(int cmd) const;
     void buildCommand(int cmd);
+
+    /* stops.cpp */
+    virtual void moved(Editor &e, const LineMove &m);
+    void fileKey(const Editor &e, char *out) const;
+    void renamed(const char *was, const char *now);
+    void unmarked(const char *file);
+    MovedFile *movedFile(const char *file, bool make);
+    int marks(LineMark *m) const;       /* of the current file */
+    bool startDebug(bool &begun);
+    void debugGo(DebugGo how, bool toCursor);
+    void stopped(bool first);
+    void showFrame(int i, bool go);
+    void refresh();
+    void ended();
+    bool endDebug(const char *title);   /* title: asks first */
+    void toggleBreak();
+    void conditionDialog();
+    void watchDialog(int i);            /* -1: a new one */
+    void evaluate();
+    void setDialog();
+    void askExpression(char *buf, int size);
+    bool bottomKey(Key k);
+    bool debugEnabled(int cmd) const;
+    void debugCommand(int cmd);
+    void saveMarks(FILE *f) const;
+    bool loadMark(const char *line);    /* true: it was one */
 
     /* A message in the status bar, up to the next key */
     void note(const char *text);
@@ -234,6 +309,19 @@ private:
     Errors errors_;
     List buildList_, errorList_;
     char buildDir_[PATH_SIZE];
+
+    Debug debug_;
+    BreakItems breaks_;
+    WatchItems watches_;
+    Lines locals_, calls_;
+    List breakList_, watchList_, localList_, callList_;
+    MovedFile *moved_;
+    bool catch_;                        /* stop at all errors */
+    bool fresh_;                        /* loaded, not stopped yet */
+    int frame_;                         /* the call that is looked at */
+    /* the statement where it is stopped, and that of frame_, as the text is
+       now; line -1: none */
+    struct { char file[PATH_SIZE]; int line, col; } stopAt_, frameAt_;
     char note_[120];
 
     Window *win_[WINDOWS];              /* the last one is above */

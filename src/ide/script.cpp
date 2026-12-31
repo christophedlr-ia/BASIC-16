@@ -9,6 +9,7 @@
  *   pointer X Y           the mouse driver itself goes there
  *   locks N               1: Num Lock, 2: Caps Lock
  *   shot [TITLE]          the screen, as a text (UTF-8)
+ *   part Y H [TITLE]      H lines of it, from line Y
  *   colors                its colors: background and color, for how many cells
  *   check                 is each cell what the video card shows?
  *   dump FILE             the picture (PPM)
@@ -44,11 +45,11 @@ bool Script::open(const char *keys, const char *out)
     return in_ != 0;
 }
 
-void Script::shot(Screen &s, const char *name)
+void Script::shot(Screen &s, const char *name, int y0, int h)
 {
     char u[8];
     fprintf(out_, "== %s\n", name);
-    for (int y = 0; y < s.rows(); ++y) {
+    for (int y = y0; y < s.rows() && y < y0 + h; ++y) {
         int n = s.cols();
         while (n && s.at(n - 1, y).ch == ' ')
             --n;
@@ -182,7 +183,14 @@ void Script::next(Event &e, Screen &s, Display &d)
             return;
         }
         if (strcmp(word, "shot") == 0) {
-            shot(s, p);
+            shot(s, p, 0, 1000);
+            continue;
+        }
+        if (strcmp(word, "part") == 0) {
+            int k = 0;
+            sscanf(p, "%d %d %n", &x, &y, &k);
+            shot(s, p + k, x, y);
+            x = y = 0;
             continue;
         }
         if (strcmp(word, "colors") == 0) {

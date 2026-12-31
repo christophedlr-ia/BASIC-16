@@ -5,6 +5,8 @@
 #ifndef B16_IDE_TEXT_H
 #define B16_IDE_TEXT_H
 
+#include "marks.h"
+
 #include <stdio.h>
 
 namespace b16 {
@@ -60,6 +62,8 @@ public:
 
     bool modified() const { return at_ != savedAt_; }
     void saved() { savedAt_ = at_; apart(); }
+
+    LineWatcher *watcher;               /* or 0 */
 
     /* A copy with '\n' between the lines, to be freed; 0: no memory */
     char *copy(Pos a, Pos b, int &n) const;

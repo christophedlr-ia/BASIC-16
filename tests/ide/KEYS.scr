@@ -60,8 +60,8 @@
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
 │                            │││  File      Close                                             ↑ │                              │
-│                            │││  File      Save                    Shift+F12                 ░ │                              │
-│                            │││  File      Save As...              F12                       █ │                              │
+│                            │││  File      Save                    Shift+F12                 █ │                              │
+│                            │││  File      Save As...              F12                       ░ │                              │
 │                            │││  File      Save All                                          ░ │                              │
 │                            │││  File      Exit                    Alt+F4                    ░ │                              │
 │                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
@@ -108,15 +108,15 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  Debug     Start                   Shift+F5                  ↑ │                              │
-│                            │││  Debug     Continue                F5                        ░ │                              │
-│                            │││  Debug     Step                                              ░ │                              │
-│                            │││  Debug     Procedure Step          F10                       ░ │                              │
-│                            │││  Debug     Run to Cursor           F7                        ░ │                              │
+│                            │││  Debug     End Program             Alt+F5                    ↑ │                              │
 │                            │││  Debug     Toggle Breakpoint       F9                        ░ │                              │
+│                            │││  Debug     Breakpoint Condition...                           ░ │                              │
 │                            │││  Debug     Clear All Breakpoints                             ░ │                              │
+│                            │││  Debug     Stop at All Errors                                ░ │                              │
 │                            │││  Debug     Add Watch...                                      ░ │                              │
 │                            │││  Debug     Evaluate                Shift+F9                  ░ │                              │
+│                            │││  Debug     Set Value...                                      ░ │                              │
+│                            │││  Debug     Show Current Statement                            ░ │                              │
 │                            │││  Options   Display...                                        ░ │                              │
 │                            │││  Options   Keyboard...                                       ░ │                              │
 │                            │││  Options   Colors...                                         ░ │                              │
@@ -598,30 +598,30 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  Search    Find...                                           ↑ │                              │
-│                            │││  Search    Selected Text           Ctrl+\                    ░ │                              │
-│                            │││  Search    Repeat Last Find        F3                        ░ │                              │
-│                            │││  Search    Change...                                         ░ │                              │
-│                            │││  Search    Go to Line...                                     ░ │                              │
-│                            │││  Project   New Project...                                    ░ │                              │
-│                            │││  Project   Add File...                                       ░ │                              │
+│                            │││  Project   Add File...                                       ↑ │                              │
 │                            │││  Project   Remove File                                       ░ │                              │
 │                            │││  Project   Set as Main Module                                ░ │                              │
 │                            │││  Project   Close Project                                     ░ │                              │
 │                            │││  Build     Compile File                                      ░ │                              │
 │                            │││  Build     Make EXE File                                     ░ │                              │
 │                            │││  Build     Rebuild All                                       ░ │                              │
-│                            │││  Build     Next Error              Alt+F8                    █ │                              │
+│                            │││  Build     Next Error              Alt+F8                    ░ │                              │
 │                            │││  Build     Previous Error          Alt+F7                    ░ │                              │
 │                            │││  Debug     Start                   Shift+F5                  ░ │                              │
 │                            │││  Debug     Continue                                          ░ │                              │
 │                            │││  Debug     Step                                              ░ │                              │
 │                            │││  Debug     Procedure Step          F10                       ░ │                              │
-│                            │││  Debug     Run to Cursor           F7                        ░ │                              │
+│                            │││  Debug     Step Out                Shift+F8                  ░ │                              │
+│                            │││  Debug     Run to Cursor           F7                        █ │                              │
+│                            │││  Debug     End Program             Alt+F5                    ░ │                              │
 │                            │││  Debug     Toggle Breakpoint       F9                        ░ │                              │
+│                            │││  Debug     Breakpoint Condition...                           ░ │                              │
 │                            │││  Debug     Clear All Breakpoints                             ░ │                              │
+│                            │││  Debug     Stop at All Errors                                ░ │                              │
 │                            │││  Debug     Add Watch...                                      ░ │                              │
-└────────────────────────────┘└│  Debug     Evaluate                Shift+F9                  ↓ │──────────────────────────────┘
+│                            │││  Debug     Evaluate                Shift+F9                  ░ │                              │
+│                            │││  Debug     Set Value...                                      ░ │                              │
+└────────────────────────────┘└│  Debug     Show Current Statement                            ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │

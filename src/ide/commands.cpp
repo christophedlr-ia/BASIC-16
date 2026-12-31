@@ -34,8 +34,10 @@ static const S8 mProject[] = { C_PRJNEW, C_PRJADD, C_PRJDEL, C_PRJMAIN, 0,
                                C_PRJCLOSE, -1 };
 static const S8 mBuild[] = { C_COMPILE, C_MAKE, C_REBUILD, 0, C_NEXTERR,
                              C_PREVERR, -1 };
-static const S8 mDebug[] = { C_START, C_CONT, C_STEP, C_NEXT, C_TOCURSOR, 0,
-                             C_BREAK, C_CLEARBP, 0, C_WATCH, C_EVAL, -1 };
+static const S8 mDebug[] = { C_START, C_CONT, C_STEP, C_NEXT, C_STEPOUT,
+                             C_TOCURSOR, C_ENDPROG, 0, C_BREAK, C_CONDITION,
+                             C_CLEARBP, C_CATCH, 0, C_WATCH, C_EVAL,
+                             C_SETVALUE, C_WHERE, -1 };
 static const S8 mOptions[] = { C_DISPLAY, C_KEYS, C_COLORS, C_COMPILER, -1 };
 static const S8 mWindow[] = { C_NEXTWIN, C_PREVWIN, C_NEXTTAB, 0, C_MOVE,
                               C_SIZE, C_ZOOM, C_CLOSEWIN, 0, C_LIST, -1 };

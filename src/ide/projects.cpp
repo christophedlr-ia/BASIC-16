@@ -77,6 +77,8 @@ bool App::openProject(const char *path)
         ask(fileName(path), line, "&OK");
     }
     if (ok && (!hasPrj_ || closeProject())) {
+        endDebug(0);
+        breaks_.n = watches_.n = 0;
         strcpy(prjPath_, prj);
         directoryOf(prj, prjDir_);
         strcpy(dir_, prjDir_);
@@ -100,7 +102,9 @@ bool App::closeProject()
     /* what is open is written before the files are closed */
     if (!leave("Close Project"))
         return false;
+    endDebug(0);
     saveSession();
+    breaks_.n = watches_.n = 0;
     while (docs_)
         dropDoc(0);
     prj_.clear();
@@ -134,6 +138,7 @@ void App::saveSession()
             fprintf(f, "%s = %d %d %s\n", i == doc_ ? "current" : "open",
                     e->cur.line + 1, e->cur.col + 1, file);
     }
+    saveMarks(f);
     fclose(f);
 }
 
@@ -152,6 +157,8 @@ void App::loadSession()
             sprintf(runArgs_, "%.79s", line + 7);
             continue;
         }
+        if (loadMark(line))
+            continue;
         char *p = strchr(line, '=');
         if (!p || sscanf(p + 1, "%d %d %n", &l, &c, &n) < 2 || !n ||
             !fullPath(prjDir_, p + 1 + n, path) || !fileExists(path) ||
@@ -192,6 +199,7 @@ void App::newProject()
     }
     if (hasPrj_ && !closeProject())
         return;
+    endDebug(0);
     prj_.clear();
     prj_.debug = true;
     strcpy(prjPath_, path);

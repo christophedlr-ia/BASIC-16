@@ -63,15 +63,15 @@
 │                        ││                                                    │
 │      ┌─ Keyboard ─────────────────────────────────────────────────[■]─┐      │
 │      │                                                                │      │
-│      │  Debug     Start                   Shift+F5                  ↑ │      │
-│      │  Debug     Continue                F5                        ░ │      │
-└──────│  Debug     Step                    F8                        ░ │      │
-┌─ Stru│  Debug     Procedure Step          F10                       ░ │      │
-│ Nothi│  Debug     Run to Cursor           F7                        ░ │      │
+│      │  Debug     End Program             Alt+F5                    ↑ │      │
 │      │  Debug     Toggle Breakpoint       F9                        ░ │      │
-│      │  Debug     Clear All Breakpoints                             ░ │      │
+└──────│  Debug     Breakpoint Condition...                           ░ │      │
+┌─ Stru│  Debug     Clear All Breakpoints                             ░ │      │
+│ Nothi│  Debug     Stop at All Errors                                ░ │      │
 │      │  Debug     Add Watch...                                      ░ │      │
 │      │  Debug     Evaluate                Shift+F9                  ░ │      │
+│      │  Debug     Set Value...                                      ░ │      │
+│      │  Debug     Show Current Statement                            ░ │      │
 │      │  Options   Display...                                        ░ │      │
 │      │  Options   Keyboard...                                       ░ │      │
 │      │  Options   Colors...                                         ░ │      │
@@ -152,7 +152,7 @@
 │                                                                              │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F10 Zoom
+ Ins Add   Enter Change   Del Remove   Space Stops
 == check: 0 wrong
 == pointer: at 79 49
 == pointer: at 0 0

@@ -107,20 +107,20 @@
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │ Search                                                   ↑                                 │
-│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
-│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ↑                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ Build                                                    ░                                 │
-┌─ Structure ────────[■]─┐│       │   Alt+F8            Next Error                           ░                                 │
-│ Nothing to show        ││       │   Alt+F7            Previous Error                       ░                                 │
-│                        ││       │                                                          ░                                 │
-│                        ││       │ Debug                                                    ░                                 │
+│                        ││       │ Build                                                    ░                                 │
+│                        ││       │   Alt+F8            Next Error                           ░                                 │
+└────────────────────────┘│       │   Alt+F7            Previous Error                       ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
 │                        ││       │   Shift+F9          Evaluate                             ░                                 │
 │                        ││       │                                                          ░                                 │
@@ -156,20 +156,20 @@
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │ Search                                                   ↑                                 │
-│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
-│                        ││       │   F3                Repeat Last Find                     ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ↑                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ Build                                                    ░                                 │
-┌─ Structure ────────[■]─┐│       │   Alt+F8            Next Error                           ░                                 │
-│ Nothing to show        ││       │   Alt+F7            Previous Error                       ░                                 │
-│                        ││       │                                                          ░                                 │
-│                        ││       │ Debug                                                    ░                                 │
+│                        ││       │ Build                                                    ░                                 │
+│                        ││       │   Alt+F8            Next Error                           ░                                 │
+└────────────────────────┘│       │   Alt+F7            Previous Error                       ░                                 │
+┌─ Structure ────────[■]─┐│       │                                                          ░                                 │
+│ Nothing to show        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
 │                        ││       │   Shift+F9          Evaluate                             ░                                 │
 │                        ││       │                                                          ░                                 │
@@ -205,15 +205,13 @@
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   F2                SUBs and Classes...                  ↑                                 │
-│                        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │                                                          ↑                                 │
 │                        ││       │ Search                                                   ░                                 │
-└────────────────────────┘│       │   Ctrl+\            Selected Text                        ░                                 │
-┌─ Structure ────────[■]─┐│       │   F3                Repeat Last Find                     ░                                 │
-│ Nothing to show        ││       │                                                          ░                                 │
-│                        ││       │ Build                                                    ░                                 │
-│                        ││       │   Alt+F8            Next Error                           ░                                 │
+│                        ││       │   Ctrl+\            Selected Text                        ░                                 │
+│                        ││       │   F3                Repeat Last Find                     ░                                 │
+└────────────────────────┘│       │                                                          ░                                 │
+┌─ Structure ────────[■]─┐│       │ Build                                                    ░                                 │
+│ Nothing to show        ││       │   Alt+F8            Next Error                           ░                                 │
 │                        ││       │   Alt+F7            Previous Error                       ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Debug                                                    ░                                 │
@@ -221,13 +219,15 @@
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
 │                        ││       │   Shift+F9          Evaluate                             ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Window                                                   ░                                 │
-│                        ││       │   F6                Next                                 █                                 │
-│                        ││       │   Shift+F6          Previous                             ░                                 │
+│                        ││       │   F6                Next                                 ░                                 │
+│                        ││       │   Shift+F6          Previous                             █                                 │
 │                        ││       │   Ctrl+Tab          Next Tab                             ░                                 │
 └────────────────────────┘└───────│   Ctrl+F7           Move                                 ░─────────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ Brea│   Ctrl+F8           Size                                 ░─────────────────────────────[■]─┐
@@ -254,34 +254,34 @@
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Search                                                   ░                                 │
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Build                                                    ░                                 │
 │                        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       █                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+│                        ││       │                                                          █                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────■                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -356,30 +356,30 @@
 │     │   Ctrl+Backspace    Redo                                 ░                           ░                                 │
 │     │   Shift+Del         Cut                                  ░                           ░                                 │
 │     │   Ctrl+Ins          Copy                                 ░                           ░                                 │
-└─────│   Shift+Ins         Paste                                ░                           ░                                 │
-┌─ Str│   Del               Clear                                ░lasses...                  ░                                 │
-│ Noth│                                                          ░een                        ░                                 │
+└─────│   Shift+Ins         Paste                                ░lasses...                  ░                                 │
+┌─ Str│   Del               Clear                                ░een                        ░                                 │
+│ Noth│                                                          ░                           ░                                 │
 │     │ View                                                     ░                           ░                                 │
-│     │   F2                SUBs and Classes...                  ░                           ░                                 │
-│     │   F4                Output Screen                        ░ext                        ░                                 │
-│     │                                                          ░t Find                     ░                                 │
+│     │   F2                SUBs and Classes...                  ░ext                        ░                                 │
+│     │   F4                Output Screen                        ░t Find                     ░                                 │
+│     │                                                          ░                           ░                                 │
 │     │ Search                                                   ░                           ░                                 │
 │     │   Ctrl+\            Selected Text                        ░                           ░                                 │
-│     │   F3                Repeat Last Find                     ░                           ░                                 │
-│     │                                                          ░rror                       █                                 │
+│     │   F3                Repeat Last Find                     ░rror                       ░                                 │
+│     │                                                          ░                           █                                 │
 │     │ Build                                                    ░                           ░                                 │
 │     │   Alt+F8            Next Error                           ░                           ░                                 │
 │     │   Alt+F7            Previous Error                       ░                           ░                                 │
 │     │                                                          ░                           ░                                 │
-│     │ Debug                                                    ░                           ░                                 │
-│     │   Shift+F5          Start                                ░Step                       ░                                 │
+│     │ Debug                                                    ░Step                       ░                                 │
+│     │   Shift+F5          Start                                ░                           ░                                 │
 │     │   F5                Continue                             ↓sor                        ░                                 │
-│     └──────────────────────────────────────────────────────────■akpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+│     └──────────────────────────────────────────────────────────■m                          ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────┘                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -405,30 +405,30 @@
 │      │   Alt+Backspace     Undo                               ░                            ░                                 │
 │      │   Ctrl+Backspace    Redo                               ░                            ░                                 │
 │      │   Shift+Del         Cut                                ░                            ░                                 │
-└──────│   Ctrl+Ins          Copy                               ░                            ░                                 │
-┌─ Stru│   Shift+Ins         Paste                              ░Classes...                  ░                                 │
-│ Nothi│   Del               Clear                              ░reen                        ░                                 │
+└──────│   Ctrl+Ins          Copy                               ░Classes...                  ░                                 │
+┌─ Stru│   Shift+Ins         Paste                              ░reen                        ░                                 │
+│ Nothi│   Del               Clear                              ░                            ░                                 │
 │      │                                                        ░                            ░                                 │
-│      │ View                                                   ░                            ░                                 │
-│      │   F2                SUBs and Classes...                ░Text                        ░                                 │
-│      │   F4                Output Screen                      ░st Find                     ░                                 │
+│      │ View                                                   ░Text                        ░                                 │
+│      │   F2                SUBs and Classes...                ░st Find                     ░                                 │
+│      │   F4                Output Screen                      ░                            ░                                 │
 │      │                                                        ░                            ░                                 │
-│      │ Search                                                 ░                            ░                                 │
-│      │   Ctrl+\            Selected Text                      ░r                           ░                                 │
-│      │   F3                Repeat Last Find                   ░Error                       █                                 │
+│      │ Search                                                 ░r                           ░                                 │
+│      │   Ctrl+\            Selected Text                      ░Error                       ░                                 │
+│      │   F3                Repeat Last Find                   ░                            █                                 │
 │      │                                                        ░                            ░                                 │
 │      │ Build                                                  ░                            ░                                 │
 │      │   Alt+F8            Next Error                         ░                            ░                                 │
 │      │   Alt+F7            Previous Error                     ░                            ░                                 │
-│      │                                                        ░                            ░                                 │
-│      │ Debug                                                  ░ Step                       ░                                 │
+│      │                                                        ░ Step                       ░                                 │
+│      │ Debug                                                  ░                            ░                                 │
 │      │   Shift+F5          Start                              ↓rsor                        ░                                 │
-│      └────────────────────────────────────────────────────────■eakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+│      └────────────────────────────────────────────────────────■am                          ░                                 │
+│                        ││       │   F9                Toggle Breakpoint                    ░                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────┘                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -450,34 +450,34 @@
 │      └───────────────────────■                                                                                               │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Search                                                   ░                                 │
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Build                                                    ░                                 │
 │                        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       █                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+│                        ││       │                                                          █                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────┘                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -499,34 +499,34 @@
 │      └───────────────────────┘                                                                                               │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Search                                                   ░                                 │
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Build                                                    ░                                 │
 │                        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       █                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+│                        ││       │                                                          █                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────┘                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -548,34 +548,34 @@
 │      └───────────────────────■                                                                                               │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Search                                                   ░                                 │
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Build                                                    ░                                 │
 │                        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       █                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+│                        ││       │                                                          █                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────┘                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -597,34 +597,34 @@
 │      └───────────────────────┘                                                                                               │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Search                                                   ░                                 │
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Build                                                    ░                                 │
 │                        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       █                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+│                        ││       │                                                          █                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────■                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -646,34 +646,34 @@
 │      └───────────────────────┘                                                                                               │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Search                                                   ░                                 │
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Build                                                    ░                                 │
 │                        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       █                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+│                        ││       │                                                          █                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────┘                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -683,7 +683,7 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+ Ins Add   Enter Change   Del Remove   Space Stops   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
 == a click raises it
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────────────────────────────┐
@@ -695,34 +695,34 @@
 │      └───────────────────────┘                                                                                               │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
 │                        ││       │ Search                                                   ░                                 │
 │                        ││       │   Ctrl+\            Selected Text                        ░                                 │
 │                        ││       │   F3                Repeat Last Find                     ░                                 │
 │                        ││       │                                                          ░                                 │
 │                        ││       │ Build                                                    ░                                 │
 │                        ││       │   Alt+F8            Next Error                           ░                                 │
-│                        ││       │   Alt+F7            Previous Error                       █                                 │
-│                        ││       │                                                          ░                                 │
+│                        ││       │   Alt+F7            Previous Error                       ░                                 │
+│                        ││       │                                                          █                                 │
 │                        ││       │ Debug                                                    ░                                 │
 │                        ││       │   Shift+F5          Start                                ░                                 │
 │                        ││       │   F5                Continue                             ░                                 │
 │                        ││       │   F8                Step                                 ░                                 │
 │                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────■                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -745,34 +745,34 @@
 │      └───────────────────────┘                                                                                               │
 │                        ││                                                                                                    │
 │                        ││       ┌─ Keys ───────────────────────────────────────────────[■]─┐                                 │
-│                        ││       │   Ctrl+Ins          Copy                                 ↑                                 │
-│                        ││       │   Shift+Ins         Paste                                ░                                 │
+│                        ││       │   Shift+Ins         Paste                                ↑                                 │
 │                        ││       │   Del               Clear                                ░                                 │
 │                        ││       │                                                          ░                                 │
-└────────────────────────┘│       │ View                                                     ░                                 │
-┌─ Structure ────────[■]─┐│       │   F2                SUBs and Classes...                  ░                                 │
-│ Nothing to show        ││       │   F4                Output Screen                        ░                                 │
-│                        ││       │         ┌─ Go to ──────────────────────────[■]─┐         ░                                 │
-│                        ││       │ Search  │ Project                              │         ░                                 │
-│                        ││       │   Ctrl+\│ Structure                            │         ░                                 │
-│                        ││       │   F3    │ Editor                               │         ░                                 │
-│                        ││       │         │ Watches                              │         ░                                 │
-│                        ││       │ Build   │ Locals                               │         ░                                 │
-│                        ││       │   Alt+F8│ Calls                                │         ░                                 │
-│                        ││       │   Alt+F7│ Breakpoints                          │         █                                 │
-│                        ││       │         │ Build                                │         ░                                 │
-│                        ││       │ Debug   │ Errors                               │         ░                                 │
-│                        ││       │   Shift+│ Keys (window)                        │         ░                                 │
+│                        ││       │ View                                                     ░                                 │
+└────────────────────────┘│       │   F2                SUBs and Classes...                  ░                                 │
+┌─ Structure ────────[■]─┐│       │   F4                Output Screen                        ░                                 │
+│ Nothing to show        ││       │                                                          ░                                 │
+│                        ││       │ Search  ┌─ Go to ──────────────────────────[■]─┐         ░                                 │
+│                        ││       │   Ctrl+\│ Project                              │         ░                                 │
+│                        ││       │   F3    │ Structure                            │         ░                                 │
+│                        ││       │         │ Editor                               │         ░                                 │
+│                        ││       │ Build   │ Watches                              │         ░                                 │
+│                        ││       │   Alt+F8│ Locals                               │         ░                                 │
+│                        ││       │   Alt+F7│ Calls                                │         ░                                 │
+│                        ││       │         │ Breakpoints                          │         █                                 │
+│                        ││       │ Debug   │ Build                                │         ░                                 │
+│                        ││       │   Shift+│ Errors                               │         ░                                 │
 │                        ││       │   F5    │ Keys (window)                        │         ░                                 │
-│                        ││       │   F8    └──────────────────────────────────────┘         ░                                 │
-│                        ││       │   F10               Procedure Step                       ░                                 │
+│                        ││       │   F8    │ Keys (window)                        │         ░                                 │
+│                        ││       │   F10   └──────────────────────────────────────┘         ░                                 │
+│                        ││       │   Shift+F8          Step Out                             ░                                 │
 │                        ││       │   F7                Run to Cursor                        ░                                 │
+│                        ││       │   Alt+F5            End Program                          ░                                 │
 │                        ││       │   F9                Toggle Breakpoint                    ░                                 │
-│                        ││       │   Shift+F9          Evaluate                             ░                                 │
-└────────────────────────┘└───────│                                                          ░─────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Brea│ Window                                                   ░─────────────────────────────[■]─┐
-│ No watches                      │   F6                Next                                 ░                                 │
-│                                 │   Shift+F6          Previous                             ↓                                 │
+└────────────────────────┘└───────│   Shift+F9          Evaluate                             ░─────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Brea│                                                          ░─────────────────────────────[■]─┐
+│ No watches                      │ Window                                                   ░                                 │
+│                                 │   F6                Next                                 ↓                                 │
 │                                 └──────────────────────────────────────────────────────────┘                                 │
 │                                                                                                                              │
 │                                                                                                                              │
@@ -930,4 +930,4 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+ Ins Add   Enter Change   Del Remove   Space Stops   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom

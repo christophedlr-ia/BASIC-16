@@ -211,6 +211,11 @@ Editor *App::newDoc()
 
 void App::dropDoc(int i)
 {
+    char key[PATH_SIZE];
+    if (!docList_[i]->path[0]) {
+        fileKey(*docList_[i], key);
+        unmarked(key);
+    }
     delete docList_[i];
     memmove(docList_ + i, docList_ + i + 1,
             (docs_ - i - 1) * sizeof docList_[0]);
@@ -298,7 +303,10 @@ bool App::saveDoc(int i, bool as)
         ask("Save", err, "&OK");
         return false;
     }
+    char was[PATH_SIZE];
+    fileKey(*e, was);
     strcpy(e->path, path);
+    renamed(was, path);
     e->mark = fileMark(path);
     e->text.saved();
     return true;
@@ -314,6 +322,8 @@ bool App::closeDoc(int i)
         int r = ask("Close", line, "&Yes|&No|Cancel");
         if (r == 0 || r == 3 || (r == 1 && !saveDoc(i, false)))
             return false;
+        if (r == 2)
+            docList_[i]->giveUp();      /* the breakpoints go back too */
     }
     dropDoc(i);
     return true;

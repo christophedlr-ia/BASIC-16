@@ -87,6 +87,8 @@ bool App::build(int what)
     char opt[24];
     char *args[8];
     int n = 0, i;
+    if (!endDebug("Build"))
+        return false;
     if (hasPrj_ && what == C_COMPILE) {
         /* a file that does not belong to the project is compiled alone */
         if (!docs_ || !docList_[doc_]->path[0] ||
@@ -281,8 +283,12 @@ void App::runExe(const char *dir, const char *exe)
 void App::start()
 {
     char exe[PRJ_NAME];
-    if (!build(C_MAKE))
+    bool begun;
+    if (startDebug(begun)) {
+        if (begun)
+            debugGo(DG_RUN, false);
         return;
+    }
     const char *path = hasPrj_ ? prjPath_ : docList_[doc_]->path;
     if ((hasPrj_ ? prj_ : alone_).exeName(fileName(path), exe, sizeof exe))
         runExe(buildDir_, exe);
@@ -303,7 +309,13 @@ void App::buildCommand(int c)
     case C_COMPILE: case C_MAKE: case C_REBUILD: build(c); break;
     case C_NEXTERR: nextError(1); break;
     case C_PREVERR: nextError(-1); break;
-    case C_START: case C_CONT: start(); break;
+    case C_CONT:
+        if (debug_.on())
+            debugGo(DG_RUN, false);
+        else
+            start();
+        break;
+    case C_START: start(); break;
     }
 }
 

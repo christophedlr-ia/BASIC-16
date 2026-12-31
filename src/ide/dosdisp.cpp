@@ -81,6 +81,7 @@ class DosDisplay : public Display {
 public:
     virtual bool open();
     virtual void close();
+    virtual void resume() { mode(); }
     virtual void pause();
     virtual void palette(const U8 (*rgb)[3]);
     virtual bool poll(Event &e);
@@ -324,7 +325,7 @@ bool VgaText::caret(int x, int y, bool block)
 
 class Vesa : public DosDisplay {
 public:
-    Vesa(bool banks) : banks_(banks), lfb_(0) { cols = 128; rows = 48; }
+    Vesa(bool banks) : banks_(banks), known_(false), lfb_(0) { cols = 128; rows = 48; }
     virtual void draw(int x, int y, const Cell *c, int n);
     virtual bool caret(int, int, bool) { return false; }
     virtual bool check(int x, int y, const Cell &c);
@@ -332,11 +333,13 @@ public:
 protected:
     virtual bool mode();
 private:
+    bool find();
     enum { MODE = 0x105 };
     U8 *at(U32 offset);
     static void line(const Cell &c, int l, U32 *two);
 
     bool banks_;                        /* not the linear memory */
+    bool known_;                        /* find() has worked */
     U8 *lfb_;
     U32 pitch_, gran_;
     U32 window_;
@@ -357,6 +360,16 @@ static unsigned caretBits(unsigned flags, int l)
 }
 
 bool Vesa::mode()
+{
+    if (!known_ && !find())
+        return false;
+    known_ = true;
+    bank_ = -1;
+    return video(0x4F02, (U16)(MODE | (lfb_ ? 0x4000 : 0))) == 0x004F;
+}
+
+/* Its memory, its font */
+bool Vesa::find()
 {
     union REGS r;
     Real x;
@@ -405,8 +418,7 @@ bool Vesa::mode()
         for (k = 0; k < 4; ++k)
             if (i & (8 >> k))
                 ((U8 *)&nibble[i])[k] = 0xFF;
-    bank_ = -1;
-    return video(0x4F02, (U16)(MODE | (linear ? 0x4000 : 0))) == 0x004F;
+    return true;
 }
 
 U8 *Vesa::at(U32 offset)

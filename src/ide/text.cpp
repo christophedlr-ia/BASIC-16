@@ -42,7 +42,7 @@ static bool grow(void **p, int n, int more, int &room, size_t size)
     return true;
 }
 
-Text::Text() : line_(0), count_(0), room_(0), block_(0), edit_(0), edits_(0),
+Text::Text() : watcher(0), line_(0), count_(0), room_(0), block_(0), edit_(0), edits_(0),
     editRoom_(0), at_(0), savedAt_(0), group_(0), open_(0), typing_(0)
 {
 #ifdef __LINUX__
@@ -202,6 +202,14 @@ char *Text::copy(Pos a, Pos b, int &n) const
     return r;
 }
 
+/* Only blanks before p */
+static bool blankBefore(const char *s, int col)
+{
+    while (col > 0 && (s[col - 1] == ' ' || s[col - 1] == '\t'))
+        --col;
+    return col == 0;
+}
+
 /* raw: s has the line ends of take() */
 bool Text::change(Pos a, Pos b, const char *s, int n, bool raw, Pos &end)
 {
@@ -258,6 +266,12 @@ bool Text::change(Pos a, Pos b, const char *s, int n, bool raw, Pos &end)
         free(fresh);
         return false;
     }
+    LineMove m;
+    m.a = a.line;
+    m.b = b.line;
+    m.added = added;
+    m.head = blankBefore(line_[a.line].s, a.col);
+    m.tail = blankBefore(line_[b.line].s, b.col);
     for (i = a.line; i <= b.line; ++i)
         dropLine(line_[i]);
     if (added != removed)
@@ -266,6 +280,8 @@ bool Text::change(Pos a, Pos b, const char *s, int n, bool raw, Pos &end)
     memcpy(line_ + a.line, fresh, (added + 1) * sizeof(Line));
     count_ += added - removed;
     free(fresh);
+    if (watcher && (added || removed))
+        watcher->moved(m);
     return true;
 }
 

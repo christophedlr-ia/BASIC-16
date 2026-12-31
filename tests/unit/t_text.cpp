@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../../src/ide/marks.h"
 #include "../../src/ide/syntax.h"
 #include "../../src/ide/text.h"
 
@@ -190,4 +191,82 @@ TEST(syntax_words)
     CHECK_STR(kinds("\"open"), "SSSSS");
     CHECK_STR(kinds("x1 = STRING$(3, 65)"), ".....KKKKKKK.N..NN.");
     CHECK_STR(kinds("\xE9t\xE9 = 1"), "......N");
+}
+
+/* Keeps the changes, as the IDE does while a program is stopped */
+class Watching : public LineWatcher {
+public:
+    LineLog log;
+    virtual void moved(const LineMove &m) { log.add(m); }
+};
+
+static bool sameLine(const Text &a, int i, const Text &b, int j)
+{
+    return a.length(i) == b.length(j) &&
+           memcmp(a.line(i), b.line(j), a.length(i)) == 0;
+}
+
+TEST(marks_move)
+{
+    LineMove m;
+    m.a = m.b = 3;                      /* Enter at the start of line 3 */
+    m.added = 1;
+    m.head = m.tail = true;
+    CHECK_INT(lineAfter(m, 2), 2);
+    CHECK_INT(lineAfter(m, 3), 4);
+    CHECK_INT(lineAfter(m, 5), 6);
+    CHECK_INT(lineBefore(m, 3), -1);
+    CHECK_INT(lineBefore(m, 4), 3);
+    m.tail = false;                     /* in the middle of it */
+    m.head = false;
+    CHECK_INT(lineAfter(m, 3), 3);
+    CHECK_INT(lineBefore(m, 4), -1);
+    m.b = 5;                            /* lines 3 to 5 become one */
+    m.added = 0;
+    CHECK_INT(lineAfter(m, 3), 3);
+    CHECK_INT(lineAfter(m, 4), -1);
+    CHECK_INT(lineAfter(m, 6), 4);
+}
+
+/* Whole lines added and removed anywhere, undone: every line that is left
+   is found, in both directions, and no new line is taken for an old one */
+TEST(marks_any)
+{
+    static char buf[4096];
+    Text old, now;
+    Watching w;
+    int i, n = 0, count = 0;
+    for (i = 0; i < 60; ++i)
+        n += sprintf(buf + n, "line %d\n", i);
+    CHECK(loadText(old, buf));
+    CHECK(loadText(now, buf));
+    now.watcher = &w;
+    srand(7);
+    for (int step = 0; step < 300; ++step) {
+        int l = rand() % now.count(), k = rand() % 4;
+        Pos from, end;
+        if (k == 0) {
+            sprintf(buf, "new %d\n", ++count);
+            CHECK(now.replace(at(l, 0), at(l, 0), buf, strlen(buf), end));
+        } else if (k == 1 && now.count() > 20) {
+            CHECK(now.replace(at(l, 0), now.fit(at(l + rand() % 3, 0)), "",
+                              0, end));
+        } else if (k == 2) {
+            now.undo(from, end);
+        } else {
+            now.redo(from, end);
+        }
+        if (step % 10)
+            continue;
+        for (i = 0; i + 1 < now.count(); ++i) {
+            int was = w.log.then(i);
+            if (now.length(i) > 3 && memcmp(now.line(i), "new", 3) == 0) {
+                CHECK_INT(was, -1);
+            } else if (was >= 0) {
+                CHECK(sameLine(now, i, old, was));
+                CHECK_INT(w.log.now(was), i);
+            }
+        }
+    }
+    now.watcher = 0;
 }

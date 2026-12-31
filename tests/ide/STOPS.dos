@@ -1,0 +1,371 @@
+== begun
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PET.BI'                          ↑
+│   PET.CLS              ││     2 DECLARE SUB Tell (P AS Pet)                  █
+│   TOOLS.BAS            ││     3 DIM Rex AS Pet                               ░
+│                        ││ ►   4 CHDIR "SUB"                                  ░
+│                        ││     5 Rex = NEW Pet                                ░
+│                        ││     6 Rex.Nick = "Rex"                             ░
+│                        ││     7 Rex.Grow 7                                   ░
+│                        ││     8 Tell Rex                                     ░
+│                        ││     9 OPEN "HERE.TXT" FOR OUTPUT AS #1             ░
+│                        ││    10 PRINT #1, "in SUB"                           ░
+│                        ││    11 CLOSE #1                                     ░
+│                        ││    12                                              ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│   Rex                           NOTHING                                      │
+│   Age%                          (No such variable here)                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F8 Step   F10 Over   F5 Continue                              4:1
+== check: 0 wrong
+== in a method
+  File Edit View Search Project Build Debug Options Window               Help
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•►   6         Age% = Age% + Years%                 ░
+│                        ││     7     END SUB                                  ░
+│                        ││     8                                              ░
+│                        ││     9     FUNCTION Old% ()                         ░
+│                        ││    10         Old% = Age% > 5                      ░
+│                        ││    11     END FUNCTION                             ░
+│                        ││    12 END CLASS                                    ░
+└────────────────────────┘│    13                                              ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│   Rex                           (No such variable here)                      │
+│   Age%                          0                                            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Breakpoint                                                                6:1
+== check: 0 wrong
+== out of it
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS ───────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PET.BI'                          ↑
+│   PET.CLS              ││     2 DECLARE SUB Tell (P AS Pet)                  █
+│   TOOLS.BAS            ││     3 DIM Rex AS Pet                               ░
+│                        ││     4 CHDIR "SUB"                                  ░
+│                        ││     5 Rex = NEW Pet                                ░
+│                        ││     6 Rex.Nick = "Rex"                             ░
+│                        ││     7 Rex.Grow 7                                   ░
+│                        ││ ►   8 Tell Rex                                     ░
+│                        ││     9 OPEN "HERE.TXT" FOR OUTPUT AS #1             ░
+│                        ││    10 PRINT #1, "in SUB"                           ░
+│                        ││    11 CLOSE #1                                     ░
+│                        ││    12                                              ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│   Rex                           PET {NICK = "Rex", AGE = 7}                  │
+│   Age%                          (No such variable here)                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F8 Step   F10 Over   F5 Continue                              8:1
+== in another module
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS │ TOOLS.BAS ───────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PET.BI'                          ↑
+│   PET.CLS              ││     2 SUB Tell (P AS Pet)                          █
+│   TOOLS.BAS            ││ ►   3     PRINT P.Nick; P.Old%                     ░
+│                        ││     4 END SUB                                      ░
+│                        ││     5                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│   Rex                           (No such variable here)                      │
+│   Age%                          (No such variable here)                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   F8 Step   F10 Over   F5 Continue                              3:1
+== another value
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ ME = PET {NICK = "Max", AGE = 7}                                             │
+│ OLD% = 0                                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+== a file without a name
+┌─ ZOO.PRJ ──────────[■]─┐┌« PET.CLS │ TOOLS.BAS │ UNTITLED.BAS * ─────────[■]─┐
+│ ► MAIN.BAS             ││•    1 PRINT 1                                      │
+│   PET.CLS              ││                                                    │
+│   TOOLS.BAS            ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+│                        ││                                                    │
+== ZOO.SES
+' BASIC-16: what was open
+open = 8 1 MAIN.BAS
+open = 10 1 PET.CLS
+current = 3 1 TOOLS.BAS
+break = 6 1 PET.CLS
+watch = Rex
+watch = Age%
+<
+== found again
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ PET.CLS │ TOOLS.BAS ───────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'PET.BI'                          ↑
+│   PET.CLS              ││     2 SUB Tell (P AS Pet)                          █
+│   TOOLS.BAS            ││     3     PRINT P.Nick; P.Old%                     ░
+│                        ││     4 END SUB                                      ░
+│                        ││     5                                              ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+└────────────────────────┘│                                                    ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ • PET.CLS:6                                                                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Enter Go to it   Del Remove   Space On/Off                                3:1
+== moved
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ • PET.CLS:8                                                                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+== back
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│ • PET.CLS:6                                                                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+== stopped again
+┌─ ZOO.PRJ ──────────[■]─┐┌─ MAIN.BAS │ TOOLS.BAS │ PET.CLS ───────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Pet                                    ↑
+│   PET.CLS              ││     2     PUBLIC Nick AS STRING                    █
+│   TOOLS.BAS            ││     3     PRIVATE Age%                             ░
+│                        ││     4                                              ░
+│                        ││     5     SUB Grow (Years%)                        ░
+│                        ││•►   6         Age% = Age% + Years%                 ░
+│                        ││     7     END SUB                                  ░
+│                        ││     8                                              ░
+│                        ││     9     FUNCTION Old% ()                         ░
+│                        ││    10         Old% = Age% > 5                      ░
+│                        ││    11     END FUNCTION                             ░
+│                        ││    12 END CLASS                                    ░
+└────────────────────────┘│    13                                              ░
+┌─ Structure ────────[■]─┐│                                                    ░
+│ Nothing to show        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ░
+│                        ││                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
+│   Rex                           (No such variable here)                      │
+│   Age%                          0                                            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Breakpoint                                                                6:1

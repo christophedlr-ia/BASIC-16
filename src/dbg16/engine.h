@@ -68,6 +68,7 @@ struct Breakpoint {
 class Judge {
 public:
     Judge() : watching(false) {}
+    virtual ~Judge() {}
     /* The condition of a breakpoint */
     virtual bool holds(int number) = 0;
     /* watching: at each statement; look() only reads memory (no DOS call):
@@ -93,6 +94,8 @@ public:
     void begin() { target_.begin(); }
     /* Before the debugger ends */
     void end();
+    /* The .EXE is no longer needed: it may be built again */
+    void close();
 
     /* The program to debug. 0, or an error message */
     const char *open(const char *path);

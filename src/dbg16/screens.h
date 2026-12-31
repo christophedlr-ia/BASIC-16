@@ -25,6 +25,15 @@ struct VideoState {
     U8 *mem;                            /* 256 KB */
 };
 
+/* A debugger that draws its screen itself, in any mode (the IDE) */
+class ScreenOwner {
+public:
+    virtual ~ScreenOwner() {}
+    virtual void back() = 0;            /* sets its mode, draws all */
+    /* The program has ended, its screen is still the visible one */
+    virtual void ended() = 0;
+};
+
 class Screens {
 public:
     Screens();
@@ -33,6 +42,19 @@ public:
        lines); always: the program gets its screen each time it runs. False:
        no VGA, or no memory */
     bool begin(bool always);
+    /* The same for an owner; the program begins with an empty text screen,
+       the visible one */
+    bool begin(bool always, ScreenOwner *owner);
+    /* The program has ended by itself */
+    void ended()
+    {
+        if (on_ && program_ && owner_)
+            owner_->ended();
+    }
+    /* With an owner: shows the program's screen, also after its end, until
+       wait returns */
+    bool known() const { return known_; }
+    void look(void (*wait)(void *), void *arg);
     /* The program's screen stays */
     void end();
 
@@ -52,7 +74,9 @@ private:
     static void getBios(VideoBios &b);
     static void setBios(const VideoBios &b);
 
+    ScreenOwner *owner_;
     bool on_, always_, program_;
+    bool known_;                        /* its_ is a screen */
     long shown_;
     VideoState mine_, its_;
 };

@@ -144,7 +144,9 @@ void App::drawPanel(int p)
         s_.text(r.right() - 5, r.y, attr, closeBox);
     if (p == P_EDIT && docs_) {
         s_.noClip();
-        docList_[doc_]->draw(s_, textRect(), on, numbers_);
+        LineMark m[MARKS];
+        int count = marks(m);
+        docList_[doc_]->draw(s_, textRect(), on, numbers_, m, count);
         return;
     }
     List *l = listOf(p);
@@ -276,11 +278,19 @@ void App::drawStatus()
 {
     static const int panel[] = { C_NEXTWIN, C_SIZE, C_ZOOM };
     static const int text[] = { C_SAVE, C_AGAIN, C_NEXTTAB };
-    const int *hints = editing() ? text : panel;
+    static const int debug[] = { C_STEP, C_NEXT, C_CONT };
+    static const char *const debugWords[] = { "Step", "Over", "Continue" };
+    const int *hints = debug_.on() ? debug : editing() ? text : panel;
     static const char *const panelWords[] = { "Next panel", "Size", "Zoom" };
     static const char *const textWords[] = { "Save", "Find again",
                                              "Next file" };
-    const char *const *words = editing() ? textWords : panelWords;
+    const char *const *words = debug_.on() ? debugWords
+                             : editing() ? textWords : panelWords;
+    static const char *const listWords[] = {
+        "Ins Add   Enter Change   Del Remove   Space Stops",
+        "Enter Change", "Enter Go to it, and show its variables",
+        "Enter Go to it   Del Remove   Space On/Off", "", ""
+    };
     char k[KEY_NAME];
     Rect r;
     int cols = s_.cols(), y = s_.rows() - 1, x = 1;
@@ -302,11 +312,16 @@ void App::drawStatus()
     if (t) {
         s_.text(x, y, A_BAR, t, cols - 24);
     } else {
-        s_.text(x, y, A_BAR, "Alt Menus");
-        x += 12;
+        const char *l = inPanel_ && panel_ == P_BOTTOM &&
+                        (listOf(P_BOTTOM) || tab_ == T_WATCHES)
+                      ? listWords[tab_] : "";
+        x = s_.text(x, y, A_BAR, l[0] ? l : "Alt Menus", cols - 24) + 3;
         for (int i = 0; i < 3; ++i)
             if (enabled(hints[i]) && keys.key(hints[i])) {
-                x = s_.text(x, y, A_BAR, keyName(keys.key(hints[i]), k));
+                keyName(keys.key(hints[i]), k);
+                if (x + (int)(strlen(k) + strlen(words[i])) > cols - 24)
+                    break;
+                x = s_.text(x, y, A_BAR, k);
                 x = s_.text(x + 1, y, A_BAR, words[i]) + 3;
             }
     }

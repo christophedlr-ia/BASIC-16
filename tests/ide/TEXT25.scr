@@ -53,25 +53,25 @@
 == check: 0 wrong
 == the longest menu
   File Edit View Search Project Build Debug Options Window               Help
-┌─ Project ──────[■]─┐┌─ Editor ─────┌───────────────────────────────────┐─────┐
-│ No project         ││ No file is op│  Start                   Shift+F5 │     │
-│                    ││              │  Continue                      F5 │     │
-│                    ││              │  Step                          F8 │     │
-│                    ││              │  Procedure Step               F10 │     │
-│                    ││              │  Run to Cursor                 F7 │     │
-│                    ││              ├───────────────────────────────────┤     │
-└────────────────────┘│              │  Toggle Breakpoint             F9 │     │
-┌─ Structure ────[■]─┐│              │  Clear All Breakpoints            │     │
-│ Nothing to show    ││              ├───────────────────────────────────┤     │
-│                    ││              │  Add Watch...                     │     │
-│                    ││              │  Evaluate                Shift+F9 │     │
-│                    ││              └───────────────────────────────────┘     │
-│                    ││                                                        │
-│                    ││                                                        │
-└────────────────────┘└────────────────────────────────────────────────────────┘
-┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────[■]─┐
-│ No watches                                                                   │
-│                                                                              │
+┌─ Project ──────[■]─┐┌─ Editor ─────┌─────────────────────────────────────┐───┐
+│ No project         ││ No file is op│  Start                     Shift+F5 │   │
+│                    ││              │  Continue                        F5 │   │
+│                    ││              │  Step                            F8 │   │
+│                    ││              │  Procedure Step                 F10 │   │
+│                    ││              │  Step Out                  Shift+F8 │   │
+│                    ││              │  Run to Cursor                   F7 │   │
+└────────────────────┘│              │  End Program                 Alt+F5 │   │
+┌─ Structure ────[■]─┐│              ├─────────────────────────────────────┤   │
+│ Nothing to show    ││              │  Toggle Breakpoint               F9 │   │
+│                    ││              │  Breakpoint Condition...            │   │
+│                    ││              │  Clear All Breakpoints              │   │
+│                    ││              │  Stop at All Errors                 │   │
+│                    ││              ├─────────────────────────────────────┤   │
+│                    ││              │  Add Watch...                       │   │
+└────────────────────┘└──────────────│  Evaluate                  Shift+F9 │───┘
+┌─ Watches │ Locals │ Calls │ Breakpo│  Set Value...                       │■]─┐
+│ No watches                         │  Show Current Statement             │   │
+│                                    └─────────────────────────────────────┘   │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -234,7 +234,7 @@
 │                                                                              │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+ Ins Add   Enter Change   Del Remove   Space Stops
 == check: 0 wrong
 == pointer: at 79 24
 == pointer: at 0 0

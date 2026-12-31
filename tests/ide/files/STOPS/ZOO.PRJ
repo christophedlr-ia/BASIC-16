@@ -1,0 +1,4 @@
+debug = on
+file = MAIN.BAS
+file = PET.CLS
+file = TOOLS.BAS

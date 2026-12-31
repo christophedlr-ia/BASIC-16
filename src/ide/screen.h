@@ -73,6 +73,9 @@ public:
     int cols, rows;
     virtual bool open() = 0;
     virtual void close() = 0;
+    /* Another program had the screen, the display was not closed: its mode
+       again. No DOS memory is taken: that program may have it all */
+    virtual void resume() {}
     /* Closed: waits for a key, on the screen of a program that has ended */
     virtual void pause() {}
     /* 16 colors, 0 to 63 for red, green, blue */

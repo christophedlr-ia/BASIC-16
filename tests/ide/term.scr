@@ -153,7 +153,7 @@ cursor hidden - mouse on
 │                                                                                                  │
 │                                                                                                  │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+ Ins Add   Enter Change   Del Remove   Space Stops   F6 Next panel
 == Ctrl+F8, Up
   File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
 ┌─ Project ──────[■]─┐┌─ Editor ───────────────────────────────────────────────────────────────────┐
@@ -184,7 +184,7 @@ cursor hidden - mouse on
 │                                                                                                  │
 │                                                                                                  │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom
+ Ins Add   Enter Change   Del Remove   Space Stops   F6 Next panel
 == a click on Help
   File  Edit  View  Search  Project  Build  Debug  Options  Window                           Help
 ┌─ Project ──────[■]─┐┌─ Editor ────────────────────────────────────────────────┌────────────────┐─┐

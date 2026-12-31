@@ -62,13 +62,13 @@ DBG16_SRC := src/dbg16/main.cpp src/dbg16/commands.cpp src/dbg16/engine.cpp \
              src/dbg16/watch.cpp \
              src/bc16/types.cpp
 # The development environment: 32 bits only
-IDE16_LIB_SRC := src/ide/commands.cpp src/ide/dialog.cpp src/ide/keys.cpp \
+IDE16_LIB_SRC := src/ide/marks.cpp src/ide/commands.cpp src/ide/dialog.cpp src/ide/keys.cpp \
              src/ide/layout.cpp src/ide/messages.cpp src/ide/screen.cpp src/ide/syntax.cpp \
              src/ide/text.cpp src/ide/window.cpp
 IDE16_SRC := src/ide/main.cpp src/common/spawn.cpp src/ide/app.cpp src/ide/dosdisp.cpp \
              src/ide/docs.cpp src/ide/draw.cpp src/ide/edit.cpp src/ide/disk.cpp \
              src/ide/menu.cpp src/ide/options.cpp \
-             src/ide/projects.cpp src/ide/build.cpp src/make16/project.cpp \
+             src/ide/projects.cpp src/ide/build.cpp src/ide/debug.cpp src/ide/stops.cpp src/make16/project.cpp \
              src/ide/script.cpp src/ide/ttydisp.cpp $(IDE16_LIB_SRC)
 # Projects: the builder; the IDE shares project.cpp
 MAKE16_LIB_SRC := src/make16/project.cpp src/make16/scan.cpp
@@ -146,7 +146,9 @@ $(DOSDIR)/src_dbg16_target.obj: $(DOSDIR)/trap.inc
 $(DOSDIR)/DBG16.EXE: $(call objs,$(DOSDIR),$(DBG16_SRC)) \
                       $(filter-out %_omf.obj %_cmdline.obj,$(DOS32_COMMON))
 	$(DOS32_LINK)
-$(DOSDIR)/IDE16.EXE: $(call objs,$(DOSDIR),$(IDE16_SRC) src/common/platform.cpp src/common/path.cpp src/bc16/keywords.cpp)
+# (with the engine of the debugger)
+$(DOSDIR)/IDE16.EXE: $(call objs,$(DOSDIR),$(IDE16_SRC) $(filter-out src/dbg16/main.cpp src/dbg16/commands.cpp,$(DBG16_SRC)) \
+                      src/common/dbginfo.cpp src/common/platform.cpp src/common/path.cpp src/bc16/keywords.cpp)
 	$(DOS32_LINK)
 $(DOSDIR)/UNITTEST.EXE: $(call objs,$(DOSDIR),$(UNIT_SRC)) $(DOS32_COMMON)
 	$(DOS32_LINK)
