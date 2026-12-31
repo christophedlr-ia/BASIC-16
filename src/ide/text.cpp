@@ -43,7 +43,7 @@ static bool grow(void **p, int n, int more, int &room, size_t size)
 }
 
 Text::Text() : watcher(0), line_(0), count_(0), room_(0), block_(0), edit_(0), edits_(0),
-    editRoom_(0), at_(0), savedAt_(0), group_(0), open_(0), typing_(0)
+    editRoom_(0), at_(0), savedAt_(0), group_(0), open_(0), version_(0), typing_(0)
 {
 #ifdef __LINUX__
     lineEnd_ = 1;
@@ -75,6 +75,7 @@ void Text::clear()
     free(block_);
     block_ = 0;
     at_ = savedAt_ = typing_ = 0;
+    ++version_;
     count_ = 0;
     if (!line_) {
         room_ = 16;
@@ -279,6 +280,7 @@ bool Text::change(Pos a, Pos b, const char *s, int n, bool raw, Pos &end)
                 (count_ - b.line - 1) * sizeof(Line));
     memcpy(line_ + a.line, fresh, (added + 1) * sizeof(Line));
     count_ += added - removed;
+    ++version_;
     free(fresh);
     if (watcher && (added || removed))
         watcher->moved(m);

@@ -15,8 +15,8 @@
 │                        ││    12 PRINT p.Count                                                                                ░
 └────────────────────────┘│    13                                                                                              ░
 ┌─ Structure ────────[■]─┐│                                                                                                    ░
-│ Nothing to show        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ p                      ││                                                                                                    ░
+│ c                      ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -65,8 +65,8 @@
 │                        ││    12 PRINT p.Count                                                                                ░
 └────────────────────────┘│    13                                                                                              ░
 ┌─ Structure ────────[■]─┐│                                                                                                    ░
-│ Nothing to show        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ p                      ││                                                                                                    ░
+│ c                      ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -114,8 +114,8 @@
 │                        ││    12 PRINT p.Count                                                                                ░
 └────────────────────────┘│    13                                                                                              ░
 ┌─ Structure ────────[■]─┐│                                                                                                    ░
-│ Nothing to show        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ p                      ││                                                                                                    ░
+│ c                      ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -164,8 +164,8 @@
 │                        ││    12 PRINT p.Count                                                                                ░
 └────────────────────────┘│    13                                                                                              ░
 ┌─ Structure ────────[■]─┐│                                                                                                    ░
-│ Nothing to show        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ p                      ││                                                                                                    ░
+│ c                      ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -213,8 +213,8 @@
 │                        ││    12 PRINT p.Count                                                                                ░
 └────────────────────────┘│    13                                                                                              ░
 ┌─ Structure ────────[■]─┐│                                                                                                    ░
-│ Nothing to show        ││     ┌─ Compiler and Linker: Project ───────────────────────────[■]─┐                               ░
-│                        ││     │                                                              │                               ░
+│ p                      ││     ┌─ Compiler and Linker: Project ───────────────────────────[■]─┐                               ░
+│ c                      ││     │                                                              │                               ░
 │                        ││     │      BC16 Switches:                                          │                               ░
 │                        ││     │                                                              │                               ░
 │                        ││     │    LINK16 Switches:                                          │                               ░
@@ -270,12 +270,12 @@ file = CHILD.CLS
 │                        ││    12   FUNCTION Head AS Child                                                                     ░
 └────────────────────────┘│    13     Head = first                                                                             ░
 ┌─ Structure ────────[■]─┐│    14   END FUNCTION                                                                               ░
-│ Nothing to show        ││    15 END CLASS                                                                                    ░
-│                        ││    16                                                                                              ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ Parent CLASS           ││    15 END CLASS                                                                                    ░
+│   first                ││    16                                                                                              ░
+│   n                    ││                                                                                                    ░
+│   Add SUB              ││                                                                                                    ░
+│   Count FUNCTION       ││                                                                                                    ░
+│   Head FUNCTION        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -319,12 +319,12 @@ file = CHILD.CLS
 │                        ││    12┌─ Add File ─────────────────────────────────────────────[■]─┐                                ░
 └────────────────────────┘│    13│                                                            │                                ░
 ┌─ Structure ────────[■]─┐│    14│  File Name: *.BAS;*.CLS;*.BI;*.OBJ;*.LIB                   │                                ░
-│ Nothing to show        ││    15│                                                            │                                ░
-│                        ││    16│  .                                                         │                                ░
-│                        ││      │                                                            │                                ░
-│                        ││      │  Files                             Directories             │                                ░
-│                        ││      │   CHILD.BI                          ..                     │                                ░
-│                        ││      │   CHILD.CLS                                                │                                ░
+│ Parent CLASS           ││    15│                                                            │                                ░
+│   first                ││    16│  .                                                         │                                ░
+│   n                    ││      │                                                            │                                ░
+│   Add SUB              ││      │  Files                             Directories             │                                ░
+│   Count FUNCTION       ││      │   CHILD.BI                          ..                     │                                ░
+│   Head FUNCTION        ││      │   CHILD.CLS                                                │                                ░
 │                        ││      │   CHILD.OBJ                                                │                                ░
 │                        ││      │   MAIN.BAS                                                 │                                ░
 │                        ││      │   MAIN.OBJ                                                 │                                ░
@@ -368,12 +368,12 @@ file = CHILD.CLS
 │                        ││    12   FUNCTION Head AS Child                                                                     ░
 └────────────────────────┘│    13     Head = first                                                                             ░
 ┌─ Structure ────────[■]─┐│    14   END FUNCTION                                                                               ░
-│ Nothing to show        ││    15 END CLASS                                                                                    ░
-│                        ││    16                                                                                              ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                ┌─ Open ─────────────────────────────[■]─┐                                          ░
-│                        ││                │                                        │                                          ░
+│ Parent CLASS           ││    15 END CLASS                                                                                    ░
+│   first                ││    16                                                                                              ░
+│   n                    ││                                                                                                    ░
+│   Add SUB              ││                                                                                                    ░
+│   Count FUNCTION       ││                ┌─ Open ─────────────────────────────[■]─┐                                          ░
+│   Head FUNCTION        ││                │                                        │                                          ░
 │                        ││                │  EXTRA.BAS does not exist. Create it?  │                                          ░
 │                        ││                │                                        │                                          ░
 │                        ││                │            ► Yes ◄    No               │                                          ░
@@ -417,7 +417,7 @@ file = CHILD.CLS
 │                        ││                                                                                                    │
 └────────────────────────┘│                                                                                                    │
 ┌─ Structure ────────[■]─┐│                                                                                                    │
-│ Nothing to show        ││                                                                                                    │
+│ Extra SUB              ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
@@ -475,7 +475,7 @@ file = CHILD.CLS
 │                        ││                                                                                                    │
 └────────────────────────┘│                                                                                                    │
 ┌─ Structure ────────[■]─┐│                                                                                                    │
-│ Nothing to show        ││                                                                                                    │
+│ Extra SUB              ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
@@ -580,7 +580,7 @@ current = 1 19 EXTRA.BAS
 │                        ││                                                                                                    │
 └────────────────────────┘│                                                                                                    │
 ┌─ Structure ────────[■]─┐│                                                                                                    │
-│ Nothing to show        ││                                                                                                    │
+│ Extra SUB              ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
 │                        ││                                                                                                    │
@@ -629,13 +629,13 @@ current = 1 19 EXTRA.BAS
 │                        ││    12                                                                                              ░
 └────────────────────────┘│                                                                                                    ░
 ┌─ Structure ────────[■]─┐│                                                                                                    ░
-│ Nothing to show        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ Child CLASS            ││                                                                                                    ░
+│   up                   ││                                                                                                    ░
+│   NextOne              ││                                                                                                    ░
+│   Nam                  ││                                                                                                    ░
+│   NEW SUB              ││                                                                                                    ░
+│   Link SUB             ││                                                                                                    ░
+│   Show SUB             ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -679,13 +679,13 @@ current = 1 19 EXTRA.BAS
 │                        ││    12                                                                                              ░
 └────────────────────────┘│                                                                                                    ░
 ┌─ Structure ────────[■]─┐│                                                                                                    ░
-│ Nothing to show        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││               ┌─ Remove File ────────────────────────[■]─┐                                         ░
-│                        ││               │                                          │                                         ░
-│                        ││               │  Remove CHILD.CLS? It stays on the disk  │                                         ░
+│ Child CLASS            ││                                                                                                    ░
+│   up                   ││                                                                                                    ░
+│   NextOne              ││                                                                                                    ░
+│   Nam                  ││                                                                                                    ░
+│   NEW SUB              ││               ┌─ Remove File ────────────────────────[■]─┐                                         ░
+│   Link SUB             ││               │                                          │                                         ░
+│   Show SUB             ││               │  Remove CHILD.CLS? It stays on the disk  │                                         ░
 │                        ││               │                                          │                                         ░
 │                        ││               │             ► Yes ◄    No                │                                         ░
 │                        ││               │                                          │                                         ░

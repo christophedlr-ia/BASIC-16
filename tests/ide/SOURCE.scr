@@ -1,0 +1,793 @@
+== the structure of the file
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS ─────────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'ANIMAL.BI'                                                                       ↑
+│   ANIMAL.CLS           ││     2 DIM SHARED Total AS LONG, Names$(1 TO 10)                                                    █
+│                        ││     3 CONST Most = 10                                                                              ░
+│                        ││     4 TYPE Place                                                                                   ░
+│                        ││     5     Row AS INTEGER                                                                           ░
+│                        ││     6     Col AS INTEGER                                                                           ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8 print "not touched":x=1                                                                      ░
+│                        ││     9 END                                                                                          ░
+│                        ││    10                                                                                              ░
+│                        ││    11 SUB Show (Text$)                                                                             ░
+│                        ││    12     PRINT Text$                                                                              ░
+└────────────────────────┘│    13 END SUB                                                                                      ░
+┌─ Structure ────────[■]─┐│    14                                                                                              ░
+│ Total                  ││    15 FUNCTION Twice& (N%)                                                                         ░
+│ Names$()               ││    16     Twice& = N% * 2                                                                          ░
+│ Most CONST             ││    17 END FUNCTION                                                                                 ░
+│ Place TYPE             ││    18                                                                                              ░
+│   Row                  ││                                                                                                    ░
+│   Col                  ││                                                                                                    ░
+│ Show SUB               ││                                                                                                    ░
+│ Twice& FUNCTION        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save                                                                                                1:1
+== in order
+│                        ││     8 print "not touched":x=1                                                                      ░
+│                        ││     9 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    10 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│                        ││    11                                                                                              ░
+│                        ││    12                                                                                              ░
+== the line as it was typed
+│                        ││     8 print "not touched":x=1                                                                      ░
+│                        ││     9 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    10 for i=1to 10step-1:x(i)=y-1:next'allEND                                                      ░
+│                        ││    11                                                                                              ░
+== an error
+│                        ││     8 print "not touched":x=1                                                                      ░
+│                        ││     9 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    10 PRINT (1 + 2                                                                                 ░
+│                        ││    11 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│                        ││    12                                                                                              ░
+== is said
+ Line 10, column 13: Right parenthesis missing                                                                           11:11
+== no error
+│                        ││     8 print "not touched":x=1                                                                      ░
+│                        ││     9 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    10 PRINT (1 + 2)                                                                                ░
+│                        ││    11 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│                        ││    12                                                                                              ░
+== nothing to say
+ Alt Menus   Shift+F12 Save                                                                                              11:14
+== another error
+ Line 11, column 4: Syntax error                                                                                         12:11
+== joined
+│                        ││     8 print "not touched":x=1                                                                      ░
+│                        ││     9 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    10 PRINT (1 + 2)                                                                                ░
+│                        ││    11 a$ = "x" +_                                                                                  ░
+│                        ││    12 LEFT$(b$, 2)                                                                                 ░
+└────────────────────────┘│    13 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+== not touched
+│                        ││     5     Row AS INTEGER                                                                           ░
+│                        ││     6     Col AS INTEGER                                                                           ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8                                                                                              ░
+│                        ││     9 print "not touched":x=1                                                                      ░
+│                        ││    10 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    11 PRINT (1 + 2)                                                                                ░
+│                        ││    12 a$ = "x" +_                                                                                  ░
+== still not
+│                        ││     5     Row AS INTEGER                                                                           ░
+│                        ││     6     Col AS INTEGER                                                                           ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8                                                                                              ░
+│                        ││     9 print "not touched":x=1                                                                      ░
+│                        ││    10 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    11                                                                                              ░
+│                        ││    12 PRINT (1 + 2)                                                                                ░
+== data
+│                        ││    23 DATA print,if: PRINT 1 'data                                                                 ░
+│                        ││    24 REM if a=b                                                                                   ░
+│                        ││    25     Twice& = N% * 2                                                                          ░
+│                        ││    26 END FUNCTION                                                                                 ░
+│                        ││    27                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+== procedures of the project
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'ANIMAL.BI'                                                                       ↑
+│   ANIMAL.CLS           ││     2 DIM SHARED Total AS LONG, Names$(1 TO 10)                                                    █
+│                        ││     3 CONST Most = 10                                                                              ░
+│                        ││     4 TYPE Place                                                                                   ░
+│                        ││     5     Row AS INTEGER                                                                           ░
+│                        ││     6     Col AS INTEGER                                                                           ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8                                                                                              ░
+│                        ││     9 print "not touched":x=1                                                                      ░
+│                        ││    10 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    11                                                                                              ░
+│                        ││    12 PRINT (1 + 2)                                                                                ░
+└────────────────────────┘│    13 a$ = "x" +_                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 LEFT$(b$, 2)                                                                                 ░
+│ Total                  ││    15 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│ Names$()               ││    16                                                                                              ░
+│ Most CONST             ││    17                                                                                              ░
+│ Place TYPE             ││    18 SU┌─ SUBs and Classes ───────────────────────────────[■]─┐                                   ░
+│   Row                  ││    19   │ MAIN.BAS                                             │                                   ░
+│   Col                  ││    20 EN│   Show                           SUB                 │                                   ░
+│ Show SUB               ││    21   │   Twice&                         FUNCTION            │                                   ░
+│ Twice& FUNCTION        ││    22 FU│ ANIMAL.CLS                                           │                                   ░
+│                        ││    23 DA│   Animal                         CLASS               │                                   ░
+│                        ││    24 RE│     NEW                          SUB                 │                                   ░
+│                        ││    25   │     Size                         PROPERTY            │                                   ░
+│                        ││    26 EN└──────────────────────────────────────────────────────┘                                   ░
+│                        ││    27                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Choose   Esc Cancel                                                                                               22:11
+== in the class
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS * │ ANIMAL.CLS ──────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Animal                                                                                 ↑
+│   ANIMAL.CLS           ││     2     PUBLIC Nick AS STRING                                                                    █
+│                        ││     3     PRIVATE Legs%, Notes$()                                                                  ░
+│                        ││     4                                                                                              ░
+│                        ││     5     SUB NEW (N$)                                                                             ░
+│                        ││     6         Nick = N$                                                                            ░
+│                        ││     7     END SUB                                                                                  ░
+│                        ││     8                                                                                              ░
+│                        ││     9     PROPERTY Size AS INTEGER                                                                 ░
+│                        ││    10         GET                                                                                  ░
+│                        ││    11             Size = Legs%                                                                     ░
+│                        ││    12         END GET                                                                              ░
+└────────────────────────┘│    13     END PROPERTY                                                                             ░
+┌─ Structure ────────[■]─┐│    14 END CLASS                                                                                    ░
+│ Animal CLASS           ││    15                                                                                              ░
+│   Nick                 ││                                                                                                    ░
+│   Legs%                ││                                                                                                    ░
+│   Notes$()             ││                                                                                                    ░
+│   NEW SUB              ││                                                                                                    ░
+│   Size PROPERTY        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+== a method
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS * │ ANIMAL.CLS * ────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Animal                                                                                 ↑
+│   ANIMAL.CLS           ││     2     PUBLIC Nick AS STRING                                                                    █
+│                        ││     3     PRIVATE Legs%, Notes$()                                                                  ░
+│                        ││     4                                                                                              ░
+│                        ││     5     SUB NEW (N$)                                                                             ░
+│                        ││     6         Nick = N$                                                                            ░
+│                        ││     7     END SUB                                                                                  ░
+│                        ││     8                                                                                              ░
+│                        ││     9     PROPERTY Size AS INTEGER                                                                 ░
+│                        ││    10         GET                                                                                  ░
+│                        ││    11             Size = Legs%                                                                     ░
+│                        ││    12         END GET                                                                              ░
+└────────────────────────┘│    13     END PROPERTY                                                                             ░
+┌─ Structure ────────[■]─┐│    14                                                                                              ░
+│ Animal CLASS           ││    15     SUB Eat ()                                                                               ░
+│   Nick                 ││    16                                                                                              ░
+│   Legs%                ││    17     END SUB                                                                                  ░
+│   Notes$()             ││    18 END CLASS                                                                                    ░
+│   NEW SUB              ││    19                                                                                              ░
+│   Size PROPERTY        ││                                                                                                    ░
+│   Eat SUB              ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+== refused
+│   Legs%                ││    17     END SUB                                                                                  ░
+│   Notes$()             ││    18 END CLASS                                                                                    ░
+│   NEW SUB              ││    19         ┌─ New FUNCTION in Animal ─────────────[■]─┐                                         ░
+│   Size PROPERTY        ││               │                                          │                                         ░
+│   Eat SUB              ││               │  This cannot be the name of a procedure  │                                         ░
+│                        ││               │                                          │                                         ░
+│                        ││               │                  ► OK ◄                  │                                         ░
+│                        ││               │                                          │                                         ░
+│                        ││               └──────────────────────────────────────────┘                                         ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+== another
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS * │ ANIMAL.CLS ──────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 CLASS Animal                                                                                 ↑
+│   ANIMAL.CLS           ││     2     PUBLIC Nick AS STRING                                                                    █
+│                        ││     3     PRIVATE Legs%, Notes$()                                                                  ░
+│                        ││     4                                                                                              ░
+│                        ││     5     SUB NEW (N$)                                                                             ░
+│                        ││     6         Nick = N$                                                                            ░
+│                        ││     7     END SUB                                                                                  ░
+│                        ││     8                                                                                              ░
+│                        ││     9     PROPERTY Size AS INTEGER                                                                 ░
+│                        ││    10         GET                                                                                  ░
+│                        ││    11             Size = Legs%                                                                     ░
+│                        ││    12         END GET                                                                              ░
+└────────────────────────┘│    13     END PROPERTY                                                                             ░
+┌─ Structure ────────[■]─┐│    14                                                                                              ░
+│ Animal CLASS           ││    15     SUB Eat ()                                                                               ░
+│   Nick                 ││    16                                                                                              ░
+│   Legs%                ││    17     END SUB                                                                                  ░
+│   Notes$()             ││    18                                                                                              ░
+│   NEW SUB              ││    19     FUNCTION Hungry% ()                                                                      ░
+│   Size PROPERTY        ││    20                                                                                              ░
+│   Eat SUB              ││    21     END FUNCTION                                                                             ░
+│   Hungry% FUNCTION     ││    22 END CLASS                                                                                    ░
+│                        ││    23                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+== ANIMAL.CLS
+CLASS Animal
+    PUBLIC Nick AS STRING
+    PRIVATE Legs%, Notes$()
+
+    SUB NEW (N$)
+        Nick = N$
+    END SUB
+
+    PROPERTY Size AS INTEGER
+        GET
+            Size = Legs%
+        END GET
+    END PROPERTY
+
+    SUB Eat ()
+        
+    END SUB
+
+    FUNCTION Hungry% ()
+        
+    END FUNCTION
+END CLASS
+<
+== exists already
+│ Most CONST             ││    17                                                                                              ░
+│ Place TYPE             ││    18 SUB Show (Text$)                                                                             ░
+│   Row                  ││    19     PRINT T┌─ New SUB ──────────────────────[■]─┐                                            ░
+│   Col                  ││    20 END SUB    │                                    │                                            ░
+│ Show SUB               ││    21            │  This name is already in the file  │                                            ░
+│ Twice& FUNCTION        ││    22 FUNCTION Tw│                                    │                                            ░
+│                        ││    23 DATA print,│               ► OK ◄               │                                            ░
+│                        ││    24 REM if a=b │                                    │                                            ░
+│                        ││    25     Twice& └────────────────────────────────────┘                                            ░
+│                        ││    26 END FUNCTION                                                                                 ░
+│                        ││    27                                                                                              ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+== at the end
+│   Row                  ││    19     PRINT Text$                                                                              ░
+│   Col                  ││    20 END SUB                                                                                      ░
+│ Show SUB               ││    21                                                                                              ░
+│ Twice& FUNCTION        ││    22 FUNCTION Twice& (N%)                                                                         ░
+│ Quit SUB               ││    23 DATA print,if: PRINT 1 'data                                                                 ░
+│                        ││    24 REM if a=b                                                                                   ░
+│                        ││    25     Twice& = N% * 2                                                                          ░
+│                        ││    26 END FUNCTION                                                                                 ░
+│                        ││    27                                                                                              ░
+│                        ││    28 SUB Quit ()                                                                                  ░
+│                        ││    29                                                                                              ░
+│                        ││    30 END SUB                                                                                      ░
+│                        ││    31                                                                                              ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save   F3 Find again   Ctrl+Tab Next file                                                          29:5
+== the panel
+└────────────────────────┘│    13 a$ = "x" +_                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 LEFT$(b$, 2)                                                                                 ░
+│ Total                  ││    15 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│ Names$()               ││    16                                                                                              ░
+│ Most CONST             ││    17                                                                                              ░
+│ Place TYPE             ││    18 SUB Show (Text$)                                                                             ░
+│   Row                  ││    19     PRINT Text$                                                                              ░
+│   Col                  ││    20 END SUB                                                                                      ░
+│ Show SUB               ││    21                                                                                              ░
+│ Twice& FUNCTION        ││    22 FUNCTION Twice& (N%)                                                                         ░
+│ Quit SUB               ││    23 DATA print,if: PRINT 1 'data                                                                 ░
+│                        ││    24 REM if a=b                                                                                   ░
+== there
+└────────────────────────┘│    13 a$ = "x" +_                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 LEFT$(b$, 2)                                                                                 ░
+│ Total                  ││    15 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│ Names$()               ││    16                                                                                              ░
+│ Most CONST             ││    17                                                                                              ░
+│ Place TYPE             ││    18 SUB Show (Text$)                                                                             ░
+│   Row                  ││    19     PRINT Text$                                                                              ░
+│   Col                  ││    20 END SUB                                                                                      ░
+│ Show SUB               ││    21                                                                                              ░
+│ Twice& FUNCTION        ││    22 FUNCTION Twice& (N%)                                                                         ░
+│ Quit SUB               ││    23 DATA print,if: PRINT 1 'data                                                                 ░
+│                        ││    24 REM if a=b                                                                                   ░
+│                        ││    25     Twice& = N% * 2                                                                          ░
+│                        ││    26 END FUNCTION                                                                                 ░
+│                        ││    27                                                                                              ░
+│                        ││    28 SUB Quit ()                                                                                  ░
+│                        ││    29                                                                                              ░
+│                        ││    30 END SUB                                                                                      ░
+│                        ││    31                                                                                              ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+== the whole file in order
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS * │ ANIMAL.CLS ──────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 '$INCLUDE: 'ANIMAL.BI'                                                                       ↑
+│   ANIMAL.CLS           ││     2 DIM SHARED Total AS LONG, Names$(1 TO 10)                                                    █
+│                        ││     3 CONST Most = 10                                                                              ░
+│                        ││     4 TYPE Place                                                                                   ░
+│                        ││     5     Row AS INTEGER                                                                           ░
+│                        ││     6     Col AS INTEGER                                                                           ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8                                                                                              ░
+│                        ││     9 PRINT "not touched": x = 1                                                                   ░
+│                        ││    10 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    11                                                                                              ░
+│                        ││    12 PRINT (1 + 2)                                                                                ░
+└────────────────────────┘│    13 a$ = "x" +_                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 LEFT$(b$, 2)                                                                                 ░
+│ Total                  ││    15 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│ Names$()               ││    16                                                                                              ░
+│ Most CONST             ││    17                                                                                              ░
+│ Place TYPE             ││    18 SUB Show (Text$)                                                                             ░
+│   Row                  ││    19     PRINT Text$                                                                              ░
+│   Col                  ││    20 END SUB                                                                                      ░
+│ Show SUB               ││    21                                                                                              ░
+│ Twice& FUNCTION        ││    22 FUNCTION Twice& (N%)                                                                         ░
+│ Quit SUB               ││    23 DATA print,if: PRINT 1 'data                                                                 ░
+│                        ││    24 REM if a=b                                                                                   ░
+│                        ││    25     Twice& = N% * 2                                                                          ░
+│                        ││    26 END FUNCTION                                                                                 ░
+│                        ││    27                                                                                              ░
+│                        ││    28 SUB Quit ()                                                                                  ░
+│                        ││    29                                                                                              ░
+│                        ││    30 END SUB                                                                                      ░
+│                        ││    31                                                                                              ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ 1 line changed                                                                                                           18:1
+== in one step
+│                        ││     5     Row AS INTEGER                                                                           ░
+│                        ││     6     Col AS INTEGER                                                                           ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8                                                                                              ░
+│                        ││     9 print "not touched":x=1                                                                      ░
+│                        ││    10 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    11                                                                                              ░
+│                        ││    12 PRINT (1 + 2)                                                                                ░
+== the options of the editor
+└────────────────────────┘│    13 a$ = "x" +_                                                                                  ░
+┌─ Structure ────────[■]─┐│    14 LEFT$(b$, 2)                                                                                 ░
+│ Total                  ││    15 FOR i = 1 TO 10 STEP -1: x(i) = y - 1: NEXT 'allEND                                          ░
+│ Names$()               ││    16  ┌─ Editor ───────────────────────────────────────────[■]─┐                                  ░
+│ Most CONST             ││    17  │                                                        │                                  ░
+│ Place TYPE             ││    18 S│   [x] Capitals and blanks in the lines that are left   │                                  ░
+│   Row                  ││    19  │                                                        │                                  ░
+│   Col                  ││    20 E│   [x] Check the syntax of the lines that are left      │                                  ░
+│ Show SUB               ││    21  │                                                        │                                  ░
+│ Twice& FUNCTION        ││    22 F│   Tab key:  ( ) 2 columns                              │                                  ░
+│ Quit SUB               ││    23 D│             (•) 4 columns                              │                                  ░
+│                        ││    24 R│             ( ) 8 columns                              │                                  ░
+│                        ││    25  │                                                        │                                  ░
+│                        ││    26 E│                 OK            Cancel                   │                                  ░
+│                        ││    27  │                                                        │                                  ░
+│                        ││    28 S└────────────────────────────────────────────────────────┘                                  ░
+│                        ││    29                                                                                              ░
+│                        ││    30 END SUB                                                                                      ░
+│                        ││    31                                                                                              ░
+│                        ││                                                                                                    ↓
+== not in order any more
+│   Row                  ││    20 END SUB                                                                                      ░
+│   Col                  ││    21                                                                                              ░
+│ Show SUB               ││    22 FUNCTION Twice& (N%)                                                                         ░
+│ Twice& FUNCTION        ││    23 DATA print,if: PRINT 1 'data                                                                 ░
+│ Quit SUB               ││    24 REM if a=b                                                                                   ░
+│                        ││    25     Twice& = N% * 2                                                                          ░
+│                        ││    26 END FUNCTION                                                                                 ░
+│                        ││    27                                                                                              ░
+│                        ││    28 SUB Quit ()                                                                                  ░
+│                        ││    29                                                                                              ░
+│                        ││    30 END SUB                                                                                      ░
+│                        ││    31 print"x"                                                                                     ░
+│                        ││    32 i=                                                                                           ░
+│                        ││    33                                                                                              ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Line 32, column 9: Syntax error                                                                                          33:1
+== the colors
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS * │ ANIMAL.CLS ──────────────────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     2 DIM SHARED Total AS LONG, Names$(1 TO 10)                                                    ↑
+│   ANIMAL.CLS           ││     3 CONST Most = 10                                                                              █
+│                        ││     4 TYPE Place                                                                                   ░
+│                        ││     5     Row AS INTEGER                                                                           ░
+│                        ││     6     Col AS INTEGER                                                                           ░
+│                        ││     7 END TYPE                                                                                     ░
+│                        ││     8                                                                                              ░
+│                        ││     9 print "not touched":x=1                                                                      ░
+│                        ││    10 IF total& > 3 THEN PRINT "big"; names$(1): GOTO done                                         ░
+│                        ││    11                                                                                              ░
+│                        ││    12 PRINT (1 + 2)                                                                                ░
+│                        ││    13 a$ = "x" +_                                                                                  ░
+└────────────────────────┘│    1┌─ Colors ─────────────────────────────────────────────────[■]─┐                               ░
+┌─ Structure ────────[■]─┐│    1│                                                              │                               ░
+│ Total                  ││    1│  Text                   ↑  Color:                            │                               ░
+│ Names$()               ││    1│  Keywords               █                                    │                               ░
+│ Most CONST             ││    1│  Types                  ░                                    │                               ░
+│ Place TYPE             ││    1│  Strings                ░                               ■■   │                               ░
+│   Row                  ││    2│  Numbers                ░                                    │                               ░
+│   Col                  ││    2│  Comments               ░                                    │                               ░
+│ Show SUB               ││    2│  Line numbers           ░  Background:                       │                               ░
+│ Twice& FUNCTION        ││    2│  Frames                 ░       ■■                           │                               ░
+│ Quit SUB               ││    2│  Active frame           ░                                    │                               ░
+│                        ││    2│  Selection              ░                                    │                               ░
+│                        ││    2│  Breakpoint line        ░                                    │                               ░
+│                        ││    2│  Breakpoint mark        ░                                    │                               ░
+│                        ││    2│  Current statement      ░    Default      All Default        │                               ░
+│                        ││    2│  Statement mark         ↓                                    │                               ░
+│                        ││    3│                                                              │                               ░
+│                        ││    3│                      OK            Cancel                    │                               ░
+│                        ││    3└──────────────────────────────────────────────────────────────┘                               ░
+│                        ││    33                                                                                              ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Tab Next field   Enter Accept   Esc Cancel                                                                               33:1
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+17*28 70*12 17*88
+17*1 70*24 17*2 1F*2 18*4 1F*1 1E*3 1F*1 1E*6 1F*7 1E*2 1F*1 1B*4 1F*9 1D*1 1F*1 1E*2 1F*1 1D*2 1F*53 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*5 1F*8 1D*2 1F*78 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*4 1F*89 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*9 1E*2 1F*1 1B*7 1F*75 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*9 1E*2 1F*1 1B*7 1F*75 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*3 1F*1 1E*4 1F*85 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*94 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*5 1F*1 1A*13 1F*3 1D*1 1F*70 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*2 1F*10 1D*1 1F*1 1E*4 1F*1 1E*5 1F*1 1A*5 1F*9 1D*1 1F*3 1E*4 1F*46 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*94 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*5 1F*2 1D*1 1F*3 1D*1 1F*81 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*6 1A*3 1F*85 17*1
+17*27 1F*2 18*3 70*64 1F*31 17*1
+17*27 1F*2 18*3 70*64 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*26 1F*1 70*4 74*1 70*32 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 00*4 10*4 20*4 30*4 40*4 50*4 60*4 70*7 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 00*4 10*4 20*4 30*4 40*4 50*4 60*4 70*7 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*37 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 74*1 70*34 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 00*4 10*1 1F*2 10*1 20*4 30*4 40*4 50*4 60*4 70*7 08*2 1F*29 17*1
+17*1 70*24 17*2 1F*2 18*3 70*2 1F*25 70*2 00*4 10*4 20*4 30*4 40*4 50*4 60*4 70*7 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*37 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*2 1F*2 1E*1 1F*8 70*2 1F*2 1E*1 1F*12 70*7 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*2 1F*25 70*37 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*64 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*21 1F*6 70*8 1F*10 70*19 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*3 70*64 08*2 1F*29 17*1
+17*1 1F*24 17*2 1F*2 18*4 1F*1 08*64 1F*29 17*1
+17*128
+17*2 70*9 17*117
+17*1 1F*1 17*10 1F*115 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*1 1F*126 17*1
+17*128
+70*128
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+37*28 70*12 37*88
+37*1 70*24 37*2 3F*2 38*4 3F*1 3E*3 3F*1 3E*6 3F*7 3E*2 3F*1 3B*4 3F*9 3D*1 3F*1 3E*2 3F*1 3D*2 3F*53 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*1 3E*5 3F*8 3D*2 3F*78 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*1 3E*4 3F*89 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*9 3E*2 3F*1 3B*7 3F*75 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*9 3E*2 3F*1 3B*7 3F*75 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*1 3E*3 3F*1 3E*4 3F*85 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*94 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*1 3E*5 3F*1 3A*13 3F*3 3D*1 3F*70 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*1 3E*2 3F*10 3D*1 3F*1 3E*4 3F*1 3E*5 3F*1 3A*5 3F*9 3D*1 3F*3 3E*4 3F*46 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*94 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*1 3E*5 3F*2 3D*1 3F*3 3D*1 3F*81 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*6 3A*3 3F*85 37*1
+37*27 3F*2 38*3 70*64 3F*31 37*1
+37*27 3F*2 38*3 70*64 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*26 1F*1 70*4 74*1 70*32 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 00*4 10*4 20*4 30*4 40*4 50*4 60*4 70*7 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 00*4 10*4 20*4 30*4 40*4 50*4 60*4 70*7 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*37 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 74*1 70*34 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 00*4 10*4 20*4 30*1 3F*2 30*1 40*4 50*4 60*4 70*7 08*2 3F*29 37*1
+37*1 70*24 37*2 3F*2 38*3 70*2 1F*25 70*2 00*4 10*4 20*4 30*4 40*4 50*4 60*4 70*7 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 80*4 90*4 A0*4 B0*4 C0*4 D0*4 E0*4 F0*4 70*3 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*37 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*2 1F*2 1E*1 1F*8 70*2 1F*2 1E*1 1F*12 70*7 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*2 1F*25 70*37 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*64 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*21 1F*6 70*8 1F*10 70*19 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*3 70*64 08*2 3F*29 37*1
+37*1 3F*24 37*2 3F*2 38*4 3F*1 08*64 3F*29 37*1
+37*128
+37*2 70*9 37*117
+37*1 3F*1 37*10 3F*115 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*1 3F*126 37*1
+37*128
+70*128
+== frames have no background
+└────────────────────────┘│    1┌─ Colors ─────────────────────────────────────────────────[■]─┐                               ░
+┌─ Structure ────────[■]─┐│    1│                                                              │                               ░
+│ Total                  ││    1│  Text                   ↑  Color:                            │                               ░
+│ Names$()               ││    1│  Keywords               █                               ■■   │                               ░
+│ Most CONST             ││    1│  Types                  ░                                    │                               ░
+│ Place TYPE             ││    1│  Strings                ░                                    │                               ░
+│   Row                  ││    2│  Numbers                ░                                    │                               ░
+│   Col                  ││    2│  Comments               ░                                    │                               ░
+│ Show SUB               ││    2│  Line numbers           ░  Background:                       │                               ░
+│ Twice& FUNCTION        ││    2│  Frames                 ░                                    │                               ░
+│ Quit SUB               ││    2│  Active frame           ░                                    │                               ░
+│                        ││    2│  Selection              ░                                    │                               ░
+│                        ││    2│  Breakpoint line        ░                                    │                               ░
+│                        ││    2│  Breakpoint mark        ░                                    │                               ░
+│                        ││    2│  Current statement      ░    Default      All Default        │                               ░
+│                        ││    2│  Statement mark         ↓                                    │                               ░
+│                        ││    3│                                                              │                               ░
+│                        ││    3│                      OK            Cancel                    │                               ░
+│                        ││    3└──────────────────────────────────────────────────────────────┘                               ░
+│                        ││    33                                                                                              ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+== another color
+└────────────────────────┘│    1┌─ Colors ─────────────────────────────────────────────────[■]─┐                               ░
+┌─ Structure ────────[■]─┐│    1│                                                              │                               ░
+│ Total                  ││    1│  Text                   ↑  Color:                            │                               ░
+│ Names$()               ││    1│  Keywords               █                       ►◄           │                               ░
+│ Most CONST             ││    1│  Types                  ░                                    │                               ░
+│ Place TYPE             ││    1│  Strings                ░                                    │                               ░
+│   Row                  ││    2│  Numbers                ░                                    │                               ░
+│   Col                  ││    2│  Comments               ░                                    │                               ░
+│ Show SUB               ││    2│  Line numbers           ░  Background:                       │                               ░
+│ Twice& FUNCTION        ││    2│  Frames                 ░                                    │                               ░
+│ Quit SUB               ││    2│  Active frame           ░                                    │                               ░
+│                        ││    2│  Selection              ░                                    │                               ░
+│                        ││    2│  Breakpoint line        ░                                    │                               ░
+│                        ││    2│  Breakpoint mark        ░                                    │                               ░
+│                        ││    2│  Current statement      ░    Default      All Default        │                               ░
+│                        ││    2│  Statement mark         ↓                                    │                               ░
+│                        ││    3│                                                              │                               ░
+│                        ││    3│                      OK            Cancel                    │                               ░
+│                        ││    3└──────────────────────────────────────────────────────────────┘                               ░
+│                        ││    33                                                                                              ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+== colors
+70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
+15*26 1F*2 3F*12 1F*88
+15*1 70*24 15*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*6 1F*7 1E*2 1F*1 1B*4 1F*9 1D*1 1F*1 1E*2 1F*1 1D*2 1F*54
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*5 1F*8 1D*2 1F*79
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*4 1F*90
+15*1 1F*24 15*1 1F*3 18*4 1F*9 1E*2 1F*1 1B*7 1F*76
+15*1 1F*24 15*1 1F*3 18*4 1F*9 1E*2 1F*1 1B*7 1F*76
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*4 1F*86
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*5 1F*1 1A*13 1F*3 1D*1 1F*71
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*2 1F*10 1D*1 1F*1 1E*4 1F*1 1E*5 1F*1 1A*5 1F*9 1D*1 1F*3 1E*4 1F*47
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*5 1F*2 1D*1 1F*3 1D*1 1F*82
+15*1 1F*24 15*1 1F*3 18*4 1F*6 1A*3 1F*86
+15*26 1F*3 18*4 1F*1 1E*5 1F*5 1D*1 1F*83
+15*26 1F*3 18*4 1F*1 1E*3 1F*5 1D*1 1F*1 1E*2 1F*1 1D*2 1F*1 1E*4 1F*2 1D*1 1F*13 1D*1 1F*2 1E*4 1F*1 17*7 1F*43
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*3 1F*91
+15*1 1F*24 15*1 1F*3 18*4 1F*5 1E*5 1F*85
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*3 1F*87
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*8 1F*86
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*4 1F*11 1E*5 1F*1 1D*1 1F*1 17*5 1F*66
+15*1 70*24 15*1 1F*3 18*4 1F*1 17*10 1F*84
+15*1 1F*24 15*1 1F*3 18*4 1F*19 1D*1 1F*75
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*8 1F*82
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*3 1F*91
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*3 1F*87
+15*1 1F*24 15*1 1F*3 18*4 1F*1 1E*5 1A*3 1F*86
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*1 1F*24 15*1 1F*3 18*4 1F*95
+15*26 1F*102
+15*2 70*9 15*117
+15*1 1F*1 15*10 1F*115 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*1 1F*126 15*1
+15*128
+70*128
+== not a source
+  File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
+┌─ ANIMALS.PRJ ──────[■]─┐┌─ MAIN.BAS * │ ANIMAL.CLS │ NOTE.TXT * ─────────────────────────────────────────────────────────[■]─┐
+│ ► MAIN.BAS             ││     1 print a=1                                                                                    ↑
+│   ANIMAL.CLS           ││     2                                                                                              █
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+└────────────────────────┘│                                                                                                    ░
+┌─ Structure ────────[■]─┐│                                                                                                    ░
+│ Nothing to show        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ░
+│                        ││                                                                                                    ↓
+└────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
+│ No watches                                                                                                                   │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+│                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Alt Menus   Shift+F12 Save   F3 Find again   Ctrl+Tab Next file                                                           2:1
+== check: 0 wrong

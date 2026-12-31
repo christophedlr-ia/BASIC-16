@@ -15,11 +15,11 @@
 │                        ││    12 END CLASS                                    ░
 └────────────────────────┘│    13                                              ░
 ┌─ Structure ────────[■]─┐│                                                    ░
-│ Nothing to show        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
+│ Pet CLASS              ││                                                    ░
+│   Nick                 ││                                                    ░
+│   Age%                 ││                                                    ░
+│   Grow SUB             ││                                                    ░
+│   Old% FUNCTION        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
@@ -67,11 +67,11 @@
 │                        ││    12 END CLASS                                    ░
 └────────────────────────┘│    13                                              ░
 ┌─ Structure ────────[■]─┐│                                                    ░
-│ Nothing to show        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
+│ Pet CLASS              ││                                                    ░
+│   Nick                 ││                                                    ░
+│   Age%                 ││                                                    ░
+│   Grow SUB             ││                                                    ░
+│   Old% FUNCTION        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
@@ -118,11 +118,11 @@
 │                        ││    12 END CLASS                                    ░
 └────────────────────────┘│    13                                              ░
 ┌─ Structure ────────[■]─┐│                                                    ░
-│ Nothing to show        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
+│ Pet CLASS              ││                                                    ░
+│   Nick                 ││                                                    ░
+│   Age%                 ││                                                    ░
+│   Grow SUB             ││                                                    ░
+│   Old% FUNCTION        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
@@ -168,11 +168,11 @@
 │                        ││    12 END CLASS                                    ░
 └────────────────────────┘│    13                                              ░
 ┌─ Structure ────────[■]─┐│                                                    ░
-│ Nothing to show        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
+│ Pet CLASS              ││                                                    ░
+│   Nick                 ││                                                    ░
+│   Age%                 ││                                                    ░
+│   Grow SUB             ││                                                    ░
+│   Old% FUNCTION        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
@@ -254,11 +254,11 @@ watch = Age%
 │                        ││    12     END FUNCTION                             ░
 └────────────────────────┘│    13 END CLASS                                    ░
 ┌─ Structure ────────[■]─┐│    14                                              ░
-│ Nothing to show        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
+│ Pet CLASS              ││                                                    ░
+│   Nick                 ││                                                    ░
+│   Age%                 ││                                                    ░
+│   Grow SUB             ││                                                    ░
+│   Old% FUNCTION        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
@@ -334,11 +334,11 @@ watch = Age%
 │                        ││    12     END FUNCTION                             ░
 └────────────────────────┘│    13 END CLASS                                    ░
 ┌─ Structure ────────[■]─┐│    14                                              ░
-│ Nothing to show        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
-│                        ││                                                    ░
+│ Pet CLASS              ││                                                    ░
+│   Nick                 ││                                                    ░
+│   Age%                 ││                                                    ░
+│   Grow SUB             ││                                                    ░
+│   Old% FUNCTION        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░
 │                        ││                                                    ░

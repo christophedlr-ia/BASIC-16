@@ -18,7 +18,7 @@
 │                        ││    12 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
 └────────────────────────┘│    13 FOR I% = 1 TO 20                                                                             ░
 ┌─ Structure ────────[■]─┐│    14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││ ►  15 NEXT                                                                                         ░
+│ Spot TYPE              ││ ►  15 NEXT                                                                                         ░
 == the watches
 └────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ Breakpoints │ Build │ Errors ────────────────────────────────────────────────────────────────[■]─┐
@@ -35,11 +35,11 @@
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Sum& > 20 was 0, is -1                                                                                                   15:1
 == the condition
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 ┌─ Breakpoint Condition ───────────────────────────────[■]─┐                                 ░
-│                        ││    19 │                                                          │                                 ░
-│                        ││    20 │   Stop Only If: I% = 15                                  │                                 ░
-│                        ││    21 │                                                          │                                 ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 ┌─ Breakpoint Condition ───────────────────────────────[■]─┐                                 ░
+│ P()                    ││    19 │                                                          │                                 ░
+│ Deep SUB               ││    20 │   Stop Only If: I% = 15                                  │                                 ░
+│ Twice% FUNCTION        ││    21 │                                                          │                                 ░
 │                        ││    22 │   [x] Active                                             │                                 ░
 │                        ││    23 │                                                          │                                 ░
 │                        ││    24 │                  OK            Cancel                    │                                 ░
@@ -64,13 +64,13 @@
  Breakpoint                                                                                                               14:1
 == I%
 ┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
@@ -81,13 +81,13 @@
 │                        ││    29                                                                                              ░
 == P(1).X
 ┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
@@ -98,13 +98,13 @@
 │                        ││    29                                                                                              ░
 == from its field
 ┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │               ┌─ Evaluate ──────────────────────────────────────────────────────────────────────────────[■]─┐                ░
@@ -115,13 +115,13 @@
 │               └─────────────────────────────────────────────────────────────────────────────────────────────■                ░
 == the selection: a comparison
 ┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
@@ -132,13 +132,13 @@
 │                        ││    29                                                                                              ░
 == a long one
 ┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │               ┌─ Evaluate ──────────────────────────────────────────────────────────────────────────────[■]─┐                ░
@@ -149,13 +149,13 @@
 │               └─────────────────────────────────────────────────────────────────────────────────────────────■                ░
 == a function of the program
 ┌─ Structure ────────[■]─┐│•►  14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │                        ││    24 SUB Deep (Le┌─ Evaluate ──────────────────[■]─┐                                              ░
@@ -165,11 +165,11 @@
 │                        ││    28 END SUB     └─────────────────────────────────■                                              ░
 │                        ││    29                                                                                              ░
 == set
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 ┌─ Set Value ──────────────────────────────────────────[■]─┐                                 ░
-│                        ││    19 │                                                          │                                 ░
-│                        ││    20 │    Variable: I%                                          │                                 ░
-│                        ││    21 │                                                          │                                 ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 ┌─ Set Value ──────────────────────────────────────────[■]─┐                                 ░
+│ P()                    ││    19 │                                                          │                                 ░
+│ Deep SUB               ││    20 │    Variable: I%                                          │                                 ░
+│ Twice% FUNCTION        ││    21 │                                                          │                                 ░
 │                        ││    22 │       Value: 19                                          │                                 ░
 │                        ││    23 │                                                          │                                 ░
 │                        ││    24 │                  OK            Cancel                    │                                 ░
@@ -178,11 +178,11 @@
 │                        ││    27     Count% = Count% + 1                                                                      ░
 │                        ││    28 END SUB                                                                                      ░
 == refused
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Su┌─ Set Value ──[■]─┐                                                     ░
-│                        ││    20 Sum& = Twice%(4)    │                  │                                                     ░
-│                        ││    21 LOCATE 5, 5: PRINT "│  Overflow        │                                                     ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Su┌─ Set Value ──[■]─┐                                                     ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)    │                  │                                                     ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "│  Overflow        │                                                     ░
 │                        ││    22 END                 │                  │                                                     ░
 │                        ││    23                     │      ► OK ◄      │                                                     ░
 │                        ││    24 SUB Deep (Level%)   │                  │                                                     ░
@@ -222,13 +222,13 @@
 │                        ││    12 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
 └────────────────────────┘│    13 FOR I% = 1 TO 20                                                                             ░
 ┌─ Structure ────────[■]─┐│•   14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │                        ││    24 SUB Deep (Level%)                                                                            ░
@@ -271,13 +271,13 @@
 │                        ││    12 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
 └────────────────────────┘│    13 FOR I% = 1 TO 20                                                                             ░
 ┌─ Structure ────────[■]─┐│•   14     Sum& = Sum& + I%                                                                         ░
-│ Nothing to show        ││    15 NEXT                                                                                         ░
-│                        ││    16 Deep 2                                                                                       ░
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│ Spot TYPE              ││    15 NEXT                                                                                         ░
+│   X                    ││    16 Deep 2                                                                                       ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │                        ││    24 SUB Deep (Level%)                                                                            ░
@@ -319,9 +319,9 @@
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Enter Change   F8 Step   F10 Over   F5 Continue                                                                         26:20
 == the marks have moved
-│                        ││    19 SCREEN 12                                                                                    ░
-│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│ P()                    ││    19 SCREEN 12                                                                                    ░
+│ Deep SUB               ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│ Twice% FUNCTION        ││    21 PRINT "graphics"; Sum&                                                                       ░
 │                        ││    22 Sum& = Twice%(4)                                                                             ░
 │                        ││    23 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    24 END                                                                                          ░
@@ -332,9 +332,9 @@
 │                        ││    29     Count% = Count% + 1                                                                      ░
 │                        ││    30 END SUB                                                                                      ░
 == a step
-│                        ││    19 SCREEN 12                                                                                    ░
-│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│ P()                    ││    19 SCREEN 12                                                                                    ░
+│ Deep SUB               ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│ Twice% FUNCTION        ││    21 PRINT "graphics"; Sum&                                                                       ░
 │                        ││    22 Sum& = Twice%(4)                                                                             ░
 │                        ││    23 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    24 END                                                                                          ░
@@ -361,11 +361,11 @@
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Alt Menus   F8 Step   F10 Over   F5 Continue                                                                             28:1
 == to a line of the new text
-│                        ││    17 NEXT                                                                                         ░
-│                        ││    18 Deep 2                                                                                       ░
-│                        ││    19 SCREEN 12                                                                                    ░
-│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│   Title                ││    17 NEXT                                                                                         ░
+│ Count%                 ││    18 Deep 2                                                                                       ░
+│ P()                    ││    19 SCREEN 12                                                                                    ░
+│ Deep SUB               ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│ Twice% FUNCTION        ││    21 PRINT "graphics"; Sum&                                                                       ░
 │                        ││    22 Sum& = Twice%(4)                                                                             ░
 │                        ││ ►  23 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││    24 END                                                                                          ░
@@ -378,9 +378,9 @@
 == check: 0 wrong
 == output: mode 18
 == another step
-│                        ││    19 SCREEN 12                                                                                    ░
-│                        ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    21 PRINT "graphics"; Sum&                                                                       ░
+│ P()                    ││    19 SCREEN 12                                                                                    ░
+│ Deep SUB               ││    20 CIRCLE (320, 240), 100, 4                                                                    ░
+│ Twice% FUNCTION        ││    21 PRINT "graphics"; Sum&                                                                       ░
 │                        ││    22 Sum& = Twice%(4)                                                                             ░
 │                        ││    23 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││ ►  24 END                                                                                          ░
@@ -408,13 +408,13 @@
  Alt Menus   F8 Step   F10 Over   F5 Continue                                                                             24:1
 == a new line
 ┌─ Structure ────────[■]─┐│    14 Long$ = STRING$(60, "a") + STRING$(60, "b")                                                  ░
-│ Nothing to show        ││    15 FOR I% = 1 TO 20                                                                             ░
-│                        ││    16     Sum& = Sum& + I%                                                                         ░
-│                        ││    17 NEXT                                                                                         ░
-│                        ││    18 Deep 2                                                                                       ░
-│                        ││    19 SCREEN┌─ Run to Cursor ──────────────────────────[■]─┐                                       ░
-│                        ││    20 CIRCLE│                                              │                                       ░
-│                        ││    21 PRINT │  This line is not in the program: it is new  │                                       ░
+│ Spot TYPE              ││    15 FOR I% = 1 TO 20                                                                             ░
+│   X                    ││    16     Sum& = Sum& + I%                                                                         ░
+│   Title                ││    17 NEXT                                                                                         ░
+│ Count%                 ││    18 Deep 2                                                                                       ░
+│ P()                    ││    19 SCREEN┌─ Run to Cursor ──────────────────────────[■]─┐                                       ░
+│ Deep SUB               ││    20 CIRCLE│                                              │                                       ░
+│ Twice% FUNCTION        ││    21 PRINT │  This line is not in the program: it is new  │                                       ░
 │                        ││    22 Sum& =│                                              │                                       ░
 │                        ││    23 LOCATE│                    ► OK ◄                    │                                       ░
 │                        ││ ►  24 END   │                                              │                                       ░
@@ -422,11 +422,11 @@
 │                        ││    26 SUB Deep (Level%)                                                                            ░
 │                        ││    27     Here% = Level% * 100                                                                     ░
 == as before
-│                        ││    17 SCREEN 12                                                                                    ░
-│                        ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
-│                        ││    19 PRINT "graphics"; Sum&                                                                       ░
-│                        ││    20 Sum& = Twice%(4)                                                                             ░
-│                        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
+│   Title                ││    17 SCREEN 12                                                                                    ░
+│ Count%                 ││    18 CIRCLE (320, 240), 100, 4                                                                    ░
+│ P()                    ││    19 PRINT "graphics"; Sum&                                                                       ░
+│ Deep SUB               ││    20 Sum& = Twice%(4)                                                                             ░
+│ Twice% FUNCTION        ││    21 LOCATE 5, 5: PRINT "more"                                                                    ░
 │                        ││ ►  22 END                                                                                          ░
 │                        ││    23                                                                                              ░
 │                        ││    24 SUB Deep (Level%)                                                                            ░

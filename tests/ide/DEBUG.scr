@@ -15,9 +15,9 @@
 │                        ││    12 ON ERROR GOTO Trap                                                                           ░
 └────────────────────────┘│    13 ERROR 11                                                                                     ░
 ┌─ Structure ────────[■]─┐│    14 ON ERROR GOTO 0                                                                              ░
-│ Nothing to show        ││    15 PRINT "before the error"                                                                     ░
-│                        ││    16 OPEN "NOFILE" FOR INPUT AS #1                                                                ░
-│                        ││    17 PRINT "never here"                                                                           ░
+│ Tb%()                  ││    15 PRINT "before the error"                                                                     ░
+│ Fact& FUNCTION         ││    16 OPEN "NOFILE" FOR INPUT AS #1                                                                ░
+│ Show SUB               ││    17 PRINT "never here"                                                                           ░
 │                        ││    18 END                                                                                          ░
 │                        ││    19 Trap:                                                                                        ░
 │                        ││    20     RESUME NEXT                                                                              ░
@@ -65,7 +65,7 @@
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*2 1F*1 1E*5 1F*1 1E*4 1F*81
 17*26 1F*3 18*4 1F*1 1E*5 1F*1 1D*2 1F*86
 17*26 1F*3 18*4 1F*1 1E*2 1F*1 1E*5 1F*1 1E*4 1F*1 1D*1 1F*79
-17*1 1F*1 17*15 1F*8 17*1 1F*3 18*4 1F*1 1E*5 1F*1 1A*18 1F*70
+17*1 70*24 17*1 1F*3 18*4 1F*1 1E*5 1F*1 1A*18 1F*70
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*1 1A*8 1F*1 1E*3 1F*1 1E*5 1F*1 1E*2 1F*2 1D*1 1F*65
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*5 1F*1 1A*12 1F*76
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*91
@@ -237,7 +237,7 @@
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*2 1F*1 1E*5 1F*1 1E*4 1F*81
 17*26 1F*3 18*4 1F*1 1E*5 1F*1 1D*2 1F*86
 17*26 1F*3 18*4 1F*1 1E*2 1F*1 1E*5 1F*1 1E*4 1F*1 1D*1 1F*79
-17*1 1F*1 17*15 1F*8 17*1 1F*3 18*4 1F*1 1E*5 1F*1 1A*18 1F*70
+17*1 70*24 17*1 1F*3 18*4 1F*1 1E*5 1F*1 1A*18 1F*70
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*1 1A*8 1F*1 1E*3 1F*1 1E*5 1F*1 1E*2 1F*2 1D*1 1F*65
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*5 1F*1 1A*12 1F*76
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*91
@@ -307,9 +307,9 @@
 │                        ││    12 ON ERROR GOTO Trap                                                                           ░
 └────────────────────────┘│    13 ERROR 11                                                                                     ░
 ┌─ Structure ────────[■]─┐│    14 ON ERROR GOTO 0                                                                              ░
-│ Nothing to show        ││    15 PRINT "before the error"                                                                     ░
-│                        ││    16 OPEN "NOFILE" FOR INPUT AS #1                                                                ░
-│                        ││    17 PRINT "never here"                                                                           ░
+│ Tb%()                  ││    15 PRINT "before the error"                                                                     ░
+│ Fact& FUNCTION         ││    16 OPEN "NOFILE" FOR INPUT AS #1                                                                ░
+│ Show SUB               ││    17 PRINT "never here"                                                                           ░
 │                        ││    18 END                                                                                          ░
 │                        ││    19 Trap:                                                                                        ░
 │                        ││    20     RESUME NEXT                                                                              ░
@@ -364,9 +364,9 @@
 │                        ││    12 Show 2, B$                                                                                   ░
 └────────────────────────┘│    13 ON ERROR GOTO Trap                                                                           ░
 ┌─ Structure ────────[■]─┐│    14 ERROR 11                                                                                     ░
-│ Nothing to show        ││    15 ON ERROR GOTO 0                                                                              ░
-│                        ││    16 PRINT "before the error"                                                                     ░
-│                        ││    17 OPEN "NOFILE" FOR INPUT AS #1                                                                ░
+│ Tb%()                  ││    15 ON ERROR GOTO 0                                                                              ░
+│ Fact& FUNCTION         ││    16 PRINT "before the error"                                                                     ░
+│ Show SUB               ││    17 OPEN "NOFILE" FOR INPUT AS #1                                                                ░
 │                        ││    18 PRINT "never here"                                                                           ░
 │                        ││    19 END                                                                                          ░
 │                        ││    20 Trap:                                                                                        ░
@@ -391,7 +391,7 @@
 == again
  Programs run under DOS                                                                                                   12:1
 == building ends it
-│                        ││    17 ON ERROR GOTO 0                                                                              ░
+│ Show SUB               ││    17 ON ERROR GOTO 0                                                                              ░
 │                        ││    18 PRINT "before the error"                                                                     ░
 │                        ││    19 OPEN "NOFILE" FOR INPUT AS #1                                                                ░
 │                        ││    20 PRINT "never here"                                                                           ░

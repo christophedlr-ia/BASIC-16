@@ -12,7 +12,8 @@ namespace b16 {
 
 App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
     panel_(P_EDIT), inPanel_(true), zoomed_(false), tab_(0), docs_(0),
-    doc_(0), firstTab_(0), clip_(0), clipSize_(0), numbers_(true), hasPrj_(false),
+    doc_(0), firstTab_(0), clip_(0), clipSize_(0), numbers_(true),
+    format_(true), check_(true), outlined_(0), version_(0), hasPrj_(false),
     prjItems_(prj_), errors_(lines_), moved_(0), catch_(false), fresh_(false), frame_(0),
     windows_(0),
     lastWindow_(0), menu_(-1), item_(0), message_(0), dirty_(true), quit_(false),
@@ -22,6 +23,8 @@ App::App() : d_(0), kind_(DK_AUTO), test_(false), banks_(false),
     prjPath_[0] = prjDir_[0] = buildDir_[0] = '\0';
     alone_.debug = true;
     prjList_.items = &prjItems_;
+    outlineList_.items = &outline_;
+    resetTints();
     buildList_.items = &lines_;
     errorList_.items = &errors_;
     breakList_.items = &breaks_;
@@ -359,9 +362,13 @@ void App::dispatch(const Event &e)
     switch (e.type) {
     case EV_KEY:
         key(e.key);
+        if (docs_ && !(windows_ && top()->modal))
+            settle(doc_, false);
         break;
     case EV_DOWN:
         down(e);
+        if (docs_ && !(windows_ && top()->modal))
+            settle(doc_, false);
         break;
     case EV_MOVE:
     case EV_UP:
@@ -542,6 +549,7 @@ void App::note(const char *text)
 List *App::listOf(int p)
 {
     List *l = p == P_PROJECT && hasPrj_ ? &prjList_
+            : p == P_STRUCT && docs_ ? &outlineList_
             : p != P_BOTTOM ? 0
             : tab_ == T_WATCHES ? &watchList_ : tab_ == T_LOCALS ? &localList_
             : tab_ == T_CALLS ? &callList_ : tab_ == T_BREAKS ? &breakList_
@@ -561,7 +569,16 @@ void App::choose(int p)
 {
     if (p == P_PROJECT)
         openSelected();
-    else if (tab_ < T_BUILD)
+    else if (p == P_STRUCT) {
+        version_ = -1;                  /* as it is now */
+        outlined_ = 0;
+        outline();
+        if (!outline_.count())
+            return;
+        int line = outline_.at(outlineList_.sel).line;
+        docList_[doc_]->go(line);
+        focusPanel(P_EDIT);
+    } else if (tab_ < T_BUILD)
         bottomKey(KEY_ENTER);
     else if (tab_ == T_ERRORS)
         goToError(errorList_.sel);
@@ -663,6 +680,11 @@ bool App::enabled(int c) const
     if (c >= C_NEW && c <= C_SAVEALL || c >= C_UNDO && c <= C_SELALL ||
         c >= C_FIND && c <= C_GOTO)
         return docEnabled(c);
+    if (c == C_SUBS)
+        return docs_ > 0 || hasPrj_;
+    if (c >= C_NEWSUB && c <= C_FORMAT)
+        return docs_ && basic(*docList_[doc_]) &&
+               (c != C_FORMAT || editing());
     if (c >= C_PRJNEW && c <= C_PRJCLOSE)
         return projectEnabled(c);
     if (c >= C_COMPILE && c <= C_CONT)
@@ -730,6 +752,11 @@ void App::run(int c)
     case C_OUTPUT: debug_.output(script.on() ? script.out() : 0); break;
     case C_DISPLAY: displayDialog(); break;
     case C_KEYS: keyDialog(); break;
+    case C_COLORS: colorDialog(); break;
+    case C_EDITOR: editorDialog(); break;
+    case C_NEWSUB: case C_NEWFN: case C_FORMAT: case C_SUBS:
+        sourceCommand(c);
+        break;
     case C_HELPKEYS: helpKeys(); break;
     case C_ABOUT: about(); break;
     case C_COMPILER: compilerDialog(); break;

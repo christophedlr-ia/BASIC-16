@@ -67,6 +67,12 @@ public:
     void select(Pos a, Pos b);
     void selectAll();
     void go(int line);                  /* from 0 */
+    /* Lines typed in since they were left, without the current one unless
+       all; false: none. They are forgotten */
+    bool left(bool all, int &a, int &b);
+    bool typing() const { return typedA_ >= 0; }
+    /* A line in order; the cursor stays on its word */
+    void tidy(int line, const char *s, int n);
     /* The expression at the cursor, or the selection: "A(I).NAME$". False:
        none, or too long */
     bool expression(char *buf, int size) const;
@@ -84,6 +90,7 @@ public:
     bool full;                          /* no memory: something was not done */
     int wanted;                         /* a command (Ctrl+Q, F) */
     static bool over;                   /* overtype */
+    static int step;                    /* of the Tab key */
 
 private:
     virtual void moved(const LineMove &m)
@@ -104,6 +111,7 @@ private:
 
     Pos anchor_;
     int top_, left_;
+    int typedA_, typedB_;               /* lines typed in; -1 */
     int want_;                          /* the column up and down */
     int rows_, cols_;
     bool follow_;                       /* the cursor must be seen */

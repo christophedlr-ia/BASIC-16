@@ -63,18 +63,18 @@
 │                        ││                                                    │
 │      ┌─ Keyboard ─────────────────────────────────────────────────[■]─┐      │
 │      │                                                                │      │
-│      │  Debug     End Program             Alt+F5                    ↑ │      │
-│      │  Debug     Toggle Breakpoint       F9                        ░ │      │
-└──────│  Debug     Breakpoint Condition...                           ░ │      │
-┌─ Stru│  Debug     Clear All Breakpoints                             ░ │      │
-│ Nothi│  Debug     Stop at All Errors                                ░ │      │
-│      │  Debug     Add Watch...                                      ░ │      │
+│      │  Debug     Toggle Breakpoint       F9                        ↑ │      │
+│      │  Debug     Breakpoint Condition...                           ░ │      │
+└──────│  Debug     Clear All Breakpoints                             ░ │      │
+┌─ Stru│  Debug     Stop at All Errors                                ░ │      │
+│ Nothi│  Debug     Add Watch...                                      ░ │      │
 │      │  Debug     Evaluate                Shift+F9                  ░ │      │
 │      │  Debug     Set Value...                                      ░ │      │
 │      │  Debug     Show Current Statement                            ░ │      │
 │      │  Options   Display...                                        ░ │      │
 │      │  Options   Keyboard...                                       ░ │      │
 │      │  Options   Colors...                                         ░ │      │
+│      │  Options   Editor...                                         ░ │      │
 │      │  Options   Compiler and Linker...                            ░ │      │
 │      │  Window    Next                    F6                        ░ │      │
 │      │  Window    Previous                Shift+F6                  ░ │      │

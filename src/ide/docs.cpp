@@ -3,6 +3,7 @@
  */
 #include "../common/platform.h"
 #include "app.h"
+#include "theme.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,7 +66,7 @@ void FileDialog::draw(Screen &s, bool active)
     char d[PATH_SIZE];
     a_.shownPath(dir, d);
     int len = strlen(d), w = r.w - 6;
-    s.text(r.x + 3, r.y + 4, 0x70, len > w ? d + len - w : d);
+    s.text(r.x + 3, r.y + 4, A_WINDOW, len > w ? d + len - w : d);
     Dialog::draw(s, active);
 }
 
@@ -216,6 +217,8 @@ void App::dropDoc(int i)
         fileKey(*docList_[i], key);
         unmarked(key);
     }
+    if (outlined_ == docList_[i])
+        outlined_ = 0;
     delete docList_[i];
     memmove(docList_ + i, docList_ + i + 1,
             (docs_ - i - 1) * sizeof docList_[0]);
@@ -273,6 +276,7 @@ bool App::saveDoc(int i, bool as)
     Editor *e = docList_[i];
     char path[PATH_SIZE], line[80];
     doc_ = i;
+    settle(i, true);
     strcpy(path, e->path);
     if (as || !path[0]) {
         FileDialog d(*this, "Save As", dir_, e->name());

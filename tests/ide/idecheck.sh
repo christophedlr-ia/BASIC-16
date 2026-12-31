@@ -31,12 +31,12 @@ for f in "$here"/*.key; do
     n=$(basename "$f" .key)
     ! shard_skip "$n" || continue
     names="$names $n"
-    opt=
+    opt= ini=
     [ ! -f "$here/$n.opt" ] || opt=$(cat "$here/$n.opt")
     if [ -f "$here/$n.ini" ]; then
         cp "$here/$n.ini" "$work/HOST/$n.INI"
         sed 's/$/\r/' "$here/$n.ini" > "$work/DOS/$n.INI"
-        opt="$opt -INI:$n.INI"
+        ini=1
     fi
     up=
     if [ -d "$here/files/$n" ]; then
@@ -45,7 +45,8 @@ for f in "$here"/*.key; do
         up=../
         printf 'CD %s\r\n' "$n" >> "$work/DOS/RUN.BAT"
     fi
-    (cd "$work/HOST/${up:+$n}" && LIB="$root/build/rt" timeout 20 "$host/ide16" $opt "-KEYS:$f" \
+    (cd "$work/HOST/${up:+$n}" && LIB="$root/build/rt" timeout 20 "$host/ide16" $opt ${ini:+"-INI:$work/HOST/$n.INI"} \
+        "-KEYS:$f" \
         "-OUT:$work/HOST/$n.SCR" > "$work/HOST/$n.LOG" 2>&1) || echo "exit $?" >> "$work/HOST/$n.LOG"
     if [ $record = 1 ]; then
         cp "$work/HOST/$n.SCR" "$here/$n.scr"
@@ -54,8 +55,9 @@ for f in "$here"/*.key; do
     sed 's/$/\r/' "$f" > "$work/DOS/$n.KEY"
     log="> C:\\$n.LOG"
     [ ! -f "$here/$n.con" ] || { log=; : > "$work/DOS/$n.LOG"; }
-    printf 'E:\\IDE16 %s /KEYS:C:\\%s.KEY /OUT:C:\\%s.SCR %s\r\n' \
-        "$(echo "$opt" | sed 's/-\([A-Z]\)/\/\1/g')" "$n" "$n" "$log" \
+    printf 'E:\\IDE16 %s%s /KEYS:C:\\%s.KEY /OUT:C:\\%s.SCR %s\r\n' \
+        "$(echo "$opt" | sed 's/-\([A-Z]\)/\/\1/g')" \
+        "${ini:+ /INI:C:\\$n.INI}" "$n" "$n" "$log" \
         >> "$work/DOS/RUN.BAT"
     [ -z "$up" ] || printf 'CD ..\r\n' >> "$work/DOS/RUN.BAT"
 done

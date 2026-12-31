@@ -14,12 +14,14 @@
 
 namespace b16 {
 
-enum { TAB = 8, STEP = 4 };             /* tabs in files; the Tab key */
+enum { TAB = 8, SIDE = 4 };             /* tabs in files; left and right */
 
 bool Editor::over = false;
+int Editor::step = 4;
 EditorWatcher *Editor::watcher = 0;
 
 Editor::Editor() : full(false), wanted(0), top_(0), left_(0),
+    typedA_(-1), typedB_(-1),
     want_(0), rows_(20), cols_(1), follow_(true), ctrlQ_(false)
 {
     path[0] = '\0';
@@ -70,7 +72,7 @@ int Editor::gutter(bool numbers) const
 void Editor::draw(Screen &s, const Rect &r, bool active, bool numbers,
                   const LineMark *marks, int count)
 {
-    static const U8 colors[TK_KINDS] = { A_TEXT, A_KEYWORD, A_TYPE, A_STRING,
+    const U8 colors[TK_KINDS] = { A_TEXT, A_KEYWORD, A_TYPE, A_STRING,
                                          A_NUMBER, A_COMMENT };
     int g = gutter(numbers), v = visual(cur.line, cur.col), y;
     Pos a, b;
@@ -82,9 +84,9 @@ void Editor::draw(Screen &s, const Rect &r, bool active, bool numbers,
         if (cur.line >= top_ + rows_)
             top_ = cur.line - rows_ + 1;
         if (v < left_)
-            left_ = v > STEP ? v - STEP : 0;
+            left_ = v > SIDE ? v - SIDE : 0;
         if (v >= left_ + cols_)
-            left_ = v - cols_ + 1 + STEP;
+            left_ = v - cols_ + 1 + SIDE;
         follow_ = false;
     }
     if (top_ >= text.count())
@@ -216,13 +218,65 @@ void Editor::go(int line)
 void Editor::put(Pos a, Pos b, const char *s, int n, bool typed)
 {
     Pos end;
+    /* the lines that will not be as they were: not those that are only
+       pushed down or pulled up */
+    int from = a.line, tail = text.length(b.line) - b.col;
+    bool was = typedA_ >= a.line && typedA_ <= b.line;
+    if (!was && a.col == text.length(a.line) &&
+        ((n && s[0] == '\n') || (!n && b.line > a.line && !tail)))
+        ++from;
     if (typed ? text.type(a, b, s, n, end) : text.replace(a, b, s, n, end)) {
+        int to = end.line;
+        if (!end.col && !b.col && typedA_ != b.line)
+            --to;                       /* what follows was only moved */
+        typedA_ = from <= to ? from : -1;
+        typedB_ = to;
         cur = anchor_ = end;
         want_ = visual(cur.line, cur.col);
         follow_ = true;
     } else {
         full = true;
     }
+}
+
+bool Editor::left(bool all, int &a, int &b)
+{
+    a = typedA_;
+    b = typedB_ < text.count() ? typedB_ : text.count() - 1;
+    typedA_ = -1;
+    if (a >= 0 && a <= b && !all && cur.line >= a && cur.line <= b) {
+        typedA_ = typedB_ = cur.line;
+        /* (the cursor is at one end of what was put) */
+        if (cur.line == b)
+            --b;
+        else
+            a = cur.line + 1;
+    }
+    return a >= 0 && a <= b;
+}
+
+void Editor::tidy(int line, const char *s, int n)
+{
+    Pos a, b, end;
+    const char *old = text.line(line);
+    int words = 0, i, col = cur.col, l = text.length(line);
+    if (cur.line == line)
+        for (i = 0; i < col; ++i)
+            words += old[i] != ' ' && old[i] != '\t';
+    bool atEnd = col == l;
+    a.set(line, 0);
+    b.set(line, l);
+    if (!text.replace(a, b, s, n, end)) {
+        full = true;
+        return;
+    }
+    if (cur.line != line)
+        return;
+    for (i = 0; i < n && words; ++i)
+        words -= s[i] != ' ' && s[i] != '\t';
+    cur.col = atEnd ? n : col && i ? i : col < n ? col : n;
+    anchor_ = cur;
+    want_ = visual(line, cur.col);
 }
 
 void Editor::insert(const char *s, int n)
@@ -236,6 +290,7 @@ void Editor::undo(bool again)
 {
     Pos a, b;
     a = b = cur;
+    typedA_ = -1;
     if (!(again ? text.redo(a, b) : text.undo(a, b)))
         full = true;
     move(b, false);
@@ -301,14 +356,14 @@ void Editor::indent(bool more)
         int n = text.length(i), k = 0;
         p.set(i, 0);
         if (more) {
-            if (n && !text.replace(p, p, "    ", STEP, end))
+            if (n && !text.replace(p, p, "        ", step, end))
                 full = true;
             continue;
         }
         if (n && s[0] == '\t')
             k = 1;
         else
-            while (k < n && k < STEP && s[k] == ' ')
+            while (k < n && k < step && s[k] == ' ')
                 ++k;
         q.set(i, k);
         if (k && !text.replace(p, q, "", 0, end))
@@ -416,8 +471,8 @@ bool Editor::key(Key k)
         if (selected() && a.line != b.line) {
             indent(true);
         } else {
-            i = STEP - visual(a.line, a.col) % STEP;
-            put(a, b, "    ", i, !selected());
+            i = step - visual(a.line, a.col) % step;
+            put(a, b, "        ", i, !selected());
         }
         return true;
     case KEY_TAB | KEY_SHIFT:
@@ -433,7 +488,7 @@ bool Editor::key(Key k)
             while (i < cur.col && s[i] == ' ')
                 ++i;
             /* in the blanks of the beginning: to the step before */
-            a.col -= i == cur.col ? (cur.col - 1) % STEP + 1 : 1;
+            a.col -= i == cur.col ? (cur.col - 1) % step + 1 : 1;
             put(a, b, "", 0, true);
         } else if (cur.line) {
             a.set(cur.line - 1, text.length(cur.line - 1));

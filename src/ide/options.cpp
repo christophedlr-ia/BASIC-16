@@ -111,6 +111,23 @@ void App::load()
                     kind_ = kinds[i].kind;
         } else if (strcmp(name, "numbers") == 0) {
             numbers_ = stricmp_a(value, "off") != 0;
+        } else if (strcmp(name, "format") == 0) {
+            format_ = stricmp_a(value, "off") != 0;
+        } else if (strcmp(name, "check") == 0) {
+            check_ = stricmp_a(value, "off") != 0;
+        } else if (strcmp(name, "tab") == 0) {
+            i = atoi(value);
+            if (i == 2 || i == 4 || i == 8)
+                Editor::step = i;
+        } else if (strncmp(name, "color ", 6) == 0) {
+            int c, b = 0;
+            for (i = 0; i < TINTS; ++i)
+                if (stricmp_a(name + 6, tintDefs[i].name) == 0)
+                    break;
+            if (i < TINTS &&
+                sscanf(value, "%d on %d", &c, &b) == 1 + tintDefs[i].back &&
+                c >= 0 && c < 16 && b >= 0 && b < 16)
+                tints[i] = (U8)(b << 4 | c);
         } else if (strncmp(name, "layout ", 7) == 0) {
             Layout l;
             int c, r;
@@ -134,11 +151,13 @@ void App::load()
     }
     fclose(f);
     keys.settle();
+    if (!applyTints())
+        resetTints();
 }
 
 bool App::save()
 {
-    static char buf[4096];
+    static char buf[8192];
     char *p = buf;
     char k[KEY_NAME];
     int i;
@@ -150,6 +169,19 @@ bool App::save()
             p += sprintf(p, "display = %s\n", kinds[i].name);
     if (!numbers_)
         p += sprintf(p, "numbers = off\n");
+    if (!format_)
+        p += sprintf(p, "format = off\n");
+    if (!check_)
+        p += sprintf(p, "check = off\n");
+    if (Editor::step != 4)
+        p += sprintf(p, "tab = %d\n", Editor::step);
+    for (i = 0; i < TINTS; ++i)
+        if (tints[i] != tintDefs[i].first) {
+            p += sprintf(p, "color %s = %d", tintDefs[i].name, tints[i] & 15);
+            if (tintDefs[i].back)
+                p += sprintf(p, " on %d", tints[i] >> 4);
+            p += sprintf(p, "\n");
+        }
     for (i = 0; i < 4; ++i)
         if (kept_[i].cols)
             p += sprintf(p, "layout %dx%d = %s\n", kept_[i].cols,
@@ -159,7 +191,7 @@ bool App::save()
             p += sprintf(p, "key %s = %s\n", command(i).name,
                          keys.key(i) ? keyName(keys.key(i), k) : "none");
     /* the file is only written when it changes */
-    static char old[4096];
+    static char old[8192];
     FILE *f = fopen(options_, "r");
     size_t n = 0;
     if (f) {

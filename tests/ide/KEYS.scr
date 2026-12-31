@@ -26,14 +26,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -59,10 +59,9 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  File      Close                                             ↑ │                              │
-│                            │││  File      Save                    Shift+F12                 █ │                              │
+│                            │││  File      Save                    Shift+F12                 ↑ │                              │
 │                            │││  File      Save As...              F12                       ░ │                              │
-│                            │││  File      Save All                                          ░ │                              │
+│                            │││  File      Save All                                          █ │                              │
 │                            │││  File      Exit                    Alt+F4                    ░ │                              │
 │                            │││  Edit      Undo                    Alt+Backspace             ░ │                              │
 │                            │││  Edit      Redo                    Ctrl+Backspace            ░ │                              │
@@ -73,6 +72,7 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
@@ -108,8 +108,7 @@
 │                            ││                                                                                                │
 │                            ││┌─ Keyboard ─────────────────────────────────────────────────[■]─┐                              │
 │                            │││                                                                │                              │
-│                            │││  Debug     End Program             Alt+F5                    ↑ │                              │
-│                            │││  Debug     Toggle Breakpoint       F9                        ░ │                              │
+│                            │││  Debug     Toggle Breakpoint       F9                        ↑ │                              │
 │                            │││  Debug     Breakpoint Condition...                           ░ │                              │
 │                            │││  Debug     Clear All Breakpoints                             ░ │                              │
 │                            │││  Debug     Stop at All Errors                                ░ │                              │
@@ -120,6 +119,7 @@
 │                            │││  Options   Display...                                        ░ │                              │
 │                            │││  Options   Keyboard...                                       ░ │                              │
 │                            │││  Options   Colors...                                         ░ │                              │
+│                            │││  Options   Editor...                                         ░ │                              │
 │                            │││  Options   Compiler and Linker...                            ░ │                              │
 │                            │││  Window    Next                    F6                        ░ │                              │
 │                            │││  Window    Previous                Shift+F6                  ░ │                              │
@@ -173,14 +173,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -222,14 +222,14 @@
 │                            │││  Edit    │                                          │        ░ │                              │
 │                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -271,14 +271,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -320,14 +320,14 @@
 │                            │││  Edit      Se│              ► OK ◄              │            ░ │                              │
 │                            │││  Edit      Ne│                                  │            ░ │                              │
 │                            │││  Edit      Ne└──────────────────────────────────┘            ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -369,14 +369,14 @@
 │                            │││  Edit      Select│         ► OK ◄          │                 ░ │                              │
 │                            │││  Edit      New SU│                         │                 ░ │                              │
 │                            │││  Edit      New FU└─────────────────────────┘                 ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -418,14 +418,14 @@
 │                            │││  Edit    │                  ► OK ◄                  │        ░ │                              │
 │                            │││  Edit    │                                          │        ░ │                              │
 │                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -467,14 +467,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -516,14 +516,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -565,14 +565,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -663,14 +663,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove   ► Default ◄   All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -811,14 +811,14 @@
 │                            │││  Edit    │                                          │        ░ │                              │
 │                            │││  Edit    └──────────────────────────────────────────┘        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -909,14 +909,14 @@
 │                            │││  Edit     │            ► Yes ◄    No              │          ░ │                              │
 │                            │││  Edit     │                                       │          ░ │                              │
 │                            │││  Edit     └───────────────────────────────────────┘          ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                 Ctrl+Shift+P              ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │
@@ -958,14 +958,14 @@
 │                            │││  Edit      Select All                                        ░ │                              │
 │                            │││  Edit      New SUB...                                        ░ │                              │
 │                            │││  Edit      New FUNCTION...                                   ░ │                              │
+│                            │││  Edit      Format Lines                                      ░ │                              │
 │                            │││  View      SUBs and Classes...     F2                        ░ │                              │
 │                            │││  View      Output Screen           F4                        ░ │                              │
 │                            │││  View      Project                                           ░ │                              │
 │                            │││  View      Structure                                         ░ │                              │
 │                            │││  View      Bottom Panel                                      ░ │                              │
 │                            │││  View      Line Numbers                                      ░ │                              │
-│                            │││  View      Default Layout                                    ░ │                              │
-└────────────────────────────┘└│  Search    Find...                                           ↓ │──────────────────────────────┘
+└────────────────────────────┘└│  View      Default Layout                                    ↓ │──────────────────────────────┘
 ┌─ Watches │ Locals │ Calls │ B│                                                                │──────────────────────────[■]─┐
 │ No watches                   │   Change...      Remove     Default     All Default     Close  │                              │
 │                              │                                                                │                              │

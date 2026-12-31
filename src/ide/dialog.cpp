@@ -89,6 +89,11 @@ int Dialog::list(int x, int y, int w, int h, Items *items)
     return i;
 }
 
+int Dialog::colors(int x, int y)
+{
+    return add(CT_COLORS, x, y, 32, 4, "");
+}
+
 int Dialog::button(int x, int y, const char *name, int res)
 {
     int i = add(CT_BUTTON, x, y, labelSize(name) + 4, 1, name);
@@ -154,6 +159,18 @@ void Dialog::draw(Screen &s, bool active)
             break;
         case CT_LIST:
             c.list.draw(s, p, A_INPUT, on ? A_SELECT : A_TAB_ON);
+            break;
+        case CT_COLORS:                 /* two rows of eight */
+            for (int k = 0; k < 16 && !c.off; ++k) {
+                Rect b;
+                b.set(p.x + k % 8 * 4, p.y + k / 8 * 2, 4, 2);
+                s.fill(b, ' ', k << 4);
+                if (k == c.value) {
+                    int a = k << 4 | (k == 7 || k == 11 || k > 12 ? 0 : 15);
+                    s.put(b.x + 1, b.y, on ? 0x10 : 0xFE, a);
+                    s.put(b.x + 2, b.y, on ? 0x11 : 0xFE, a);
+                }
+            }
             break;
         case CT_BUTTON:
             if (c.off) {
@@ -274,6 +291,16 @@ bool Dialog::key(Key k)
         }
         return true;
     }
+    if (c.type == CT_COLORS && (k == KEY_LEFT || k == KEY_RIGHT ||
+                                k == KEY_UP || k == KEY_DOWN)) {
+        int v = c.value + (k == KEY_LEFT ? -1 : k == KEY_RIGHT ? 1
+                                       : k == KEY_UP ? -8 : 8);
+        if (v >= 0 && v < 16) {
+            c.value = v;
+            act(focus_, false);
+        }
+        return true;
+    }
     if (k == ' ' && (c.type == CT_CHECK || c.type == CT_BUTTON)) {
         press(focus_);
         return true;
@@ -287,16 +314,18 @@ bool Dialog::key(Key k)
         return true;
     }
     if (k == KEY_ENTER) {
-        /* the button that has the focus, or the first one */
+        /* the button that has the focus, or OK, or the first one */
         if (c.type == CT_BUTTON) {
             press(focus_);
             return true;
         }
-        for (i = 0; i < count_; ++i)
-            if (c_[i].type == CT_BUTTON && !c_[i].off) {
-                press(i);
-                return true;
-            }
+        int ok = -1;
+        for (i = count_ - 1; i >= 0; --i)
+            if (c_[i].type == CT_BUTTON && !c_[i].off &&
+                (ok < 0 || c_[ok].value != 1 || c_[i].value == 1))
+                ok = i;
+        if (ok >= 0)
+            press(ok);
         return true;
     }
     /* the letters: with Alt, or alone where nothing is typed */
@@ -368,6 +397,9 @@ void Dialog::mouse(const Event &e)
         pressed_ = -1;
         if (c.type == CT_RADIO) {
             c.value = e.y - p.y;
+            act(i, false);
+        } else if (c.type == CT_COLORS) {
+            c.value = (e.y - p.y) / 2 * 8 + (e.x - p.x) / 4;
             act(i, false);
         } else if (c.type != CT_INPUT) {
             press(i);

@@ -15,14 +15,14 @@
 │                        ││    12     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
 └────────────────────────┘│    13 NEXT i                                                                                       ░
 ┌─ Structure ────────[■]─┐│    14 TRY                                                                                          ░
-│ Nothing to show        ││    15     THROW 5                                                                                  ░
-│                        ││    16 CATCH                                                                                        ░
-│                        ││    17         PRINT ERR, 'after a tab                                                              ░
-│                        ││    18 FINALLY                                                                                      ░
-│                        ││    19 END TRY                                                                                      ░
-│                        ││    20 END                                                                                          ░
-│                        ││    21                                                                                              ░
-│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│ Point TYPE             ││    15     THROW 5                                                                                  ░
+│   x                    ││    16 CATCH                                                                                        ░
+│   y                    ││    17         PRINT ERR, 'after a tab                                                              ░
+│ Max CONST              ││    18 FINALLY                                                                                      ░
+│ Rate# CONST            ││    19 END TRY                                                                                      ░
+│ p()                    ││    20 END                                                                                          ░
+│ name$                  ││    21                                                                                              ░
+│ Show SUB               ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
 │                        ││    23     PRINT text$; n                                                                           ░
 │                        ││    24 END SUB                                                                                      ░
 │                        ││    25                                                                                              ░
@@ -64,7 +64,7 @@
 17*1 1F*24 17*1 1F*3 18*4 1F*5 1E*2 1F*3 1E*3 1F*1 1D*2 1F*3 1D*1 1F*1 1E*4 1F*1 1E*5 1F*1 1A*5 1F*4 1E*4 1F*6 1A*3 1F*41
 17*26 1F*3 18*4 1F*1 1E*4 1F*90
 17*26 1F*3 18*4 1F*1 1E*3 1F*91
-17*1 1F*1 17*15 1F*8 17*1 1F*3 18*4 1F*5 1E*5 1F*1 1D*1 1F*83
+17*1 70*24 17*1 1F*3 18*4 1F*5 1E*5 1F*1 1D*1 1F*83
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*5 1F*89
 17*1 1F*24 17*1 1F*3 18*4 1F*9 1E*5 1F*1 1E*3 1F*2 17*12 1F*63
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*7 1F*87
@@ -113,14 +113,14 @@
 │                        ││    12     IF i MOD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
 └────────────────────────┘│    13 NEXT i                                                                                       ░
 ┌─ Structure ────────[■]─┐│    14 TRY                                                                                          ░
-│ Nothing to show        ││    15     THROW 5                                                                                  ░
-│                        ││    16 CATCH                                                                                        ░
-│                        ││    17         PRINT ERR, 'after a tab                                                              ░
-│                        ││    18 FINALLY                                                                                      ░
-│                        ││    19 END TRY                                                                                      ░
-│                        ││    20 END                                                                                          ░
-│                        ││    21                                                                                              ░
-│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│ Point TYPE             ││    15     THROW 5                                                                                  ░
+│   x                    ││    16 CATCH                                                                                        ░
+│   y                    ││    17         PRINT ERR, 'after a tab                                                              ░
+│ Max CONST              ││    18 FINALLY                                                                                      ░
+│ Rate# CONST            ││    19 END TRY                                                                                      ░
+│ p()                    ││    20 END                                                                                          ░
+│ name$                  ││    21                                                                                              ░
+│ Show SUB               ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
 │                        ││    23     PRINT text$; n                                                                           ░
 │                        ││    24 END SUB                                                                                      ░
 │                        ││    25                                                                                              ░
@@ -162,14 +162,14 @@
 │                        ││    13 NEXT i                                                                                       ░
 └────────────────────────┘│    14 TRY                                                                                          ░
 ┌─ Structure ────────[■]─┐│    15     THROW 5                                                                                  ░
-│ Nothing to show        ││    16 CATCH                                                                                        ░
-│                        ││    17         PRINT ERR, 'after a tab                                                              ░
-│                        ││    18 FINALLY                                                                                      ░
-│                        ││    19 END TRY                                                                                      ░
-│                        ││    20 END                                                                                          ░
-│                        ││    21                                                                                              ░
-│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    23     PRINT text$; n                                                                           ░
+│ Point TYPE             ││    16 CATCH                                                                                        ░
+│   x                    ││    17         PRINT ERR, 'after a tab                                                              ░
+│   y                    ││    18 FINALLY                                                                                      ░
+│ Max CONST              ││    19 END TRY                                                                                      ░
+│ Rate# CONST            ││    20 END                                                                                          ░
+│ p()                    ││    21                                                                                              ░
+│ name$                  ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│ Show SUB               ││    23     PRINT text$; n                                                                           ░
 │                        ││    24 END SUB                                                                                      ░
 │                        ││    25                                                                                              ░
 │                        ││                                                                                                    ░
@@ -211,7 +211,7 @@
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*4 1F*90
 17*26 1F*3 18*4 1F*1 1E*3 1F*91
 17*26 1F*3 18*4 1F*5 1E*5 1F*1 1D*1 1F*83
-17*1 1F*1 17*15 1F*8 17*1 1F*3 18*4 1F*1 1E*5 1F*89
+17*1 70*24 17*1 1F*3 18*4 1F*1 1E*5 1F*89
 17*1 1F*24 17*1 1F*3 18*4 1F*9 1E*5 1F*1 1E*3 1F*2 17*12 1F*63
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*7 1F*87
 17*1 1F*24 17*1 1F*3 18*4 1F*1 1E*3 1F*1 1E*3 1F*87
@@ -260,14 +260,14 @@
 │                        ││    13 NEXT i                                                                                       ░
 └────────────────────────┘│    14 TRY                                                                                          ░
 ┌─ Structure ────────[■]─┐│    15     THROW 5                                                                                  ░
-│ Nothing to show        ││    16 CATCH                                                                                        ░
-│                        ││    17         PRINT ERR, 'after a tab                                                              ░
-│                        ││    18 FINALLY                                                                                      ░
-│                        ││    19 END TRY                                                                                      ░
-│                        ││    20 END                                                                                          ░
-│                        ││    21                                                                                              ░
-│                        ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    23     PRINT text$; n                                                                           ░
+│ Point TYPE             ││    16 CATCH                                                                                        ░
+│   x                    ││    17         PRINT ERR, 'after a tab                                                              ░
+│   y                    ││    18 FINALLY                                                                                      ░
+│ Max CONST              ││    19 END TRY                                                                                      ░
+│ Rate# CONST            ││    20 END                                                                                          ░
+│ p()                    ││    21                                                                                              ░
+│ name$                  ││    22 SUB Show (text$, n AS INTEGER)                                                               ░
+│ Show SUB               ││    23     PRINT text$; n                                                                           ░
 │                        ││    24 END SUB                                                                                      ░
 │                        ││    25                                                                                              ░
 │                        ││                                                                                                    ░
@@ -296,7 +296,7 @@
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
 │ No project             ││     1 ' the colors of each kind of wordmore                                                        ↑
-│                        ││     2 TYPE Point' the colors of each kind of wordmore                                              █
+│                        ││     2 TYPE POINT ' the colors of each kind of wordmore                                             █
 │                        ││     3     x AS SINGLE                                                                              ░
 │                        ││     4     y AS SINGLE                                                                              ░
 │                        ││     5 END TYPE                                                                                     ░
@@ -309,14 +309,14 @@
 │                        ││    12 TRY                                                                                          ░
 └────────────────────────┘│    13     THROW 5                                                                                  ░
 ┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
-│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
-│                        ││    16 FINALLY                                                                                      ░
-│                        ││    17 END TRY                                                                                      ░
-│                        ││    18 END                                                                                          ░
-│                        ││    19                                                                                              ░
-│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    21     PRINT text$; n                                                                           ░
-│                        ││    22 END SUB                                                                                      ░
+│ POINT TYPE             ││    15         PRINT ERR, 'after a tab                                                              ░
+│   x                    ││    16 FINALLY                                                                                      ░
+│   y                    ││    17 END TRY                                                                                      ░
+│ Max CONST              ││    18 END                                                                                          ░
+│ Rate# CONST            ││    19                                                                                              ░
+│ p()                    ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│ name$                  ││    21     PRINT text$; n                                                                           ░
+│ Show SUB               ││    22 END SUB                                                                                      ░
 │                        ││    23                                                                                              ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -345,7 +345,7 @@
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
 │ No project             ││     1 ' the colors of each kind of wordmore                                                        ↑
-│                        ││     2 TYPE Point' the colors of each kind of wordmore                                              █
+│                        ││     2 TYPE POINT ' the colors of each kind of wordmore                                             █
 │                        ││     3     x AS SINGLE                                                                              ░
 │                        ││     4     y AS SINGLE                                                                              ░
 │                        ││     5 END TYPE                                                                                     ░
@@ -358,14 +358,14 @@
 │                        ││    12 TRY                                                                                          ░
 └────────────────────────┘│    13     THROW 5                                                                                  ░
 ┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
-│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
-│                        ││    16 FINALLY                                                                                      ░
-│                        ││    17 END TRY                                                                                      ░
-│                        ││    18 END                                                                                          ░
-│                        ││    19                                                                                              ░
-│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    21     PRINT text$; n                                                                           ░
-│                        ││    22 END SUB                                                                                      ░
+│ POINT TYPE             ││    15         PRINT ERR, 'after a tab                                                              ░
+│   x                    ││    16 FINALLY                                                                                      ░
+│   y                    ││    17 END TRY                                                                                      ░
+│ Max CONST              ││    18 END                                                                                          ░
+│ Rate# CONST            ││    19                                                                                              ░
+│ p()                    ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│ name$                  ││    21     PRINT text$; n                                                                           ░
+│ Show SUB               ││    22 END SUB                                                                                      ░
 │                        ││    23 DEFINT A-Z                                                                                   ░
 │                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    25                                                                                              ░
@@ -393,7 +393,7 @@
 == waits for the second key
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of wordmore                                             ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -407,14 +407,14 @@
 │                        ││    12     THROW 5                                                                                  ░
 └────────────────────────┘│    13 CATCH                                                                                        ░
 ┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
-│ Nothing to show        ││    15 FINALLY                                                                                      ░
-│                        ││    16 END TRY                                                                                      ░
-│                        ││    17 END                                                                                          ░
-│                        ││    18                                                                                              ░
-│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    20     PRINT text$; n                                                                           ░
-│                        ││    21 END SUB                                                                                      ░
-│                        ││    22 DEFINT A-Z                                                                                   ░
+│ POINT TYPE             ││    15 FINALLY                                                                                      ░
+│   x                    ││    16 END TRY                                                                                      ░
+│   y                    ││    17 END                                                                                          ░
+│ Max CONST              ││    18                                                                                              ░
+│ Rate# CONST            ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│ p()                    ││    20     PRINT text$; n                                                                           ░
+│ name$                  ││    21 END SUB                                                                                      ░
+│ Show SUB               ││    22 DEFINT A-Z                                                                                   ░
 │                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    24                                                                                              ░
 │                        ││                                                                                                    ░
@@ -442,7 +442,7 @@
 == words
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of                                                      ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -456,14 +456,14 @@
 │                        ││    12     THROW 5                                                                                  ░
 └────────────────────────┘│    13 CATCH                                                                                        ░
 ┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
-│ Nothing to show        ││    15 FINALLY                                                                                      ░
-│                        ││    16 END TRY                                                                                      ░
-│                        ││    17 END                                                                                          ░
-│                        ││    18                                                                                              ░
-│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    20     PRINT text$; n                                                                           ░
-│                        ││    21 END SUB                                                                                      ░
-│                        ││    22 DEFINT A-Z                                                                                   ░
+│ POINT TYPE             ││    15 FINALLY                                                                                      ░
+│   x                    ││    16 END TRY                                                                                      ░
+│   y                    ││    17 END                                                                                          ░
+│ Max CONST              ││    18                                                                                              ░
+│ Rate# CONST            ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│ p()                    ││    20     PRINT text$; n                                                                           ░
+│ name$                  ││    21 END SUB                                                                                      ░
+│ Show SUB               ││    22 DEFINT A-Z                                                                                   ░
 │                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    24                                                                                              ░
 │                        ││                                                                                                    ░
@@ -487,11 +487,11 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   Shift+F12 Save                                                                                               1:40
+ Alt Menus   Shift+F12 Save                                                                                               1:41
 == the margin
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of                                                      ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -505,14 +505,14 @@
 │                        ││    12 TRY                                                                                          ░
 └────────────────────────┘│    13     THROW 5                                                                                  ░
 ┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
-│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
-│                        ││    16 FINALLY                                                                                      ░
-│                        ││    17 END TRY                                                                                      ░
-│                        ││    18 END                                                                                          ░
-│                        ││    19                                                                                              ░
-│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    21     PRINT text$; n                                                                           ░
-│                        ││    22 END SUB                                                                                      ░
+│ POINT TYPE             ││    15         PRINT ERR, 'after a tab                                                              ░
+│   x                    ││    16 FINALLY                                                                                      ░
+│   y                    ││    17 END TRY                                                                                      ░
+│ Max CONST              ││    18 END                                                                                          ░
+│ Rate# CONST            ││    19                                                                                              ░
+│ p()                    ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│ name$                  ││    21     PRINT text$; n                                                                           ░
+│ Show SUB               ││    22 END SUB                                                                                      ░
 │                        ││    23 DEFINT A-Z                                                                                   ░
 │                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    25                                                                                              ░
@@ -540,7 +540,7 @@
 == to the right
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of                                                      ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4     END TYPE                                                                                 ░
@@ -554,14 +554,14 @@
 │                        ││    12 TRY                                                                                          ░
 └────────────────────────┘│    13     THROW 5                                                                                  ░
 ┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
-│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
-│                        ││    16 FINALLY                                                                                      ░
-│                        ││    17 END TRY                                                                                      ░
-│                        ││    18 END                                                                                          ░
-│                        ││    19                                                                                              ░
-│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    21     PRINT text$; n                                                                           ░
-│                        ││    22 END SUB                                                                                      ░
+│ POINT TYPE             ││    15         PRINT ERR, 'after a tab                                                              ░
+│   x                    ││    16 FINALLY                                                                                      ░
+│   y                    ││    17 END TRY                                                                                      ░
+│ Max CONST              ││    18 END                                                                                          ░
+│ Rate# CONST            ││    19                                                                                              ░
+│ p()                    ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│ name$                  ││    21     PRINT text$; n                                                                           ░
+│ Show SUB               ││    22 END SUB                                                                                      ░
 │                        ││    23 DEFINT A-Z                                                                                   ░
 │                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    25                                                                                              ░
@@ -589,7 +589,7 @@
 == to the left
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of                                                      ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -603,14 +603,14 @@
 │                        ││    12 TRY                                                                                          ░
 └────────────────────────┘│    13     THROW 5                                                                                  ░
 ┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
-│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
-│                        ││    16 FINALLY                                                                                      ░
-│                        ││    17 END TRY                                                                                      ░
-│                        ││    18 END                                                                                          ░
-│                        ││    19                                                                                              ░
-│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    21     PRINT text$; n                                                                           ░
-│                        ││    22 END SUB                                                                                      ░
+│ POINT TYPE             ││    15         PRINT ERR, 'after a tab                                                              ░
+│   x                    ││    16 FINALLY                                                                                      ░
+│   y                    ││    17 END TRY                                                                                      ░
+│ Max CONST              ││    18 END                                                                                          ░
+│ Rate# CONST            ││    19                                                                                              ░
+│ p()                    ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│ name$                  ││    21     PRINT text$; n                                                                           ░
+│ Show SUB               ││    22 END SUB                                                                                      ░
 │                        ││    23 DEFINT A-Z                                                                                   ░
 │                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    25                                                                                              ░
@@ -638,7 +638,7 @@
 == overtype
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of                                                      ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -652,14 +652,14 @@
 │                        ││    12 TRY                                                                                          ░
 └────────────────────────┘│    13     THROW 5                                                                                  ░
 ┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
-│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
-│                        ││    16 FINALLY                                                                                      ░
-│                        ││    17 END TRY                                                                                      ░
-│                        ││    18 END                                                                                          ░
-│                        ││    19                                                                                              ░
-│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    21     PRINT text$; n                                                                           ░
-│                        ││    22 END SUB                                                                                      ░
+│ POINT TYPE             ││    15         PRINT ERR, 'after a tab                                                              ░
+│   x                    ││    16 FINALLY                                                                                      ░
+│   y                    ││    17 END TRY                                                                                      ░
+│ Max CONST              ││    18 END                                                                                          ░
+│ Rate# CONST            ││    19                                                                                              ░
+│ p()                    ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│ name$                  ││    21     PRINT text$; n                                                                           ░
+│ Show SUB               ││    22 END SUB                                                                                      ░
 │                        ││    23 DEFINT A-Z                                                                                   ░
 │                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    25                                                                                              ░
@@ -687,7 +687,7 @@
 == in one step
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of                                                       ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of                                                      ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -701,14 +701,14 @@
 │                        ││    12 TRY                                                                                          ░
 └────────────────────────┘│    13     THROW 5                                                                                  ░
 ┌─ Structure ────────[■]─┐│    14 CATCH                                                                                        ░
-│ Nothing to show        ││    15         PRINT ERR, 'after a tab                                                              ░
-│                        ││    16 FINALLY                                                                                      ░
-│                        ││    17 END TRY                                                                                      ░
-│                        ││    18 END                                                                                          ░
-│                        ││    19                                                                                              ░
-│                        ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    21     PRINT text$; n                                                                           ░
-│                        ││    22 END SUB                                                                                      ░
+│ POINT TYPE             ││    15         PRINT ERR, 'after a tab                                                              ░
+│   x                    ││    16 FINALLY                                                                                      ░
+│   y                    ││    17 END TRY                                                                                      ░
+│ Max CONST              ││    18 END                                                                                          ░
+│ Rate# CONST            ││    19                                                                                              ░
+│ p()                    ││    20 SUB Show (text$, n AS INTEGER)                                                               ░
+│ name$                  ││    21     PRINT text$; n                                                                           ░
+│ Show SUB               ││    22 END SUB                                                                                      ░
 │                        ││    23 DEFINT A-Z                                                                                   ░
 │                        ││    24 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    25                                                                                              ░
@@ -736,7 +736,7 @@
 == some steps back
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of wordmore                                             ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -750,14 +750,14 @@
 │                        ││    12     THROW 5                                                                                  ░
 └────────────────────────┘│    13 CATCH                                                                                        ░
 ┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
-│ Nothing to show        ││    15 FINALLY                                                                                      ░
-│                        ││    16 END TRY                                                                                      ░
-│                        ││    17 END                                                                                          ░
-│                        ││    18                                                                                              ░
-│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    20     PRINT text$; n                                                                           ░
-│                        ││    21 END SUB                                                                                      ░
-│                        ││    22 DEFINT A-Z                                                                                   ░
+│ POINT TYPE             ││    15 FINALLY                                                                                      ░
+│   x                    ││    16 END TRY                                                                                      ░
+│   y                    ││    17 END                                                                                          ░
+│ Max CONST              ││    18                                                                                              ░
+│ Rate# CONST            ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│ p()                    ││    20     PRINT text$; n                                                                           ░
+│ name$                  ││    21 END SUB                                                                                      ░
+│ Show SUB               ││    22 DEFINT A-Z                                                                                   ░
 │                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    24                                                                                              ░
 │                        ││                                                                                                    ░
@@ -781,11 +781,11 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   Shift+F12 Save                                                                                               1:48
+ Alt Menus   Shift+F12 Save                                                                                               1:49
 == the menu
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Proj┌───────────────────────────────────┐───────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No pr│  Undo               Alt+Backspace │' the colors of each kind of wordmore                                              ↑
+│ No pr│  Undo               Alt+Backspace │ ' the colors of each kind of wordmore                                             ↑
 │      │  Redo              Ctrl+Backspace │INGLE                                                                              █
 │      ├───────────────────────────────────┤INGLE                                                                              ░
 │      │  Cut                    Shift+Del │                                                                                   ░
@@ -796,17 +796,17 @@
 │      ├───────────────────────────────────┤OD 10 = 0 THEN PRINT "i ="; i ELSE Show "é", i                                     ░
 │      │  New SUB...                       │                                                                                   ░
 │      │  New FUNCTION...                  │                                                                                   ░
-│      └───────────────────────────────────┘5                                                                                  ░
-└────────────────────────┘│    13 CATCH                                                                                        ░
+│      │  Format Lines                     │5                                                                                  ░
+└──────└───────────────────────────────────┘                                                                                   ░
 ┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
-│ Nothing to show        ││    15 FINALLY                                                                                      ░
-│                        ││    16 END TRY                                                                                      ░
-│                        ││    17 END                                                                                          ░
-│                        ││    18                                                                                              ░
-│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    20     PRINT text$; n                                                                           ░
-│                        ││    21 END SUB                                                                                      ░
-│                        ││    22 DEFINT A-Z                                                                                   ░
+│ POINT TYPE             ││    15 FINALLY                                                                                      ░
+│   x                    ││    16 END TRY                                                                                      ░
+│   y                    ││    17 END                                                                                          ░
+│ Max CONST              ││    18                                                                                              ░
+│ Rate# CONST            ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│ p()                    ││    20     PRINT text$; n                                                                           ░
+│ name$                  ││    21 END SUB                                                                                      ░
+│ Show SUB               ││    22 DEFINT A-Z                                                                                   ░
 │                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    24                                                                                              ░
 │                        ││                                                                                                    ░
@@ -830,11 +830,11 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Takes back the last change                                                                                               1:48
+ Takes back the last change                                                                                               1:49
 == a word
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of wordmore                                             ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -848,14 +848,14 @@
 │                        ││    12     THROW 5                                                                                  ░
 └────────────────────────┘│    13 CATCH                                                                                        ░
 ┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
-│ Nothing to show        ││    15 FINALLY                                                                                      ░
-│                        ││    16 END TRY                                                                                      ░
-│                        ││    17 END                                                                                          ░
-│                        ││    18                                                                                              ░
-│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    20     PRINT text$; n                                                                           ░
-│                        ││    21 END SUB                                                                                      ░
-│                        ││    22 DEFINT A-Z                                                                                   ░
+│ POINT TYPE             ││    15 FINALLY                                                                                      ░
+│   x                    ││    16 END TRY                                                                                      ░
+│   y                    ││    17 END                                                                                          ░
+│ Max CONST              ││    18                                                                                              ░
+│ Rate# CONST            ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│ p()                    ││    20     PRINT text$; n                                                                           ░
+│ name$                  ││    21 END SUB                                                                                      ░
+│ Show SUB               ││    22 DEFINT A-Z                                                                                   ░
 │                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    24                                                                                              ░
 │                        ││                                                                                                    ░
@@ -879,11 +879,11 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:49
 == with the mouse
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 TYPE Point' the colors of each kind of wordmore                                              ↑
+│ No project             ││     1 TYPE POINT ' the colors of each kind of wordmore                                             ↑
 │                        ││     2     x AS SINGLE                                                                              █
 │                        ││     3     y AS SINGLE                                                                              ░
 │                        ││     4 END TYPE                                                                                     ░
@@ -897,14 +897,14 @@
 │                        ││    12     THROW 5                                                                                  ░
 └────────────────────────┘│    13 CATCH                                                                                        ░
 ┌─ Structure ────────[■]─┐│    14         PRINT ERR, 'after a tab                                                              ░
-│ Nothing to show        ││    15 FINALLY                                                                                      ░
-│                        ││    16 END TRY                                                                                      ░
-│                        ││    17 END                                                                                          ░
-│                        ││    18                                                                                              ░
-│                        ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
-│                        ││    20     PRINT text$; n                                                                           ░
-│                        ││    21 END SUB                                                                                      ░
-│                        ││    22 DEFINT A-Z                                                                                   ░
+│ POINT TYPE             ││    15 FINALLY                                                                                      ░
+│   x                    ││    16 END TRY                                                                                      ░
+│   y                    ││    17 END                                                                                          ░
+│ Max CONST              ││    18                                                                                              ░
+│ Rate# CONST            ││    19 SUB Show (text$, n AS INTEGER)                                                               ░
+│ p()                    ││    20     PRINT text$; n                                                                           ░
+│ name$                  ││    21 END SUB                                                                                      ░
+│ Show SUB               ││    22 DEFINT A-Z                                                                                   ░
 │                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
 │                        ││    24                                                                                              ░
 │                        ││                                                                                                    ░
@@ -928,11 +928,11 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:49
 == colors
 70*2 74*1 70*5 74*1 70*5 74*1 70*5 74*1 70*7 74*1 70*8 74*1 70*6 74*1 70*6 74*1 70*8 74*1 70*60 74*1 70*6
 1F*26 17*2 70*12 17*88
-1F*2 17*10 1F*14 17*1 1F*2 18*4 1F*1 1E*4 1F*1 1E*5 17*37 1F*46 17*1
+1F*2 17*10 1F*14 17*1 1F*2 18*4 1F*1 1E*4 1F*1 1E*5 1F*1 17*37 1F*45 17*1
 1F*26 17*1 1F*2 18*4 1F*7 1E*2 1F*1 1B*6 1F*78 17*1
 1F*26 17*1 1F*2 18*4 1F*7 1E*2 1F*1 1B*6 1F*78 17*1
 1F*26 17*1 1F*2 18*4 1F*1 1E*3 1F*1 1E*4 1F*85 17*1
@@ -946,7 +946,7 @@
 1F*26 17*1 1F*2 18*4 1F*5 1E*5 1F*1 1D*1 1F*82 17*1
 1F*26 17*1 1F*2 18*4 1F*1 1E*5 1F*88 17*1
 17*27 1F*2 18*4 1F*9 1E*5 1F*1 1E*3 1F*2 17*12 1F*62 17*1
-17*1 1F*1 17*15 1F*8 17*2 1F*2 18*4 1F*1 1E*7 1F*86 17*1
+17*1 70*24 17*2 1F*2 18*4 1F*1 1E*7 1F*86 17*1
 17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*3 1F*1 1E*3 1F*86 17*1
 17*1 1F*24 17*2 1F*2 18*4 1F*1 1E*3 1F*90 17*1
 17*1 1F*24 17*2 1F*2 18*4 1F*94 17*1
@@ -995,14 +995,14 @@
 │                        ││    17 END                                                                                          ░
 └────────────────────────┘│    18                                                                                              ░
 ┌─ Structure ────────[■]─┐│    19 SUB Show (text$, n AS INTEGER)                                                               ░
-│ Nothing to show        ││    20     PRINT text$; n                                                                           ░
-│                        ││    21 END SUB                                                                                      ░
-│                        ││    22 DEFINT A-Z                                                                                   ░
-│                        ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
-│                        ││    24                                                                                              ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ POINT TYPE             ││    20     PRINT text$; n                                                                           ░
+│   x                    ││    21 END SUB                                                                                      ░
+│   y                    ││    22 DEFINT A-Z                                                                                   ░
+│ Max CONST              ││    23 DECLARE SUB Show (text$, n AS INTEGER)                                                       ░
+│ Rate# CONST            ││    24                                                                                              ░
+│ p()                    ││                                                                                                    ░
+│ name$                  ││                                                                                                    ░
+│ Show SUB               ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -1026,7 +1026,7 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:49
 == without numbers
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ PROG.BAS * ───────────────────────────────────────────────────────────────────────────────────[■]─┐
@@ -1044,14 +1044,14 @@
 │                        ││  END                                                                                               ░
 └────────────────────────┘│                                                                                                    ░
 ┌─ Structure ────────[■]─┐│  SUB Show (text$, n AS INTEGER)                                                                    ░
-│ Nothing to show        ││      PRINT text$; n                                                                                ░
-│                        ││  END SUB                                                                                           ░
-│                        ││  DEFINT A-Z                                                                                        ░
-│                        ││  DECLARE SUB Show (text$, n AS INTEGER)                                                            ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
-│                        ││                                                                                                    ░
+│ POINT TYPE             ││      PRINT text$; n                                                                                ░
+│   x                    ││  END SUB                                                                                           ░
+│   y                    ││  DEFINT A-Z                                                                                        ░
+│ Max CONST              ││  DECLARE SUB Show (text$, n AS INTEGER)                                                            ░
+│ Rate# CONST            ││                                                                                                    ░
+│ p()                    ││                                                                                                    ░
+│ name$                  ││                                                                                                    ░
+│ Show SUB               ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -1075,5 +1075,5 @@
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:48
+ Alt Menus   F6 Next panel   Ctrl+F8 Size   Ctrl+F10 Zoom                                                                 1:49
 == check: 0 wrong

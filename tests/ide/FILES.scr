@@ -293,14 +293,14 @@
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Alt Menus   Shift+F12 Save   Ctrl+Tab Next file                                                                           1:1
 == TWO.BI
-one+^M
+one +^M
 two
 three^M
 ^Z<
 == QBX's format is refused
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS │ TWO.BI ───────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 one+                                                                                         ↑
+│ No project             ││     1 one +                                                                                        ↑
 │                        ││     2 two                                                                                          █
 │                        ││     3 three                                                                                        ░
 │                        ││     4 →                                                                                            ░
@@ -345,11 +345,11 @@ three^M
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Tab Next field   Enter Accept   Esc Cancel                                                                                1:5
+ Tab Next field   Enter Accept   Esc Cancel                                                                                1:6
 == does it have to be created
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS │ TWO.BI ───────────────────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 one+                                                                                         ↑
+│ No project             ││     1 one +                                                                                        ↑
 │                        ││     2 two                                                                                          █
 │                        ││     3 three                                                                                        ░
 │                        ││     4 →                                                                                            ░
@@ -394,7 +394,7 @@ three^M
 │                                                                                                                              │
 │                                                                                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Tab Next field   Enter Accept   Esc Cancel                                                                                1:5
+ Tab Next field   Enter Accept   Esc Cancel                                                                                1:6
 == three tabs
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS │ TWO.BI │ NEW.BAS * ───────────────────────────────────────────────────────────────[■]─┐
@@ -643,7 +643,7 @@ three^M
 == not saved
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS * │ TWO.BI │ NEW.BAS * ─────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 1INNER                                                                                       ↑
+│ No project             ││     1 1 INNER                                                                                      ↑
 │                        ││     2                                                                                              █
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -694,7 +694,7 @@ longer<
 == no memory
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS * │ TWO.BI │ NEW.BAS * ─────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 1INNER                                                                                       ↑
+│ No project             ││     1 1 INNER                                                                                      ↑
 │                        ││     2                                                                                              █
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -743,7 +743,7 @@ longer<
 == memory again
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS * │ TWO.BI │ NEW.BAS * ─────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 13INNER                                                                                      ↑
+│ No project             ││     1 13 INNER                                                                                     ↑
 │                        ││     2                                                                                              █
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -792,7 +792,7 @@ longer<
 == leaving asks for each
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS * │ TWO.BI │ NEW.BAS * ─────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 13INNER                                                                                      ↑
+│ No project             ││     1 13 INNER                                                                                     ↑
 │                        ││     2                                                                                              █
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░
@@ -991,7 +991,7 @@ PRINT 2<
 == not opened twice
   File  Edit  View  Search  Project  Build  Debug  Options  Window                                                       Help
 ┌─ Project ──────────[■]─┐┌─ INNER.BAS * │ TWO.BI │ NEW.BAS * ─────────────────────────────────────────────────────────────[■]─┐
-│ No project             ││     1 13INNER                                                                                      ↑
+│ No project             ││     1 13 INNER                                                                                     ↑
 │                        ││     2                                                                                              █
 │                        ││                                                                                                    ░
 │                        ││                                                                                                    ░

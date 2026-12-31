@@ -98,7 +98,7 @@ public:
 /* ------------------------------------------------------------------ */
 
 enum ControlType { CT_LABEL, CT_INPUT, CT_CHECK, CT_RADIO, CT_LIST,
-                   CT_BUTTON };
+                   CT_COLORS, CT_BUTTON };
 
 struct Control {
     ControlType type;
@@ -123,6 +123,7 @@ public:
     int check(int x, int y, const char *name, bool on);
     int radio(int x, int y, const char *names, int on);
     int list(int x, int y, int w, int h, Items *items);
+    int colors(int x, int y);           /* 32 x 4; value: the color */
     int button(int x, int y, const char *name, int result);
     Control &at(int i) { return c_[i]; }
     int focus() const { return focus_; }

@@ -6,6 +6,7 @@
 
 #include "commands.h"
 #include "debug.h"
+#include "outline.h"
 #include "edit.h"
 #include "layout.h"
 #include "messages.h"
@@ -133,6 +134,7 @@ public:
 private:
     friend class SwitchList;
     friend class KeyDialog;
+    friend class ColorDialog;
     enum { WINDOWS = 16, DOCS = 64, MARKS = BreakItems::MAX + 2 };
 
     /* app.cpp */
@@ -177,6 +179,15 @@ private:
     bool docEnabled(int cmd) const;
     void docCommand(int cmd);
     void checkFull();
+
+    /* source.cpp */
+    bool basic(const Editor &e) const;  /* a source file, by its name */
+    void settle(int doc, bool all);     /* the lines typed in and left */
+    void formatLines();
+    const Outline &outline();           /* of the current file */
+    void outlineList();                 /* F2 */
+    void newProcedure(bool function);
+    void sourceCommand(int cmd);
 
     /* projects.cpp */
     bool openProject(const char *path);
@@ -272,6 +283,8 @@ private:
     void displayDialog();
     void keyDialog();
     void changeKey(int what, int id);
+    void editorDialog();
+    void colorDialog();
     void helpKeys();
     void about();
     void list();
@@ -298,6 +311,11 @@ private:
     char *clip_;
     int clipSize_;
     bool numbers_;
+    bool format_, check_;               /* the lines that are left */
+    Outline outline_;
+    const Editor *outlined_;            /* whose outline it is */
+    long version_;                      /* ... Text::version() */
+    List outlineList_;
 
     bool hasPrj_;
     Project prj_, alone_;               /* alone_: without project */

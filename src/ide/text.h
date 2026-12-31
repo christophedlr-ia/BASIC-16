@@ -63,6 +63,9 @@ public:
     bool modified() const { return at_ != savedAt_; }
     void saved() { savedAt_ = at_; apart(); }
 
+    /* Another number after each change */
+    long version() const { return version_; }
+
     LineWatcher *watcher;               /* or 0 */
 
     /* A copy with '\n' between the lines, to be freed; 0: no memory */
@@ -94,6 +97,7 @@ private:
     unsigned char lineEnd_;             /* of new lines */
     Edit *edit_;
     int edits_, editRoom_, at_, savedAt_, group_, open_;
+    long version_;
     int typing_;                        /* 0, 1: characters, 2: Backspace,
                                            3: Del */
 };

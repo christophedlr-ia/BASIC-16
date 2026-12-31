@@ -149,6 +149,11 @@ void App::drawPanel(int p)
         docList_[doc_]->draw(s_, textRect(), on, numbers_, m, count);
         return;
     }
+    if (p == P_STRUCT && docs_) {
+        outline();
+        if (!on)                        /* where the cursor is */
+            outlineList_.select(outline_.of(docList_[doc_]->cur.line));
+    }
     List *l = listOf(p);
     if (l) {
         s_.noClip();
